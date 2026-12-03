@@ -15,3 +15,7 @@ Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Ka
 - Eine Firma pro Instanz (keine Mandanten). Login mit Rollen `user`/`admin`; der Admin bereinigt alte Projekte und verwaltet Nutzer. **Alle Nutzer sehen alle Projekte.**
 - Unterschrift **pro Nutzer** (Pläne nur von Personen mit MVAS-99-Schulung). Logo/USt-IdNr./Zulassungsnr. = Firmendaten.
 - Kartendaten deutschlandweit. Kein Import aus beschilderungsplan.de.
+- Kachel-Cache im Volume erlaubt (großzügig, mit Vorab-Laden im Umkreis, gedrosselt).
+- Unterschrift im Export = die im Plan gewählte **verantwortliche Person** (Nutzer). Kein MVAS-Nachweis im Profil, nur Hinweis für Admins.
+- Revisionen von Hand. Releases als Image über GHCR (GitHub Actions).
+- Export: Hintergrund als Raster in Kacheln, alles andere als Vektor im PDF (Auflösung siehe Research.md §13).

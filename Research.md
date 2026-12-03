@@ -516,9 +516,46 @@ Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMT
 - **Cache:** Ein kurzer HTTP-Cache im Proxy (z. B. Tage, Größe begrenzt) entlastet die Dienste und beschleunigt den Export, ist aber kein „Vorhalten“. → Frage 49.
 - Folge für die Fragen 42 und 44: Diese entfallen, weil es keinen Datenimport gibt.
 
+### Antworten vom 2026-12-03 (vierte Runde)
+
+| Frage | Entscheidung | Folge für die Umsetzung |
+|---|---|---|
+| 49 Cache | **Zwischenspeichern erlaubt, auch großzügig im Umkreis** | Kachel-Cache im Volume (LRU, Größe per `TILE_CACHE_MAX_GB`). Beim Öffnen eines Plans **Vorab-Laden im Umkreis** (Radius per `TILE_PREFETCH_RADIUS_M`, Vorschlag 1000 m, Zoomstufen bis zur Druckauflösung). Gedrosselt (z. B. max. 4 Anfragen gleichzeitig pro Anbieter), damit die Landesdienste nicht überlastet werden. |
+| 50 MVAS | **Kein Nachweis im Profil, keine Sperre.** Nur ein **Hinweis für Admins**, dass nur befähigte Personen Pläne bearbeiten sollen | Hinweistext in der Nutzerverwaltung („Nur Personen mit MVAS-99-Schulung sollen Pläne bearbeiten“). Keine Logik. |
+| 51 Unterschrift | **Die verantwortliche Person** | Im Plan ein Feld **„Verantwortlich“** = Auswahl eines Nutzers. Das Schriftfeld zeigt dessen Name und Unterschrift, unabhängig davon, wer exportiert. |
+| 25 Updates | **Fertiges Image über GitHub Packages (GHCR)** | GitHub-Actions-Workflow: Image bauen und nach `ghcr.io/vionyt/easyvzp` pushen (Tags `latest` + Version). `docker-compose.yml` zeigt auf dieses Image. |
+| 46 Revisionen | **Von Hand** | Button „Revision hinzufügen“ (Index automatisch hochzählen, Datum vorbelegt, Text frei). |
+
+### Empfehlung Druckauflösung (zu Frage 47)
+
+**Kernidee:** Nur der **Kartenhintergrund** ist ein Rasterbild. Schilder, Linien, Texte, Schriftfeld, Legende und Maßstab kommen als **Vektor** ins PDF und sind damit bei jeder Größe und auf jedem Plotter scharf. Die Auflösung betrifft also nur das Hintergrundbild.
+
+**Physikalische Grenze beim Luftbild:** DOP20 hat 20 cm pro Pixel am Boden. Auf Papier im Maßstab 1:N entspricht ein Bodenpixel 200/N mm → mehr Detail als **≈ 0,127 × N dpi** gibt das Luftbild gar nicht her:
+
+| Maßstab | echte Luftbild-Auflösung auf Papier |
+|---|---|
+| 1:250 | ≈ 32 dpi |
+| 1:500 | ≈ 64 dpi |
+| 1:1000 | ≈ 127 dpi |
+| 1:2000 | ≈ 254 dpi |
+
+Höhere Werte vergrößern bei den typischen Maßstäben (1:250–1:1000) nur die Datei, nicht die Schärfe. Bei der Vektorkarte (basemap.de) lohnt eine höhere Auflösung dagegen, weil Linien und Schrift sauber neu gezeichnet werden.
+
+**Empfehlung (als Voreinstellung, im Export änderbar):**
+| Format | Hintergrund | Begründung |
+|---|---|---|
+| A4, A3 | **300 dpi** | Bürodrucker, Betrachtung aus der Nähe |
+| A2 | **200 dpi** | guter Kompromiss |
+| A1, A0 | **150 dpi** | Plotter-Standard für Pläne mit Bildanteil, Betrachtung aus 0,5–1 m; Dateigröße bleibt beherrschbar (A0 ≈ 4 970 × 7 020 px ≈ 35 MP, als JPEG ≈ 10–20 MB) |
+
+**Technische Folge:** Ein A0-Bild mit 35 MP überschreitet die Canvas-Grenzen mancher Browser (besonders Safari/iOS). Deshalb wird der Hintergrund **in Kacheln** gerendert (z. B. 2048 × 2048 px) und als mehrere Bildstücke nebeneinander ins PDF gesetzt. Vektor-Overlays per jsPDF-Zeichenbefehlen bzw. `svg2pdf.js` für die Schilder-SVGs. So braucht es kein serverseitiges Rendern. → Als **früher Prototyp** zusammen mit dem CORS/Proxy-Test.
+
 ### Neue Folgefragen
 
-- 49. **Cache im Proxy:** Ist ein kurzer, größenbegrenzter Zwischenspeicher für bereits geladene Kacheln ok (schneller, weniger Last bei den Anbietern), oder soll wirklich gar nichts gespeichert werden?
+- 47. Druckauflösung → **Empfehlung oben**, Bestätigung ausstehend.
+- 52. **Vorab-Laden im Umkreis:** Welcher Radius ist sinnvoll? (Vorschlag 1 km; bei 2 km vervierfacht sich die Datenmenge.)
+- 49. ~~Cache im Proxy~~ → erlaubt, großzügig.
+- 49a. (alt) **Cache im Proxy:** Ist ein kurzer, größenbegrenzter Zwischenspeicher für bereits geladene Kacheln ok (schneller, weniger Last bei den Anbietern), oder soll wirklich gar nichts gespeichert werden?
 - 50. **MVAS-Nachweis:** Soll im Nutzerprofil der Schulungsnachweis hinterlegt werden (z. B. Kursdatum, Nachweis-Nr., Ablaufdatum) und im Schriftfeld erscheinen? Sollen Nutzer **ohne** Nachweis nur ansehen, aber keine Pläne erstellen oder exportieren dürfen?
 - 51. **Wer unterschreibt?** Die Person, die exportiert, oder die Person, die als „Verantwortlicher“ im Plan eingetragen ist (kann jemand anderes sein)?
 - 48. ~~Sichtbarkeit~~ → Alle sehen alle Projekte.
@@ -532,12 +569,10 @@ Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMT
 
 ### Weiterhin offen (wichtig fürs MVP)
 
-- 49, 50, 51 Proxy-Cache, MVAS-Nachweis, wer unterschreibt
+- 47 Druckauflösung bestätigen, 52 Radius für das Vorab-Laden
 - 18 Weitere Pflichtfelder im Schriftfeld (Antragsteller, Bauherr, RSA-Regelplan-Nr.)?
 - 20 Schriftfeld als Fußzeile oder überlagerte Box?
-- 25 Updates der App: fertiges Image (GHCR) oder lokal bauen?
 - 33, 34 Regelpläne und eigene Symbole
-- 46, 47 Revisionen, Druckauflösung A1/A0 (43 durch „auf Abruf über Proxy“ beantwortet, 44 entfällt)
 
 ## Quellen
 
