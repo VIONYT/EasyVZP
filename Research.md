@@ -380,6 +380,79 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 
 **Noch offen (Rest, optional):** Eigenschaften eines ausgewählten Elements auf der Karte (Drehen/Skalieren/Spiegeln, Ebenen), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
 
+## 11. Fehlende Screenshots (nach Priorität für das MVP)
+
+Ergebnis der Durchsicht aller 30 Screenshots und des PDFs. Reihenfolge = Wichtigkeit für die Umsetzung.
+
+**A. Kern-Editor (wird zuerst gebaut)**
+1. **Ein ausgewähltes Schild auf der Karte**: Griffe (Drehen/Skalieren), Eigenschaften-Panel oder Kontextmenü (Größe, Drehung, Spiegeln, Name anzeigen, Zusatzzeichen anhängen, Durchstreichen, Graustufen, Ebene, Duplizieren, Löschen). Bisher nicht gesehen.
+2. **Ausgewählte Linie oder Fläche** (z. B. Arbeitsbereich, Absperrung): Eigenschaften wie Farbe, Breite, gestrichelt, Länge anzeigen, Füllmuster, m²-Anzeige.
+3. **„Text hinzufügen“**: der gesetzte Text und seine Eigenschaften (Farbe, Größe, Hintergrund, „Text als Vorlage speichern“).
+4. **Maßband, Arbeitsbereich und Absperrung gezeichnet** (je ein Bild: wie sehen Beschriftung und Muster aus).
+5. **Rechtsklick auf die Karte bzw. auf ein Element** (falls es ein Kontextmenü gibt).
+6. **Mehrfachauswahl** (Auswahlrahmen) und die Aktionen dazu, inklusive „Als Vorlage speichern“ (Baustellenaufbau) und „Schilderkombination speichern“.
+7. **Ein Zusatzzeichen, das an ein Hauptzeichen angehängt ist** (wie wird angehängt, wie sieht es aus).
+
+**B. Katalog / Seitenleiste**
+8. **Suche nach einem Regelplan** (z. B. „B I/5“ oder „Baustellenampel“ ins Suchfeld) und das Archiv-Icon rechts im Suchfeld (Zeichenpakete).
+9. **„Varianten anzeigen“** aufgeklappt (z. B. bei z.422).
+10. **Ansicht „Häufig verwendet“** und der Schalter **„Kompakt“** eingeschaltet.
+11. Die Seitenleiste ganz nach unten gescrollt (letzte Kategorien unter „Markierungen“ und unter „Verkehrseinrichtungen“: Inhalte von *Sonstiges* und *Markierungen*).
+
+**C. Export (Details)**
+12. Export Schritt 1 **nach unten gescrollt**: Optionen bei „Ausgewählter Kartenbereich“ (Papiergröße, Maßstab-Auswahl, welche Werte).
+13. Aufgeklappt: **„Datum, Version, USt-IdNr., Zulassungsnummer, Firmen-E-Mail und Verantwortlicher“**.
+14. Dropdowns geöffnet: **Position des Schriftfeldes**, **Position der Legenden**, **Exportqualität**, die Pfeile neben **JPG/PDF herunterladen**.
+15. Ein Export mit **„Klassische Fußzeile“** (Vorschau reicht).
+16. **„Frühere Exporte“**-Dialog.
+
+**D. Projekte & Pläne**
+17. **⋮-Menü eines Plans** und **⋮-Menü eines Projekts**.
+18. **Freigabe-Dialog** (Personen-Icon am Projekt) und **„Link mit Lesezugriff abrufen“** + die geöffnete Nur-Lesen-Ansicht.
+19. **Archiv** und **Papierkorb** geöffnet.
+
+**E. Hintergründe & Karte**
+20. **„Prinzipzeichnung“** gewählt (Plan erstellen → Editor danach).
+21. **„Eigener Hintergrund (PDF/Bild)“** + Kalibrierung „Maßstab festlegen“.
+22. **Schieberegler-Icon** neben dem Basemap-Button (Bild 10/26) geöffnet.
+23. **„Eigene Hintergrundkarten“** und **„Bilder auf der Karte“** geöffnet.
+24. **„Einfacher Stadtplan“** als Hintergrund (vermutlich basemap.de).
+
+**F. Rest (P2, nur bei Gelegenheit)**
+25. „Standard-Schildergröße“-Dialog.
+26. „Schilderlisten öffnen“.
+27. KI-Entwurf-Dialog.
+28. Schild-Editor: unterer Teil (Text hinzufügen, „Ausrichten ▾“).
+29. Tab „Optionale Funktionen“.
+
+## 12. Weitere offene Fragen (ohne weitere Screenshots)
+
+**Betrieb & Technik**
+- 22. **Wo läuft die App?** (eigener Server/VPS, NAS, Raspberry Pi → dann brauchen wir auch ein ARM-Image)
+- 23. **HTTPS/Domain:** Hast du schon einen Reverse-Proxy (Traefik, Caddy, Nginx Proxy Manager), oder soll das Compose-File einen mitbringen?
+- 24. **Backups:** Reicht „Volume sichern“ (SQLite + Dateien), oder soll die App selbst einen Komplett-Export (ZIP aller Pläne) anbieten?
+- 25. **Updates:** Fertiges Docker-Image über GitHub Container Registry (gebaut per GitHub Actions) oder lokal selbst bauen?
+- 26. **Speichern:** Automatisch speichern (wie im Original, dort gibt es keinen Speichern-Button) oder manuell? Vorschlag: Autosave + Undo.
+- 27. **Gleichzeitiges Bearbeiten:** Bearbeiten mehrere Personen denselben Plan zur gleichen Zeit? Wenn nein: einfacher Schutz („Plan wird gerade von X bearbeitet“) statt Echtzeit-Zusammenarbeit.
+- 28. **Datenschutz bei externen Diensten:** Kacheln und Adresssuche laufen über fremde Server (BKG, Länder, OSM/Nominatim), die damit den Planungsort sehen. Ist das ok, oder soll alles über den eigenen Server laufen (Proxy und Cache, eventuell eigener Geocoder)?
+- 29. **Browser:** Reichen Chrome/Edge (wie im Original), oder muss Firefox/Safari voll unterstützt werden?
+- 30. **E-Mail-Versand** (Lese-Link per Mail, Passwort vergessen): gewünscht? Dann wird ein SMTP-Zugang nötig.
+
+**Fachliches**
+- 31. **Koordinaten im Schriftfeld:** WGS84 dezimal (wie im Original) oder **UTM 32 (ETRS89, EPSG:25832)**, wie es viele Behörden verlangen? Oder beides?
+- 32. **Maßstäbe und Papierformate:** Welche brauchst du? Vorschlag: 1:100, 1:200, 1:250, 1:500, 1:750, 1:1000, 1:2000; A4–A0. Druckst du auch auf einem Plotter?
+- 33. **Regelpläne:** Welche RSA-21-Regelpläne brauchst du am häufigsten (Teil B innerorts, C Landstraße, D Autobahn)? Daraus bauen wir die ersten Zeichenpakete.
+- 34. **Symbole ohne amtliche Vorlage** (Bagger, Pritschenwagen, Container, Kran, Hubarbeitsbühne, Baustellenampel …): Welche brauchst du? Die müssen wir selbst zeichnen (oder frei lizenzierte nutzen).
+- 35. **Revisionen:** Braucht das Schriftfeld eine **Revisionstabelle** (Index, Datum, Änderung), oder reicht „Revisionsdatum“?
+- 36. **Antrag/Begleitdokumente:** Sollen neben dem Plan weitere Angaben erfasst werden (Zeitraum der Maßnahme, Arbeitszeiten, Ansprechpartner vor Ort, Bauherr)? Das hängt mit Frage 8 und 18 zusammen.
+- 37. **Beschriftung an Schildern** (Name oder Nummer am Schild im Plan anzeigen, wie `isNameDisplayed` im Original): nötig?
+- 38. **Farbdruck oder Schwarzweiß:** Muss der Plan auch in Graustufen gut lesbar sein (Option „Graustufen-Export“)?
+
+**Migration & Sonstiges**
+- 39. **Import aus beschilderungsplan.de:** Deren PDFs enthalten den kompletten Plan als JSON (siehe Runde 6). Sollen wir einen Import bauen, damit du bestehende Pläne übernehmen kannst? (Das sind deine eigenen Daten; die `signId`s müssten wir auf unseren Katalog abbilden.)
+- 40. **Projektlizenz/Sichtbarkeit:** Bleibt easyvzp privat, oder soll es Open Source werden? Das beeinflusst die Lizenzprüfung der Schilder-SVGs und Kartendaten.
+- 41. **Name und Logo:** Bleibt es bei „easyvzp“? Gibt es ein eigenes Logo bzw. Farben?
+
 ## Quellen
 
 - https://beschilderungsplan.de/ und Sitemap (`/functions/*`, `/prices`, `/about`, `/guide/verkehrszeichenplan-erstellen-anleitung`, `/anwendungsbereiche/*`)
