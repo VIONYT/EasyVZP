@@ -10,7 +10,8 @@ Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Ka
 - Betrieb: `docker compose`, Daten nur in Volumes, HTTP-Port hinter beliebigem Reverse-Proxy (z. B. Traefik). Kein SMTP.
 - Datenschutz: Browser spricht **nur** mit dem eigenen Server. Karten, Luftbilder und Adresssuche **auf Abruf über Server-Proxy** (basemap.de, DOP-WMS der Länder, Nominatim). Keine lokal importierten Kartendaten.
 - Autosave nach jeder Bearbeitung; pro Plan nur ein gleichzeitiger Bearbeiter (Lock).
-- Schriftfeld: UTM 32 (EPSG:25832), Revisionstabelle, Zeitraum der Maßnahme. Papier ab A4, Maßstab frei eingebbar.
+- Schriftfeld **unten rechts**: UTM 32 (EPSG:25832), Revisionstabelle, Zeitraum der Maßnahme, Bauherr. Papier ab A4, Maßstab frei eingebbar. Druck: A4/A3 300 dpi, A2 200, A1/A0 150 (änderbar).
+- Vorab-Laden der Kacheln: Ausdehnung des Plans + 1 km Puffer, mit Obergrenze.
 - Browser: Chrome, Firefox, Safari.
 - Eine Firma pro Instanz (keine Mandanten). Login mit Rollen `user`/`admin`; der Admin bereinigt alte Projekte und verwaltet Nutzer. **Alle Nutzer sehen alle Projekte.**
 - Unterschrift **pro Nutzer** (Pläne nur von Personen mit MVAS-99-Schulung). Logo/USt-IdNr./Zulassungsnr. = Firmendaten.

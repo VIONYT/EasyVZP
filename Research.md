@@ -550,10 +550,21 @@ Höhere Werte vergrößern bei den typischen Maßstäben (1:250–1:1000) nur di
 
 **Technische Folge:** Ein A0-Bild mit 35 MP überschreitet die Canvas-Grenzen mancher Browser (besonders Safari/iOS). Deshalb wird der Hintergrund **in Kacheln** gerendert (z. B. 2048 × 2048 px) und als mehrere Bildstücke nebeneinander ins PDF gesetzt. Vektor-Overlays per jsPDF-Zeichenbefehlen bzw. `svg2pdf.js` für die Schilder-SVGs. So braucht es kein serverseitiges Rendern. → Als **früher Prototyp** zusammen mit dem CORS/Proxy-Test.
 
+### Antworten vom 2026-12-03 (fünfte Runde)
+
+| Frage | Entscheidung | Folge für die Umsetzung |
+|---|---|---|
+| 47 Druckauflösung | **Empfehlung bestätigt** (A4/A3 300 dpi, A2 200 dpi, A1/A0 150 dpi; im Export änderbar) | Voreinstellungen wie in der Tabelle oben. |
+| 52 Vorab-Laden | **1 km ist ok**, aber bei großen Bereichen (Autobahn-Baustellen) zu wenig | Vorab-Laden nicht um den Mittelpunkt, sondern um die **Ausdehnung aller Elemente des Plans + 1 km Puffer** (und bei leerem Plan um die Startadresse). Damit wächst der Bereich mit dem Plan mit. Schutz: Obergrenze an Kacheln pro Auftrag (`TILE_PREFETCH_MAX_TILES`); beim Export werden fehlende Kacheln ohnehin nachgeladen. |
+| 18 Schriftfeld | **Bauherr** zusätzlich | Feld `client` (Bauherr) in den Plan-Metadaten und im Schriftfeld. |
+| 20 Schriftfeld | **Unten rechts** | Schriftfeld als Kasten unten rechts auf jeder Kartenseite (wie die „Überlagerte Box“ des Originals); Legende darüber. Keine Positions-Auswahl im MVP. |
+
+**Schriftfeld-Inhalt (Stand jetzt):** Planname · Projekt · Adresse · **Bauherr** · **Zeitraum der Maßnahme** · Koordinaten **UTM 32** · Maßstab (Leiste + 1:N) · Format · Datum/Version · **Revisionstabelle** · **Verantwortliche Person + Unterschrift** · Firmenlogo, USt-IdNr., Zulassungsnummer, Firmen-E-Mail.
+
 ### Neue Folgefragen
 
-- 47. Druckauflösung → **Empfehlung oben**, Bestätigung ausstehend.
-- 52. **Vorab-Laden im Umkreis:** Welcher Radius ist sinnvoll? (Vorschlag 1 km; bei 2 km vervierfacht sich die Datenmenge.)
+- 47. ~~Druckauflösung~~ → bestätigt.
+- 52. ~~Vorab-Laden~~ → Ausdehnung des Plans + 1 km.
 - 49. ~~Cache im Proxy~~ → erlaubt, großzügig.
 - 49a. (alt) **Cache im Proxy:** Ist ein kurzer, größenbegrenzter Zwischenspeicher für bereits geladene Kacheln ok (schneller, weniger Last bei den Anbietern), oder soll wirklich gar nichts gespeichert werden?
 - 50. **MVAS-Nachweis:** Soll im Nutzerprofil der Schulungsnachweis hinterlegt werden (z. B. Kursdatum, Nachweis-Nr., Ablaufdatum) und im Schriftfeld erscheinen? Sollen Nutzer **ohne** Nachweis nur ansehen, aber keine Pläne erstellen oder exportieren dürfen?
@@ -569,10 +580,7 @@ Höhere Werte vergrößern bei den typischen Maßstäben (1:250–1:1000) nur di
 
 ### Weiterhin offen (wichtig fürs MVP)
 
-- 47 Druckauflösung bestätigen, 52 Radius für das Vorab-Laden
-- 18 Weitere Pflichtfelder im Schriftfeld (Antragsteller, Bauherr, RSA-Regelplan-Nr.)?
-- 20 Schriftfeld als Fußzeile oder überlagerte Box?
-- 33, 34 Regelpläne und eigene Symbole
+- 33, 34 Regelpläne und eigene Symbole (blockiert das MVP nicht; Vorschlag: mit den häufigsten Verkehrseinrichtungen und Zeichen starten, Pakete und Symbole danach ergänzen)
 
 ## Quellen
 
