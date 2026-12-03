@@ -1,33 +1,145 @@
 # Research: beschilderungsplan.de → easyvzp (self-hosted)
 
-Stand: 2026-12-03. Quellen: gerenderte Seiten aus der Sitemap (53 Seiten, per Playwright) und Analyse der öffentlich ausgelieferten JS-Bundles. Die Screenshots aus der App fehlen noch (siehe „Offene Punkte“).
-
+Stand: 2026-12-03 · Grundlage: 53 gerenderte Seiten der Website, JS-Bundles der App, **57 Screenshots** und ein exportiertes PDF.
 Ziel: **keine 1:1-Kopie** (kein Name, kein Branding, keine Texte/Grafiken/Symbole übernehmen), sondern eine eigene, selbst gehostete App (Docker) mit dem gleichen Kern-Workflow.
+
+**So ist die Datei aufgebaut**
+- **§0 Auf einen Blick:** Was fehlt noch? (offene Fragen, fehlende Screenshots, unbestätigte Annahmen, technische Prüfungen)
+- **§1 Entscheidungen:** Alles, was feststeht. Bei Widersprüchen mit dem Anhang gilt §1.
+- §2–§8: Produkt, Funktionen, Technik, Architektur, Recht, Risiken, Phasen
+- **Anhang A:** Detailauswertung der Screenshots (Runden 1–9, historisch)
+- **Anhang B:** Fragenkatalog 1–52 mit Status
+
+Legende: ⛔ blockiert den Start · ⚠️ wird für das MVP gebraucht, aber nicht sofort · 💤 später/optional
 
 ---
 
-## 1. Was das Produkt ist
+## 0. Auf einen Blick: Was fehlt noch?
 
-- **Anbieter:** Frost Services ApS, Odense (DK). Gleiche Codebasis wie *skilteplanen.dk* (DK) und Ableger für SE/NO; die API läuft unter `api.skilteplanen.dk`. Laut eigener Angabe 5 Leute, über 4.500 Nutzer in allen Programmen.
+### 0.1 Offene Fragen
+
+| Nr. | Frage | Dringlichkeit | Mein Vorschlag (gilt, wenn kein Einwand) |
+|---|---|---|---|
+| 3 | Backend-Technik | ⛔ | **Node.js (Fastify) + SQLite** in einem Container; Kachel-Proxy im selben Prozess |
+| 5 | Quelle und Umfang des Start-Schilderkatalogs | ⛔ | SVGs von Wikimedia Commons (Lizenz je Datei prüfen), Start mit ca. 100 Zeichen: Verkehrseinrichtungen 600er, häufige Gefahr-/Vorschriftzeichen, Zusatzzeichen 10xx |
+| 33 | Welche RSA-21-Regelpläne zuerst (Teil B innerorts, C Landstraße, D Autobahn)? | ⚠️ | mit Teil B (innerorts) beginnen |
+| 34 | Welche Symbole ohne amtliche Vorlage (Bagger, Pritschenwagen, Container, Kran, Hubarbeitsbühne, Baustellenampel …)? | ⚠️ | 6–8 schlichte eigene SVGs |
+| 45 | Darf ein Admin die Bearbeitungssperre eines anderen aufheben? | ⚠️ | ja |
+| 12 | Muss der Editor auf dem Tablet laufen? | ⚠️ | Desktop zuerst, Tablet „bedienbar“ (Touch-Griffe) |
+| 14 | Muss die App im reinen Intranet laufen? | ⚠️ | Der **Server** braucht Internet (Karten auf Abruf), die Nutzer nicht |
+| 9 | Street View (braucht Google-API-Key, sendet Ort an Google) | 💤 | entfällt (Datenschutz-Entscheidung) |
+| 16 | GPX-Import/-Export | 💤 | später |
+| 38 | Graustufen-Export | 💤 | später |
+| 8 | Antrag auf verkehrsrechtliche Anordnung (§ 45 StVO) mit erzeugen? | 💤 | später, möglicher Mehrwert gegenüber dem Original |
+| 10 | KI-Entwurf (welches Modell, Cloud oder lokal?) | 💤 | später |
+| 11 | DXF/DWG-Import | 💤 | später (DXF machbar, DWG braucht Konverter) |
+| 13 | Nur Deutsch? | 💤 | ja |
+| 40 | Privat oder Open Source? | 💤 | beeinflusst nur die Lizenzprüfung der SVGs |
+| 41 | Name und Logo: bleibt es bei „easyvzp“? | 💤 | ja, schlichtes eigenes Logo |
+
+### 0.2 Fehlende Screenshots (nach Priorität)
+
+Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
+
+| Prio | Was | Wofür | Ersatz ohne Bild |
+|---|---|---|---|
+| ⚠️ 1 | **⋮-Menü eines ausgewählten Schildes** | Schild-Aktionen (Spiegeln, Durchstreichen, Beschriftung, Graustufen, Ebene …) | eigenes Menü aus dem Datenmodell des Originals (Anhang A, Runde 6) |
+| ⚠️ 2 | **Mehrfachauswahl**: wie (Rahmen ziehen? Shift-Klick?) und Panel **„Auswahl bearbeiten“** | Gruppen verschieben/drehen, Vorlagen speichern | Rahmen mit Shift, Shift-Klick zum Hinzufügen |
+| ⚠️ 3 | **Ebenen-Verwaltung** (wo im Editor? bisher auf keinem Bild) | Ebenen benennen, ausblenden, sperren | kleines Ebenen-Panel |
+| ⚠️ 4 | **Regelplan-Suche** (z. B. „B I/5“ eingeben) und Archiv-Icon rechts im Suchfeld | Zeichenpakete | Paketliste unter der Suche |
+| ⚠️ 5 | **„Varianten anzeigen“** aufgeklappt (z. B. z.422) | Katalog mit Varianten | Popover mit Varianten-Raster |
+| ⚠️ 6 | **„Häufig verwendet“** aktiv | Seitenleiste | zuletzt/oft genutzte Zeichen |
+| ⚠️ 7 | Inhalt der Kategorien **Sonstiges** und **Markierungen** | Symbol-Liste (Frage 34) | — |
+| ⚠️ 8 | **„Schilderkombination speichern“** und **Favorit** setzen | Kombinationen, Favoriten | Stern am Zeichen, Kombination = Hauptschild + Zusatzzeichen |
+| ⚠️ 9 | **„Mit Externen teilen“** + geöffnete Nur-Lesen-Ansicht | Lese-Link | Link mit Zufalls-Token, Ansicht ohne Werkzeuge |
+| ⚠️ 10 | **„Maßstab festlegen“** (Kalibrierung) beim PDF-Hintergrund | eigener Hintergrund | zwei Punkte klicken + Länge eingeben |
+| ⚠️ 11 | **Rechtsklick** auf Karte/Element (falls es ein Kontextmenü gibt) | Bedienung | kein Kontextmenü |
+| 💤 12 | **Schieberegler-Icon** neben der Kartenauswahl | Kartendetails? | — |
+| 💤 13 | **„Eigene Hintergrundkarten“** und **„Bilder auf der Karte“** | eigene WMS, Bilder | — |
+| 💤 14 | „Standard-Schildergröße“-Dialog, „Schilderlisten öffnen“, KI-Entwurf, unterer Teil des Schild-Editors, Tab „Optionale Funktionen“ | spätere Funktionen | — |
+
+### 0.3 Unbestätigte Annahmen (aus Screenshots erschlossen)
+
+| Annahme | Quelle | Auswirkung, falls falsch |
+|---|---|---|
+| „Markieren“ im Element-Panel = Element hervorheben bzw. zur Auswahl hinzufügen | Runde 8 | gering |
+| Kleiner Reiter links am Auswahlrahmen = Zusatzzeichen auf-/zuklappen | Runde 8 | gering (Zusatzzeichen lösen wir anders) |
+| „Verbesserter Export“ = neuer Renderer mit höherer Auflösung | Runde 3 | keine (wir bauen eigenen Export) |
+| Warn-Symbol am JPG-Button = Hinweis auf Größe/Qualität | Runde 3 | keine |
+| Spalte „Menge / Länge“ zeigt bei Linienelementen die Länge in m | Runde 2/7 | gering |
+| „Einfacher Stadtplan“ = graue Vektorkarte (basemap.de grau oder OpenFreeMap) | Runde 8 | keine (wir nutzen basemap.de) |
+
+### 0.4 Technisch noch zu prüfen (im ersten Prototyp)
+
+| Punkt | Warum |
+|---|---|
+| **Kachel-Proxy + PDF-Export in Teilbildern** | Kernrisiko: maßstäblicher Export bis A0, Canvas-Grenzen in Safari |
+| **DOP-Dienste NRW, HE, MV, ST, TH** per `GetCapabilities` prüfen (Kandidaten in §4) | aus dieser Sitzung nicht erreichbar; teils alte Quellen |
+| **Lizenzen der Kartendienste** (Weiterreichen über Proxy, Cache, Attribution je Land) | rechtliche Absicherung |
+| basemap.de-Vektorkacheln + Stil über Proxy | Grundkarte |
+| Nominatim-Nutzungsregeln für Server-Nutzung (1 Anfrage/s, kein Autocomplete) | Adresssuche |
+| `svg2pdf.js` für Schilder-SVGs im PDF | Vektor-Export |
+| Einheitliche Maße der Schilder-SVGs (Zusatzzeichen unter Hauptschild) | Katalog |
+
+---
+
+## 1. Entscheidungen (verbindlich)
+
+| Bereich | Entscheidung | Folge für die Umsetzung |
+|---|---|---|
+| **Betrieb** | Self-hosted, normaler `docker compose`-Stack, darf ressourcenhungrig sein | kein ARM-Zwang |
+| | Reverse-Proxy wählt der Nutzer (z. B. Traefik) | App lauscht per HTTP auf einem Port, Beispiel-Labels im README, Option `TRUST_PROXY` |
+| | Daten nur in Docker-Volumes | SQLite, Uploads, Kachel-Cache in benannten Volumes; kein Backup-Feature in der App |
+| | Updates als fertiges Image über **GHCR** | GitHub-Actions-Workflow → `ghcr.io/vionyt/easyvzp` (`latest` + Version) |
+| | Kein E-Mail-Versand | kein SMTP; Passwort-Reset durch Admin |
+| | Browser: Chrome, Firefox, Safari | Tests in Chromium, Firefox, WebKit |
+| **Datenschutz & Karten** | Browser spricht **nur mit dem eigenen Server** | Kacheln, Luftbilder, Adresssuche über Server-Proxy |
+| | Kartendaten **auf Abruf**, nicht lokal importiert | kein Geofabrik-Import, kein eigener Geocoder |
+| | Deutschlandweit | alle 16 DOP-Dienste; Fallback auf Grundkarte |
+| | Grundkarte **basemap.de** (BKG), Luftbild = DOP der Länder, Adresssuche = Nominatim | Google-Satellitenbild entfällt |
+| | Kachel-**Cache erlaubt, großzügig** | LRU-Cache im Volume (`TILE_CACHE_MAX_GB`), gedrosselt |
+| | **Vorab-Laden**: Ausdehnung des Plans + 1 km Puffer | Obergrenze `TILE_PREFETCH_MAX_TILES`; Export lädt Fehlendes nach |
+| **Nutzer** | Eine Firma pro Instanz (keine Mandanten) | Firmendaten = Instanz-Einstellungen |
+| | Login mit Rollen `user` / `admin` | Cookie-Session, Passwort-Hash (argon2/bcrypt), erster Admin per Env oder Setup-Seite |
+| | Admin: Übersicht aller Projekte, alte Projekte bereinigen, Nutzer verwalten | Admin-Seite mit Filter „älter als X Monate“, Massenaktionen, Papierkorb leeren |
+| | **Alle Nutzer sehen alle Projekte** | keine Freigabe-Einstellungen pro Projekt |
+| | Nur befähigte Personen (MVAS 99) sollen bearbeiten | nur Hinweistext für Admins, keine Logik |
+| **Bearbeiten** | **Autosave** nach jeder Änderung | entprellt (~500 ms), Statusanzeige „speichert …/gespeichert“ |
+| | **Eine Person** bearbeitet einen Plan gleichzeitig | Sperre mit Heartbeat, andere sehen nur lesend |
+| | Zusatzzeichen **im Schild-Panel** (nicht per Ziehen) | `subSigns` am Hauptschild, gestapelt dargestellt (Runde 9) |
+| | Linien/Absperrungen **anklickbar** | Eigenschaften-Panel + Eckpunkt-Griffe (Runde 9) |
+| | Beschriftung an Schildern möglich | `label`, `labelPosition`, `labelVisible` |
+| **Schriftfeld & Export** | Schriftfeld **unten rechts** (Kasten über der Karte), Legende darüber | keine Positionsauswahl im MVP |
+| | Inhalt: Planname, Projekt, Adresse, **Bauherr**, **Zeitraum der Maßnahme**, Koordinaten **UTM 32**, Maßstab (Leiste + 1:N), Format, Datum/Version, **Revisionstabelle**, **verantwortliche Person + Unterschrift**, Logo, USt-IdNr., Zulassungsnummer, Firmen-E-Mail | proj4 für EPSG:25832 |
+| | Unterschrift **pro Nutzer**; im Export die des im Plan gewählten **Verantwortlichen** | Feld „Verantwortlich“ = Nutzerauswahl |
+| | Revisionen **von Hand** | Button „Revision hinzufügen“ |
+| | Papier **A4 bis A0**, Maßstab **frei eingebbar** | Eingabe `1 : ___` mit Validierung |
+| | Druckauflösung: A4/A3 300 dpi, A2 200 dpi, A1/A0 150 dpi (änderbar) | Hintergrund als Raster in Teilbildern, alles andere als Vektor |
+| **Abgrenzung** | Kein Import aus beschilderungsplan.de | — |
+| | Prinzipzeichnung, Volumen/Material, Street View, Satellitenbild | nicht im MVP bzw. entfällt |
+
+---
+
+## 2. Das Original: Produkt und Workflow
+
+- **Anbieter:** Frost Services ApS, Odense (DK). Gleiche Codebasis wie *skilteplanen.dk* (DK) und Ableger für SE/NO; API unter `api.skilteplanen.dk`. Laut eigener Angabe 5 Leute, über 4.500 Nutzer in allen Programmen.
 - **Zweck:** Verkehrszeichenpläne / Beschilderungspläne für Arbeitsstellen (RSA 21), Sondernutzung, Aufgrabung, Kran/Hubarbeitsbühne, Container, Gerüstbau, Veranstaltungen, Umleitungen, temporäre Absperrungen.
 - **Ergebnis:** PDF/JPG-Plan für Behörde/Auftraggeber/Montageteam, dazu eine Schilderliste (PDF/Excel).
-- **Preis:** 345 €/Jahr erster Nutzer, 159 €/Jahr jeder weitere (Rabatt bei 2–3 Jahren), 14 Tage Test. Rechnung an Leitweg-ID möglich (XRechnung → öffentliche Auftraggeber sind Kunden).
+- **Preis:** 345 €/Jahr erster Nutzer, 159 €/Jahr jeder weitere, 14 Tage Test.
 
-## 2. Kern-Workflow (aus der offiziellen Anleitung)
+**Kern-Workflow:**
+1. Projekte → „Neues Projekt“ → „Plan erstellen“ (Name, Projekt, Hintergrund: Karte | PDF/Bild | weiß | Prinzipzeichnung; nicht mehr änderbar).
+2. Editor: Adresssuche, links Schilderkatalog, Zeichen per Drag & Drop auf die Karte, drehen/skalieren.
+3. Menü „Zeichnen“: Absperrungen, Linien, Pfeile, Flächen, Maßband, Schilder entlang einer Linie …
+4. Text-Werkzeug.
+5. Datei → Exportieren: Bereich + Maßstab wählen, dann Schriftfeld/Legende/Layout mit Vorschau → PDF/JPG.
+6. Prüfen und weitergeben (PDF, Lese-Link).
 
-1. **Projekte** → „Standardprojekt“ oder „Neues Projekt“ → „Plan erstellen“.
-2. Dialog: Name, Projekt, **Hintergrund**: integrierte Karte (empfohlen) | eigener Hintergrund (PDF/Bild) | weißer Hintergrund.
-3. Editor: Adresssuche oben rechts, links **Schilderkatalog** nach Kategorien (Gefahrzeichen, Vorschriftzeichen, Zusatzzeichen …), Drag & Drop auf die Karte, Schilder drehen, skalieren und spiegeln.
-4. Menü **„Zeichnen“**: Absperrungen, Linien, Pfeile, Fahrbahnmarkierungen, Arbeitsbereiche (Flächen), Maßband.
-5. **Text**-Werkzeug.
-6. **Datei → Exportieren**: PDF/JPG, aktueller Ausschnitt oder gewählter Kartenbereich, Papierformat, Ausrichtung, Maßstab, Nordpfeil, Logo, Beschreibung (Infofeld / Plankopf).
-7. Prüfen und weitergeben (PDF, Lese-Link).
+## 3. Funktionsliste mit Priorität
 
-## 3. Funktionsliste (vollständig laut /functions)
+**P0** = MVP, **P1** = bald danach, **P2** = später/optional.
 
-Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später/optional.
-
-| # | Funktion | Details laut Website | Prio |
+| # | Funktion | Details | Prio |
 |---|---|---|---|
 | 1 | Verkehrszeichen platzieren | Suche nach Name/Nummer, drehen, skalieren, verschieben, Auswahlgriffe | P0 |
 | 2 | Verkehrszeichenbibliothek | Deutscher Katalog nach Nummer (z. B. „605“ → Leitbaken-Varianten), Name, Gruppe; visueller Vergleich | P0 |
@@ -47,7 +159,7 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 | 16 | Mehrere Elemente bearbeiten | Mehrfachauswahl, gemeinsam verschieben, spiegeln, umbenennen | P1 |
 | 17 | Schilderliste | Typen und Stückzahlen, Export als PDF/**Excel** | P1 |
 | 18 | Favoriten | Stern am Zeichen | P1 |
-| 19 | Schilderkombinationen | Haupt- und Zusatzzeichen als benannte Kombination | P1 |
+| 19 | Schilderkombinationen | Haupt- und Zusatzzeichen als benannte Kombination | P1 (Zusatzzeichen selbst: P0, §1) |
 | 20 | Baustellenaufbauten als Vorlage | Auswahl als benannte Gruppe mit Vorschau speichern und einsetzen („selection-templates“) | P1 |
 | 21 | Zeichenpakete für Regelpläne | Pakete je RSA-Regelplan (z. B. „B I/5“), Stichwortsuche („Baustellenampel“) | P1 |
 | 22 | Eigene Schilder | Hinweistafeln mit Text, Schriftgröße, Ausrichtung → Galerie | P1 |
@@ -57,84 +169,69 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 | 26 | Plan mit Lesezugriff teilen | Read-only-Link, auch pro Projekt; Versand per E-Mail | P1 (Link) / P2 (Mail) |
 | 27 | Gespeicherte Exporte | Historie früherer Exporte (Snapshot) | P2 |
 | 28 | Sicherungskopie | Plan als Datei herunterladen und wiederherstellen (JSON) | P1 (billig) |
-| 29 | Organisation | Nutzer einladen, Pläne in der Organisation teilen, gemeinsame Einstellungen | P2 (self-hosted: einfache Nutzer/Rollen) |
-| 30 | Street View | Google-Maps-Embed (Street View) neben der Karte | P2 (API-Key nötig → optional) |
+| 29 | Organisation | Nutzer einladen, Pläne in der Organisation teilen, gemeinsame Einstellungen | ersetzt durch Login + Admin (§1) |
+| 30 | Street View | Google-Maps-Embed (Street View) neben der Karte | entfällt (Datenschutz, §1) |
 | 31 | KI-Entwurf (Beta) | Arbeitsfläche als Polygon, Fahrbahnbreite, Gehweg frei? → Vorschlag zur Beschilderung (`signplan/automatic-planning`) | P2 |
 | 32 | Persönlicher Support / Assistent | Hilfecenter + Chat-Assistent | entfällt (self-hosted) |
 | — | Nicht beworben, aber im Code | DWG/DXF-Import (`dwg-import/convert`), Leitungs-WFS (`utility-pipe-wfs`), eigene Kartenquellen (`custom-map-sources`), „snap points“ für Schilder (`signSnapPoints`), Snapshots/Versionen (`ViewOnlySignPlanVersion`) | P2 |
+| — | Aus den Screenshots ergänzt | Schilder entlang einer Linie, Kartendrehung, gemeinsamer Zeichen-Controller (15°-Raster, Einrasten, Winkel/Länge-Eingabe), Zusatzzeichen im Schild-Panel, Undo/Redo, Füllungen/Schraffur, Seitenlängen/Fläche | P0 |
+| — | Aus den Screenshots ergänzt | Archiv/Papierkorb, Plan-/Projektmenüs, Frühere Exporte, Weißer Hintergrund (B × L), Element sperren | P1 |
+| — | Aus den Screenshots ergänzt | Prinzipzeichnung (Straßen-Generator), Volumen/Material, GPX | P2 |
 
-## 4. Technik des Originals (aus den Bundles)
+## 4. Technik des Originals (aus JS-Bundles und PDF)
 
 - **Frontend:** React (Vite/rolldown), MUI, Zustand, axios.
-- **Karte:** **OpenLayers** + `ol-mapbox-style` (Vektor-Tiles), Projektionen EPSG:3857 und EPSG:25832, turf.js für Geometrie.
-- **Canvas/Grafik:** fabric.js (vermutlich für eigene Schilder / PDF-Hintergrund).
-- **Export:** jsPDF (PDF im Browser), exceljs (Schilderliste als Excel).
-- **Kartendienste (alle offen/kostenlos nutzbar!):**
-  - Grundkarte: **basemap.de Vektor** `sgx.geodatenzentrum.de/gdz_basemapde_vektor/tiles/v2/bm_web_de_3857/{z}/{x}/{y}.pbf` (BKG, CC BY 4.0)
-  - Alternative: OpenFreeMap / OpenMapTiles, OSM-Raster `tile.openstreetmap.org`
-  - **Luftbilder (DOP20) je Bundesland per WMS:** BY `geoservices.bayern.de/od/wms/dop/v1/dop20`, BW `owsproxy.lgl-bw.de/...DOP_20_C`, BE `gdi.berlin.de/services/wms/dop_2025_fruehjahr`, BB `isk.geobasis-bb.de/mapproxy/dop20c/service/wms`, HB `geodienste.bremen.de/wms_dop_lb`, HH `geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt`, NI `opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms`, RP `geo4.service24.rlp.de/wms/rp_dop20.fcgi`, SL `geoportal.saarland.de/freewms/truedop`, SN `geodienste.sachsen.de/wms_geosn_dop-rgb/guest`, SH `dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD` (NRW, HE, MV, ST, TH: noch zu recherchieren)
-  - Geocoding: Nominatim (OSM)
-  - Street View: Google Maps Embed API (`/maps/embed/v1/streetview`), braucht einen API-Key
-- **Backend:** eigene REST-API (Endpunkte u. a. `signplans`, `favorite-signs`, `commonly-used-signs`, `saved-texts`, `selection-templates`, `drawing-materials`, `exports`, `user-settings`, `custom-map-sources`, `scenarios/available`, `signplan/automatic-planning`, `dwg-import/convert`).
+- **Karte:** OpenLayers + `ol-mapbox-style` (Vektorkacheln), EPSG:3857 und EPSG:25832, turf.js.
+- **Grafik/Export:** fabric.js (Schild-Editor), jsPDF bzw. pdf-lib (PDF), exceljs (Schilderliste).
+- **Datenmodell:** im exportierten PDF als JSON eingebettet (Details: Anhang A, Runde 6).
+- **Kartendienste (alle offen nutzbar):**
+  - Grundkarte: **basemap.de Vektor** `sgx.geodatenzentrum.de/gdz_basemapde_vektor/tiles/v2/bm_web_de_3857/{z}/{x}/{y}.pbf` (BKG, CC BY 4.0); Alternative OpenFreeMap/OpenMapTiles
+  - **Luftbilder (DOP20) per WMS:** BY `geoservices.bayern.de/od/wms/dop/v1/dop20`, BW `owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C`, BE `gdi.berlin.de/services/wms/dop_2025_fruehjahr`, BB `isk.geobasis-bb.de/mapproxy/dop20c/service/wms`, HB `geodienste.bremen.de/wms_dop_lb`, HH `geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt`, NI `opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms`, RP `geo4.service24.rlp.de/wms/rp_dop20.fcgi`, SL `geoportal.saarland.de/freewms/truedop`, SN `geodienste.sachsen.de/wms_geosn_dop-rgb/guest`, SH `dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD`
+  - **Kandidaten, noch zu prüfen (§0.4):** NRW `https://www.wms.nrw.de/geobasis/wms_nw_dop` (Layer `nw_dop_rgb`), ST `https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest` (Layer `lsa_lvermgeo_dop20_2`), HE (Layer `he_dop_rgb`, URL offen), MV (Layer `mv_dop`, alte URL `http://www.geodaten-mv.de/dienste/adv_dop`), TH (Layer `th_dop`, URL offen)
+  - Geocoding: Nominatim · Street View: Google Maps Embed API (Key nötig)
+- **Backend-Endpunkte** (Hinweis auf Funktionen): `signplans`, `favorite-signs`, `commonly-used-signs`, `saved-texts`, `selection-templates`, `exports`, `user-settings`, `custom-map-sources`, `signplan/automatic-planning`, `dwg-import/convert`.
 
-→ Wir können den **gleichen offenen Kartenstack** nutzen. Die Daten gehören den Ländern bzw. dem BKG, nicht dem Anbieter.
-
-## 5. Vorschlag Architektur easyvzp (bewusst klein)
+## 5. Architektur easyvzp
 
 | Teil | Wahl | Begründung |
 |---|---|---|
-| Frontend | React + TypeScript + Vite | Standard, gutes Ökosystem für Karten |
-| Karte | **OpenLayers** | kann WMS, WMTS, Vektor-Tiles und EPSG:25832 von Haus aus; Zeichnen, Modify, Snap und Messen sind eingebaut |
-| Schilder auf der Karte | OL-Features mit SVG-Icon-Style (Rotation, Skalierung in Metern) | kein zweites Canvas-Framework nötig |
-| Export | OL-Canvas → jsPDF (Client) | kein Server-Rendering nötig; Plankopf mit Logo im PDF |
-| Backend | Node (Fastify) **oder** nur PocketBase | siehe offene Punkte; PocketBase = 1 Binary, Auth, SQLite, Datei-Uploads |
-| DB | SQLite (Volume) | Self-hosted, kein extra Container; Postgres optional |
-| Datenmodell | Plan = GeoJSON-FeatureCollection + Metadaten als JSON-Spalte | Backup/Restore = Datei-Download, trivial |
-| Deployment | `docker compose up` (1 App-Container + Volume) | Ziel des Nutzers |
-| Proxy | optionaler Tile-/WMS-Cache (später) | Datenschutz, Offline, Rate-Limits |
+| Frontend | React + TypeScript + Vite | Standard, gutes Ökosystem |
+| Karte | **OpenLayers** | WMS, Vektorkacheln, EPSG:25832, Draw/Modify/Snap eingebaut |
+| Schilder auf der Karte | OL-Features mit SVG-Icon-Stil (Rotation, Größe in Metern) | kein zweites Canvas-Framework |
+| Datenmodell | Plan = Metadaten + **eine GeoJSON-FeatureCollection** (`properties.kind`, `properties.style`) | direkt von OL les-/schreibbar, Undo = Snapshots, Backup = Datei |
+| Backend | **Node.js (Fastify) + SQLite** (Vorschlag, Frage 3) | eine Sprache, Server-Logik für Proxy/Cache/Locks |
+| Kachel-Proxy + Cache | im Backend, Cache im Volume | Datenschutz-Entscheidung, gleiche Herkunft → keine CORS-Probleme beim Export |
+| Export | im Browser: Hintergrund in Teilbildern + jsPDF/svg2pdf für Vektoren | kein Server-Rendering nötig |
+| Deployment | `docker compose up`, 1 App-Container + Volumes, Image aus GHCR | Ziel des Nutzers |
 
-## 6. Rechtliches / Abgrenzung (wichtig!)
+## 6. Rechtliches / Abgrenzung
 
-- **Keine** Übernahme von Name, Logo, Texten, Screenshots, Icons oder Schilder-Grafiken von beschilderungsplan.de. Nur Funktionsideen (nicht geschützt).
-- **Verkehrszeichen-Grafiken:** Die amtlichen Zeichen (VzKat/StVO) sind als amtliche Werke gemeinfrei (§ 5 UrhG); SVGs gibt es auf Wikimedia Commons (meist gemeinfrei/CC0, **einzeln prüfen**). Eine eigene, gepflegte SVG-Sammlung mit VZ-Nummer, Name und Kategorie ist der größte Datenaufwand des Projekts.
-- **RSA 21 / Regelpläne:** Der Richtlinientext ist urheberrechtlich geschützt (FGSV-Verlag). Wir dürfen **eigene** Zeichenpakete („Regelplan B I/5 → diese Zeichen“) als Liste anlegen, aber keine Regelplan-Grafiken kopieren.
-- **Kartendaten:** Attribution beachten (© BKG basemap.de CC BY 4.0, © OSM-Mitwirkende ODbL, DOP-Lizenzen je Land, meist dl-de/by-2.0 oder zero). Nominatim-Policy: max. 1 req/s, User-Agent; für Produktivbetrieb eventuell eigenen Geocoder (Photon) als Container.
-- Fachlicher Hinweis in der App: Der Plan ersetzt nicht die Prüfung durch eine nach MVAS qualifizierte Person bzw. die Anordnung der Behörde.
+- **Keine** Übernahme von Name, Logo, Texten, Screenshots, Icons oder Schilder-Grafiken von beschilderungsplan.de. Nur Funktionsideen.
+- **Verkehrszeichen-Grafiken:** amtliche Zeichen sind gemeinfrei (§ 5 UrhG); SVGs z. B. von Wikimedia Commons, **Lizenz je Datei prüfen**.
+- **RSA 21 / Regelpläne:** Richtlinientext ist geschützt (FGSV). Eigene Zeichenpakete („B I/5 → diese Zeichen“) ja, Regelplan-Grafiken nein.
+- **Kartendaten:** Attribution beachten (BKG CC BY 4.0, OSM ODbL, DOP-Lizenzen je Land). Nominatim: max. 1 Anfrage/s, eigener User-Agent.
+- Hinweis in der App: Der Plan ersetzt nicht die Prüfung durch eine nach MVAS qualifizierte Person bzw. die Anordnung der Behörde.
 
-## 7. Offene Punkte / Fragen an dich
+## 7. Risiken
 
-1. **Zielgruppe & Betrieb:** Nur du/deine Firma auf einem eigenen Server, oder mehrere Firmen (Mandanten)? → entscheidet, ob Organisation/Rollen ins MVP gehören.
-2. **Login nötig?** Single-User ohne Login (hinter VPN/Reverse-Proxy) wäre am kleinsten. Oder einfache Nutzerkonten?
-3. **Backend-Wahl:** PocketBase (am schnellsten, Go-Binary) vs. eigenes Node/TS-Backend (volle Kontrolle, eine Sprache). Meine Empfehlung: **Node/Fastify + SQLite** in einem Container, weil später KI-Entwurf und DXF-Import Server-Logik brauchen.
-4. **Bundesland-Fokus:** Für welche Länder brauchst du Luftbilder zuerst? (NRW, HE, MV, ST, TH noch nicht recherchiert.)
-5. **Schilderkatalog:** Welche Zeichen zuerst? Vorschlag MVP: ca. 80–120 Zeichen (Gefahrzeichen 1xx, Vorschriftzeichen 2xx, Richtzeichen 3xx/4xx, Verkehrseinrichtungen 600er: Absperrschranke 600, Leitbaken 605, Leitkegel 610, Warnleuchten, Zusatzzeichen 10xx). Quelle der SVGs abstimmen.
-6. **Maßstabstreue Schildgröße:** Sollen Schilder in Metern (realer Größe) oder als Symbol mit fester Pixelgröße erscheinen? Laut Screenshot (§10) skalieren die Symbole mit dem Zoom, sind also an die Karte gebunden, aber überzeichnet. Offen ist nur noch, ob es einen globalen Größenfaktor gibt.
-7. **Plankopf/PDF-Layout:** Gibt es eine Vorlage deiner Behörde/Firma (Pflichtangaben: Antragsteller, Ort, Zeitraum, Verantwortlicher, RSA-Regelplan-Nr., Maßstab, Nordpfeil)? Viele Städte (z. B. München, Frankfurt, Freiburg) haben eigene Anforderungen.
-8. **Antragsformular:** Soll easyvzp zusätzlich den Antrag auf verkehrsrechtliche Anordnung (§ 45 StVO) erzeugen? Das Original macht das nicht → möglicher Mehrwert.
-9. **Street View:** Brauchst du es? Benötigt einen Google-API-Key (Kosten, Datenschutz). Alternative: Link „in Google Maps öffnen“ (kostenlos, 1 Zeile).
-10. **KI-Entwurf:** Später gewünscht? Dann mit welchem Modell und Hosting (Cloud-API vs. lokal)?
-11. **DXF/DWG-Import:** Relevant für dich (CAD-Pläne von Ingenieurbüros)? DXF ist machbar, DWG braucht einen Konverter (ODA/LibreDWG).
-12. **Mobile/Tablet:** Muss der Editor auf dem Tablet auf der Baustelle laufen oder nur am Desktop?
-13. **Mehrsprachigkeit:** Nur Deutsch?
-14. **Offline/Intranet:** Muss die App ohne Internet laufen (dann Tile-Cache bzw. eigener Tile-Server nötig)?
+- **Zeichenkatalog** ist der größte Datenaufwand (benannte, einheitlich dimensionierte SVGs inkl. Varianten). Leere Vorlagen + Textfelder (Anhang A, Runde 2) reduzieren ihn stark.
+- **Maßstäblicher PDF-Export bis A0** (Auflösung, Canvas-Grenzen, Teilbilder) → erster Prototyp.
+- **Verfügbarkeit/Lizenz der Landes-DOP-Dienste** über Proxy und Cache.
+- **Nominatim-Limits** bei vielen Nutzern → Suche nur bei Enter, Cache der Ergebnisse.
 
-## 8. Denkanstöße / Risiken
+## 8. Phasen
 
-- **Größter Aufwand ist nicht der Editor, sondern der Zeichenkatalog** (sauber benannte, korrekt dimensionierte SVGs inkl. Varianten, z. B. Leitbake 605-10/-11/-20/-21 links/rechts).
-- **PDF-Export maßstabsgetreu** (1:250/1:500/1:1000 auf A4/A3) ist der fachlich heikelste Teil: Druckauflösung, Tile-Nachladen in höherer Auflösung, CORS der WMS-Dienste (Canvas wird sonst „tainted“) → eventuell serverseitiger Tile-Proxy nötig. **Früh prototypen.**
-- CORS der Länder-WMS ist unterschiedlich; das Original lädt sie offenbar direkt (zu verifizieren).
-- Rotation der Schilder relativ zur Fahrtrichtung: Snap an Straßenkanten (`signSnapPoints` im Original) wäre ein Komfort-Feature (P2).
-- Undo/Redo ist auf der Website nicht erwähnt, gehört aber in jeden Editor (P0, Command-Stack).
-- Versionierung = „gespeicherte Exporte“: billig umsetzbar, wenn jeder Export den Plan-JSON-Snapshot mitspeichert.
+1. **Phase 0 (fast fertig):** Recherche, offene Punkte aus §0 klären.
+2. **Prototyp:** Kachel-Proxy + Cache, basemap.de + 1–2 DOP-Dienste, Export einer Teilbild-Karte mit Vektor-Schriftfeld als PDF (A4 und A0).
+3. **MVP (P0):** Docker/GHCR, Login + Admin, Projekte/Pläne inkl. Archiv/Papierkorb, Sperre, Autosave, Editor (Katalog, Schilder mit Zusatzzeichen, Zeichen-Controller, Linien/Flächen/Pfeile/Text/Maßband, Schilder entlang einer Linie, Kartendrehung, Undo/Redo), Export mit Schriftfeld/Legende/Revisionen, Schilderübersicht.
+4. **P1:** Ebenen, Mehrfachauswahl + Vorlagen, Favoriten, Kombinationen, Regelplan-Pakete, eigene Schilder, PDF/Bild- und weißer Hintergrund, Lese-Link, frühere Exporte, Element sperren.
+5. **P2:** Prinzipzeichnung, GPX, DXF, KI-Entwurf, Volumen/Material, Antrag § 45 StVO.
 
-## 9. Vorgeschlagene Phasen
+---
 
-1. **Phase 0:** Screenshots auswerten → diese Datei ergänzen, offene Punkte klären.
-2. **Phase 1 (MVP):** Docker-Setup, Projekte/Pläne (CRUD), Karte (basemap.de + 1–2 DOP-WMS + OSM), Adresssuche, Schilder platzieren/drehen/skalieren, Linie/Fläche/Pfeil/Text/Maßband, Undo/Redo, Speichern, PDF-Export mit Plankopf, Backup/Restore als JSON.
-3. **Phase 2:** Ebenen, Mehrfachauswahl, Schilderliste (PDF/XLSX), Favoriten, Kombinationen, Vorlagen, Regelplan-Pakete, eigene Schilder, PDF/Bild-Hintergrund + Kalibrierung, Read-only-Link.
-4. **Phase 3:** Nutzer/Organisation, Export-Historie, Bilder auf der Karte, Street View, DXF-Import, KI-Entwurf.
+## Anhang A: Screenshot-Auswertung (Runden 1–9)
 
-## 10. Screenshot-Auswertung
+> Historische Detailnotizen in der Reihenfolge der Auswertung. **Bei Widersprüchen gilt §1.** Offene Fragen und fehlende Bilder stehen gesammelt in §0.
 
 ### Runde 1: Projekte, „Plan erstellen“, Editor-Grundlayout (5 Bilder)
 
@@ -214,11 +311,6 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - Satellitenbild (Google): **weglassen**. Amtliche DOPs sind besser und kostenlos.
 - Katalog-Schema je Zeichen: `{ id: "274", name, category, svg, widthMeters, template?: { fields: [...] } }`
 
-**Neue offene Fragen**
-- 15. Was ist „Prinzipzeichnung“? (Screenshot nach der Auswahl)
-- 16. Brauchst du GPX-Import/-Export (z. B. aus GPS-Aufmaß)?
-- 17. Wie sieht der Editor für eigene Schilder nach der Auswahl einer leeren Vorlage aus? (Screenshot)
-
 ### Runde 3: Export (4 neue Bilder, eines doppelt)
 
 **Schritt 1: „Beschilderungsplan exportieren“, Exporttyp wählen**
@@ -252,10 +344,6 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - „Frühere Exporte“: Beim Export das PDF **und** den Plan-Snapshot speichern → billig, P1.
 - **Risiko CORS** (siehe §8): Für den Offscreen-Export müssen alle Kacheln CORS-fähig sein, sonst ist der Canvas gesperrt → **erster technischer Prototyp**.
 
-**Neue offene Fragen**
-- 18. Welche Pflichtfelder braucht dein Schriftfeld genau? Reichen die Felder des Originals (Datum, Version, USt-IdNr., Zulassungsnummer, E-Mail, Verantwortlicher), oder fehlen z. B. Zeitraum der Maßnahme, RSA-Regelplan-Nr., Antragsteller oder Bauherr?
-- 19. ~~Braucht die Legende auch Linien und Flächen?~~ → Ja, siehe Runde 5.
-
 ### Runde 4: Konto & Organisation (`/organisation`, 7 Bilder)
 
 **Tabs:** Benutzer- und Organisationsdaten | Einstellungen | Rechnungsdaten | Abonnement | Rechnungen | Optionale Funktionen
@@ -288,10 +376,6 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - Signatur-Pad: `<canvas>` mit Pointer-Events, ~30 Zeilen, keine Library → P1.
 - Schriftfeld-Layout: **MVP nur eines** (Vorschlag: „Klassische Fußzeile“, weil sie keine Karte verdeckt). Die überlagerte Box kommt später.
 - Datenschutz: Die Screenshots enthalten persönliche Daten (E-Mail, Telefon). Die gehören **nicht** ins Repo, und das bleibt so.
-
-**Neue offene Fragen**
-- 20. Klassische Fußzeile oder überlagerte Box als Standard-Schriftfeld?
-- 21. Was steckt im Tab „Optionale Funktionen“? (Screenshot)
 
 ### Runde 5: Zeichnen-Menü, Legende, Schild-Editor (4 Bilder)
 
@@ -455,215 +539,74 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 | **Zusatzzeichen anhängen** | Ziehen/Anhängen auf der Karte funktioniert laut Nutzer **sehr schlecht** | Zusatzzeichen werden **im Schild-Panel** verwaltet: ein ausgewähltes **Hauptschild** (z. B. Z 250) bekommt die Liste „Zusatzzeichen“ mit **„+ Zusatzzeichen hinzufügen“** (öffnet den Katalog, gefiltert auf Zusatzzeichen, z. B. „Baustellenfahrzeuge frei“), Reihenfolge per Pfeilen, Entfernen per ✕. Darstellung: gestapelt unter dem Hauptschild, gemeinsam verschieben, drehen und skalieren. Datenmodell: `properties.subSigns: [signId, …]` am Hauptschild. Die Schilderübersicht zählt Zusatzzeichen einzeln. → **P0** (häufiger Fall, im Original eine Schwachstelle). |
 | **Linien/Absperrungen auswählen** | Linien lassen sich **nicht auswählen**; beim Überfahren mit der Maus erscheint nur ein blauer Kreis zum Verschieben | Linien sind **wie Flächen anklickbar** (breitere unsichtbare Trefferzone) und öffnen ein Eigenschaften-Panel: Farbe, Breite (m), gestrichelt, Länge anzeigen, Kopieren/Sperren/Löschen; Eckpunkte über Griffe verschieben, Punkt einfügen/entfernen (`ol/interaction/Modify`). Der Hover-Kreis zum Verschieben bleibt als Abkürzung. → **P0**. |
 
-**Noch offen (Rest, optional):** Inhalt des **⋮-Menüs eines ausgewählten Schildes**, Panel **„Auswahl bearbeiten“**, Bedeutung von „Markieren“, Dialog „Mit Externen teilen“, KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
+---
 
-## 11. Fehlende Screenshots (nach Priorität für das MVP)
+## Anhang B: Fragenkatalog mit Status
 
-Ergebnis der Durchsicht aller 30 Screenshots und des PDFs. Reihenfolge = Wichtigkeit für die Umsetzung.
+✅ beantwortet · ❓ offen (siehe §0.1) · ➖ entfallen
 
-> **Stand nach Runde 8 (57 Bilder):** Erledigt sind 1 (teilweise), 2, 3, 4, 6 (teilweise), 7 (teilweise), 10, 12, 13, 14, 16, 17, 19, 20, 21 (ohne Kalibrierung), 24. **Weiterhin offen:** ⋮-Menü eines ausgewählten Schildes, Panel „Auswahl bearbeiten“, Anhängen eines Zusatzzeichens, ausgewählte Linie/Absperrung, Rechtsklick (5), Regelplan-Suche (8), Varianten (9), Seitenleiste unten (11), Klassische Fußzeile (15), Freigabe „Mit Externen teilen“ + Nur-Lesen-Ansicht (18), Maßstab-Kalibrierung (21), Schieberegler-Icon (22), Eigene Hintergrundkarten/Bilder (23), Rest F.
-
-**A. Kern-Editor (wird zuerst gebaut)**
-1. **Ein ausgewähltes Schild auf der Karte**: Griffe (Drehen/Skalieren), Eigenschaften-Panel oder Kontextmenü (Größe, Drehung, Spiegeln, Name anzeigen, Zusatzzeichen anhängen, Durchstreichen, Graustufen, Ebene, Duplizieren, Löschen). Bisher nicht gesehen.
-2. **Ausgewählte Linie oder Fläche** (z. B. Arbeitsbereich, Absperrung): Eigenschaften wie Farbe, Breite, gestrichelt, Länge anzeigen, Füllmuster, m²-Anzeige.
-3. **„Text hinzufügen“**: der gesetzte Text und seine Eigenschaften (Farbe, Größe, Hintergrund, „Text als Vorlage speichern“).
-4. **Maßband, Arbeitsbereich und Absperrung gezeichnet** (je ein Bild: wie sehen Beschriftung und Muster aus).
-5. **Rechtsklick auf die Karte bzw. auf ein Element** (falls es ein Kontextmenü gibt).
-6. **Mehrfachauswahl** (Auswahlrahmen) und die Aktionen dazu, inklusive „Als Vorlage speichern“ (Baustellenaufbau) und „Schilderkombination speichern“.
-7. **Ein Zusatzzeichen, das an ein Hauptzeichen angehängt ist** (wie wird angehängt, wie sieht es aus).
-
-**B. Katalog / Seitenleiste**
-8. **Suche nach einem Regelplan** (z. B. „B I/5“ oder „Baustellenampel“ ins Suchfeld) und das Archiv-Icon rechts im Suchfeld (Zeichenpakete).
-9. **„Varianten anzeigen“** aufgeklappt (z. B. bei z.422).
-10. **Ansicht „Häufig verwendet“** und der Schalter **„Kompakt“** eingeschaltet.
-11. Die Seitenleiste ganz nach unten gescrollt (letzte Kategorien unter „Markierungen“ und unter „Verkehrseinrichtungen“: Inhalte von *Sonstiges* und *Markierungen*).
-
-**C. Export (Details)**
-12. Export Schritt 1 **nach unten gescrollt**: Optionen bei „Ausgewählter Kartenbereich“ (Papiergröße, Maßstab-Auswahl, welche Werte).
-13. Aufgeklappt: **„Datum, Version, USt-IdNr., Zulassungsnummer, Firmen-E-Mail und Verantwortlicher“**.
-14. Dropdowns geöffnet: **Position des Schriftfeldes**, **Position der Legenden**, **Exportqualität**, die Pfeile neben **JPG/PDF herunterladen**.
-15. Ein Export mit **„Klassische Fußzeile“** (Vorschau reicht).
-16. **„Frühere Exporte“**-Dialog.
-
-**D. Projekte & Pläne**
-17. **⋮-Menü eines Plans** und **⋮-Menü eines Projekts**.
-18. **Freigabe-Dialog** (Personen-Icon am Projekt) und **„Link mit Lesezugriff abrufen“** + die geöffnete Nur-Lesen-Ansicht.
-19. **Archiv** und **Papierkorb** geöffnet.
-
-**E. Hintergründe & Karte**
-20. **„Prinzipzeichnung“** gewählt (Plan erstellen → Editor danach).
-21. **„Eigener Hintergrund (PDF/Bild)“** + Kalibrierung „Maßstab festlegen“.
-22. **Schieberegler-Icon** neben dem Basemap-Button (Bild 10/26) geöffnet.
-23. **„Eigene Hintergrundkarten“** und **„Bilder auf der Karte“** geöffnet.
-24. **„Einfacher Stadtplan“** als Hintergrund (vermutlich basemap.de).
-
-**F. Rest (P2, nur bei Gelegenheit)**
-25. „Standard-Schildergröße“-Dialog.
-26. „Schilderlisten öffnen“.
-27. KI-Entwurf-Dialog.
-28. Schild-Editor: unterer Teil (Text hinzufügen, „Ausrichten ▾“).
-29. Tab „Optionale Funktionen“.
-
-## 12. Weitere offene Fragen (ohne weitere Screenshots)
-
-**Betrieb & Technik**
-- 22. **Wo läuft die App?** (eigener Server/VPS, NAS, Raspberry Pi → dann brauchen wir auch ein ARM-Image)
-- 23. **HTTPS/Domain:** Hast du schon einen Reverse-Proxy (Traefik, Caddy, Nginx Proxy Manager), oder soll das Compose-File einen mitbringen?
-- 24. **Backups:** Reicht „Volume sichern“ (SQLite + Dateien), oder soll die App selbst einen Komplett-Export (ZIP aller Pläne) anbieten?
-- 25. **Updates:** Fertiges Docker-Image über GitHub Container Registry (gebaut per GitHub Actions) oder lokal selbst bauen?
-- 26. **Speichern:** Automatisch speichern (wie im Original, dort gibt es keinen Speichern-Button) oder manuell? Vorschlag: Autosave + Undo.
-- 27. **Gleichzeitiges Bearbeiten:** Bearbeiten mehrere Personen denselben Plan zur gleichen Zeit? Wenn nein: einfacher Schutz („Plan wird gerade von X bearbeitet“) statt Echtzeit-Zusammenarbeit.
-- 28. **Datenschutz bei externen Diensten:** Kacheln und Adresssuche laufen über fremde Server (BKG, Länder, OSM/Nominatim), die damit den Planungsort sehen. Ist das ok, oder soll alles über den eigenen Server laufen (Proxy und Cache, eventuell eigener Geocoder)?
-- 29. **Browser:** Reichen Chrome/Edge (wie im Original), oder muss Firefox/Safari voll unterstützt werden?
-- 30. **E-Mail-Versand** (Lese-Link per Mail, Passwort vergessen): gewünscht? Dann wird ein SMTP-Zugang nötig.
-
-**Fachliches**
-- 31. **Koordinaten im Schriftfeld:** WGS84 dezimal (wie im Original) oder **UTM 32 (ETRS89, EPSG:25832)**, wie es viele Behörden verlangen? Oder beides?
-- 32. **Maßstäbe und Papierformate:** Welche brauchst du? Vorschlag: 1:100, 1:200, 1:250, 1:500, 1:750, 1:1000, 1:2000; A4–A0. Druckst du auch auf einem Plotter?
-- 33. **Regelpläne:** Welche RSA-21-Regelpläne brauchst du am häufigsten (Teil B innerorts, C Landstraße, D Autobahn)? Daraus bauen wir die ersten Zeichenpakete.
-- 34. **Symbole ohne amtliche Vorlage** (Bagger, Pritschenwagen, Container, Kran, Hubarbeitsbühne, Baustellenampel …): Welche brauchst du? Die müssen wir selbst zeichnen (oder frei lizenzierte nutzen).
-- 35. **Revisionen:** Braucht das Schriftfeld eine **Revisionstabelle** (Index, Datum, Änderung), oder reicht „Revisionsdatum“?
-- 36. **Antrag/Begleitdokumente:** Sollen neben dem Plan weitere Angaben erfasst werden (Zeitraum der Maßnahme, Arbeitszeiten, Ansprechpartner vor Ort, Bauherr)? Das hängt mit Frage 8 und 18 zusammen.
-- 37. **Beschriftung an Schildern** (Name oder Nummer am Schild im Plan anzeigen, wie `isNameDisplayed` im Original): nötig?
-- 38. **Farbdruck oder Schwarzweiß:** Muss der Plan auch in Graustufen gut lesbar sein (Option „Graustufen-Export“)?
-
-**Migration & Sonstiges**
-- 39. **Import aus beschilderungsplan.de:** Deren PDFs enthalten den kompletten Plan als JSON (siehe Runde 6). Sollen wir einen Import bauen, damit du bestehende Pläne übernehmen kannst? (Das sind deine eigenen Daten; die `signId`s müssten wir auf unseren Katalog abbilden.)
-- 40. **Projektlizenz/Sichtbarkeit:** Bleibt easyvzp privat, oder soll es Open Source werden? Das beeinflusst die Lizenzprüfung der Schilder-SVGs und Kartendaten.
-- 41. **Name und Logo:** Bleibt es bei „easyvzp“? Gibt es ein eigenes Logo bzw. Farben?
-
-## 13. Entscheidungen (Antworten vom 2026-12-03)
-
-| Frage | Entscheidung | Folge für die Umsetzung |
+| Nr. | Frage (kurz) | Status |
 |---|---|---|
-| 22 Hosting | Self-hosted durch den Nutzer, normaler `docker compose`-Stack, darf ressourcenhungrig sein | Kein ARM-Zwang. Mehrere Container sind ok (z. B. App, Tile-Server, Geocoder). |
-| 23 Reverse-Proxy | Entscheidet der Nutzer; muss mit z. B. Traefik funktionieren | App lauscht per HTTP auf einem Port. Beispiel-Labels für Traefik im README, Option `TRUST_PROXY`. Kein eigener Proxy im Stack. |
-| 24 Daten | Alles im Docker-Volume | SQLite + Uploads + Kartendaten in benannten Volumes. Kein Backup-Feature in der App. |
-| 26 Speichern | **Autosave nach jeder Bearbeitung** | Jede Aktion (Schild setzen, verschieben …) → `PUT /plans/:id` (entprellt, ~500 ms). Ein Statusanzeiger „gespeichert / speichert …“. |
-| 27 Mehrbenutzer | **Nur eine Person bearbeitet einen Plan gleichzeitig** | Bearbeitungssperre (Lock mit Ablauf, z. B. Heartbeat alle 30 s). Andere Nutzer sehen den Plan nur lesend mit dem Hinweis „wird gerade von X bearbeitet“. |
-| 28 Datenschutz | **Möglichst keine Daten an fremde Server** | Kartengrundlage **lokal** (siehe unten). Luftbilder und Adresssuche nur über den eigenen Server (Proxy/Cache), nie direkt vom Browser. |
-| 29 Browser | Chrome, Firefox, Safari | Mit Playwright in allen drei Engines testen (Chromium, Firefox, WebKit). |
-| 30 E-Mail | Nicht nötig | Kein SMTP. Passwort-Reset durch den Admin. |
-| 31 Koordinaten | **UTM 32 (ETRS89 / EPSG:25832)** im Schriftfeld | proj4-Definition für 25832 (OpenLayers `register(proj4)`); Anzeige als Ost-/Nordwert in Metern. |
-| 32 Formate/Maßstab | Papierformate **ab A4 aufwärts** (A4, A3, A2, A1, A0), **Maßstab frei als Zahl eingeben** | Eingabe `1 : [___]` mit Validierung (z. B. 50–10 000). Größere Formate = große Rasterbilder → serverseitiges Rendern oder Kacheln prüfen (siehe Risiken). |
-| 35 Revisionen | **Revisionstabelle im Schriftfeld: ja** | Im Plan: `revisions: [{ index, date, text, author }]`; das Schriftfeld zeigt die letzten n Einträge. |
-| 36 Zusatzangaben | **Zeitraum der Maßnahme: ja** | Plan-Metadaten: `period: { from, to }`, eventuell Arbeitszeiten; erscheinen im Schriftfeld. |
-| 37 Beschriftung | **Beschriftung an Schildern: soll möglich sein** | `label`, `labelPosition`, `labelVisible` je Schild-Feature (ähnlich `isNameDisplayed` im Original). |
+| 1 | Eine Firma oder mehrere? | ✅ eine Firma |
+| 2 | Login? | ✅ Login, Rollen user/admin |
+| 3 | Backend-Technik | ❓ Vorschlag Node/Fastify + SQLite |
+| 4 | Bundesländer zuerst | ✅ deutschlandweit |
+| 5 | Schilderkatalog: Quelle/Umfang | ❓ |
+| 6 | Schildgröße maßstäblich? | ✅ in Kartenmetern, überzeichnet, globaler Faktor |
+| 7 | Plankopf-Vorlage | ✅ durch 18/20 geklärt |
+| 8 | Antrag § 45 StVO | ❓ 💤 |
+| 9 | Street View | ❓ Vorschlag: entfällt |
+| 10 | KI-Entwurf | ❓ 💤 |
+| 11 | DXF/DWG | ❓ 💤 |
+| 12 | Tablet | ❓ |
+| 13 | Nur Deutsch | ❓ Vorschlag: ja |
+| 14 | Offline/Intranet | ❓ Vorschlag: Server braucht Internet |
+| 15 | Was ist „Prinzipzeichnung“? | ✅ Straßen-Generator (Runde 8), P2 |
+| 16 | GPX | ❓ 💤 |
+| 17 | Schild-Editor nach Vorlagenwahl | ✅ teilweise (Runde 5) |
+| 18 | Pflichtfelder Schriftfeld | ✅ + Bauherr, Zeitraum, Revisionen |
+| 19 | Legende mit Linien/Flächen? | ✅ ja |
+| 20 | Fußzeile oder Box | ✅ Box unten rechts |
+| 21 | Tab „Optionale Funktionen“ | ❓ Screenshot (💤) |
+| 22 | Hosting | ✅ docker compose |
+| 23 | Reverse-Proxy | ✅ Nutzer wählt |
+| 24 | Backups | ✅ Volume |
+| 25 | Updates | ✅ GHCR |
+| 26 | Speichern | ✅ Autosave |
+| 27 | Gleichzeitiges Bearbeiten | ✅ eine Person (Sperre) |
+| 28 | Datenschutz externe Dienste | ✅ nur über Server-Proxy |
+| 29 | Browser | ✅ Chrome, Firefox, Safari |
+| 30 | E-Mail-Versand | ✅ nein |
+| 31 | Koordinaten | ✅ UTM 32 |
+| 32 | Maßstäbe/Formate | ✅ A4–A0, Maßstab frei |
+| 33 | Regelpläne | ❓ |
+| 34 | Eigene Symbole | ❓ |
+| 35 | Revisionstabelle | ✅ ja |
+| 36 | Zusatzangaben | ✅ Zeitraum der Maßnahme |
+| 37 | Beschriftung an Schildern | ✅ ja |
+| 38 | Graustufen-Export | ❓ 💤 |
+| 39 | Import aus beschilderungsplan.de | ✅ nein |
+| 40 | Privat/Open Source | ❓ 💤 |
+| 41 | Name/Logo | ❓ 💤 |
+| 42 | Kartenumfang beim Setup | ➖ (Karten auf Abruf) |
+| 43 | Luftbilder über Proxy ok? | ✅ ja |
+| 44 | Updates der Kartendaten | ➖ (kein Import) |
+| 45 | Admin darf Sperre aufheben | ❓ Vorschlag: ja |
+| 46 | Revisionen automatisch/manuell | ✅ manuell |
+| 47 | Druckauflösung A1/A0 | ✅ 150 dpi (Tabelle in §1) |
+| 48 | Sichtbarkeit der Projekte | ✅ alle sehen alle |
+| 49 | Proxy-Cache | ✅ ja, großzügig |
+| 50 | MVAS-Nachweis | ✅ nur Hinweis für Admins |
+| 51 | Wer unterschreibt | ✅ verantwortliche Person |
+| 52 | Radius Vorab-Laden | ✅ Planausdehnung + 1 km |
 
-### Lokale Kartendaten (aus Frage 28) – Vorschlag
-
-Die „OSM-API“ (api.openstreetmap.org) ist zum Editieren gedacht und erlaubt keinen Massen-Download. Der übliche Weg:
-
-1. **OSM-Extrakt** von Geofabrik herunterladen (Deutschland oder ein Bundesland, `.osm.pbf`) – einmalig beim Setup und dann z. B. monatlich.
-2. Daraus **Vektorkacheln** bauen (z. B. *Planetiler* → eine **PMTiles**-Datei) und vom eigenen Server ausliefern. Stil: eigener, schlichter OpenMapTiles-kompatibler Stil.
-3. **Adresssuche lokal**: *Photon* oder *Nominatim* mit demselben Extrakt als eigener Container.
-4. **Luftbilder (DOP)** lassen sich nicht sinnvoll komplett vorladen (Terabytes). Sie laufen über einen **Proxy mit Cache** auf dem eigenen Server: Der Browser fragt nur den eigenen Server, der Landesdienst sieht nur die Server-IP und die angefragten Kacheln. Das ist ein Kompromiss, deshalb ist er abschaltbar.
-5. **basemap.de** (BKG) genauso über den Proxy/Cache oder als Alternative zur OSM-Karte.
-
-Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMTiles mehrere GB, Geocoder-Index ebenfalls mehrere GB; der erste Import dauert je nach Hardware Stunden. Für ein einzelnes Bundesland deutlich weniger.
-
-### Antworten vom 2026-12-03 (zweite Runde)
-
-| Frage | Entscheidung | Folge für die Umsetzung |
-|---|---|---|
-| 1 Mandanten | **Eine Firma pro Instanz** | Keine Organisationen/Mandanten im Datenmodell. Firmenstammdaten (Logo, Unterschrift, USt-IdNr. …) = **Instanz-Einstellungen**. |
-| 2 Login | **Benutzerkonten mit Login + Admin-Konten** | Rollen `user` und `admin`. Der Admin legt Nutzer an und setzt Passwörter zurück (kein SMTP). Sessions per Cookie (httpOnly, SameSite=Lax), Passwort-Hash mit argon2/bcrypt. Erster Admin beim ersten Start über Umgebungsvariablen oder Setup-Seite. |
-| 2 Admin | **Übersicht über alle Projekte + alte Projekte bereinigen** | Admin-Seite: Tabelle aller Projekte/Pläne (Besitzer, zuletzt geändert, Größe), Filter „älter als X Monate“, Massenaktion archivieren/löschen, Papierkorb endgültig leeren. Sperren anderer aufheben (→ beantwortet 45 vermutlich mit „ja, Admin darf“). |
-| 4 / 42 Kartenumfang | **Deutschlandweit** | Deutschland-Extrakt von Geofabrik, Vektorkacheln und Geocoder für ganz DE → Ressourcen einplanen (siehe Größenordnung oben). Alle 16 DOP-Dienste nötig. |
-| 39 Import | **Nicht nötig** (bewusst keine Abwerbung) | Kein Import-Feature. Das Datenmodell des Originals dient nur als Orientierung. |
-
-**DOP-Dienste der fehlenden Länder (Kandidaten, Erreichbarkeit noch per `GetCapabilities` prüfen; aus dieser Sitzung nicht erreichbar):**
-- NRW: `https://www.wms.nrw.de/geobasis/wms_nw_dop` (Layer `nw_dop_rgb` bzw. `nw_dop_col`)
-- Hessen: über geoportal.hessen.de (Layer `he_dop_rgb`; Basis-URL noch offen)
-- Sachsen-Anhalt: `https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest` (Layer `lsa_lvermgeo_dop20_2`)
-- Mecklenburg-Vorpommern: Layer `mv_dop` (alte URL `http://www.geodaten-mv.de/dienste/adv_dop`, vermutlich veraltet)
-- Thüringen: Layer `th_dop` (URL noch offen, Einstieg geoportal-th.de)
-- Fallback für Lücken: **basemap.de** bzw. die OSM-Karte; Luftbild ist dort dann nicht verfügbar.
-
-### Antworten vom 2026-12-03 (dritte Runde)
-
-| Thema | Entscheidung | Folge für die Umsetzung |
-|---|---|---|
-| Unterschrift | **Pro Nutzer**, weil nur Personen mit **MVAS-99-Schulung** Pläne erstellen sollen | Unterschrift (zeichnen/hochladen) liegt im **Nutzerprofil**, nicht in den Instanz-Einstellungen. Im Schriftfeld erscheinen Name und Unterschrift der verantwortlichen Person. Logo, USt-IdNr. und Zulassungsnummer bleiben Firmendaten. |
-| Kartendaten | **Nicht lokal vorhalten, sondern auf Abruf** (ersetzt den Vorschlag „OSM-Extrakt lokal“) | **Kein** Geofabrik-Import, kein Planetiler, kein eigener Geocoder → der Stack wird deutlich kleiner. Kacheln, Luftbilder und Adresssuche werden **auf Abruf über den eigenen Server** geholt (Proxy). Der Browser spricht weiterhin nur mit dem eigenen Server; die Anbieter sehen nur die Server-IP und die angefragten Ausschnitte. |
-| 48 Sichtbarkeit | **Alle Nutzer sehen alle Projekte** | Keine Freigabe-Einstellungen pro Projekt nötig (entfällt: „Mit Kollegen teilen“). Bearbeiten darf jeder, immer nur einer gleichzeitig (Lock). |
-
-**Kartenquellen „auf Abruf“ (Vorschlag)**
-- **Grundkarte:** **basemap.de Vektor** (BKG, deutschlandweit, CC BY 4.0, ohne Schlüssel) über den Server-Proxy. Die OSM-Standardkacheln (`tile.openstreetmap.org`) sind laut deren Nutzungsrichtlinie nicht für Anwendungen mit viel Verkehr gedacht, deshalb nur als Alternative (oder OpenFreeMap).
-- **Luftbild:** DOP-WMS des jeweiligen Landes über den Server-Proxy (Liste in §4 und §13).
-- **Adresssuche:** Nominatim über den Server-Proxy. Deren Richtlinie verlangt max. 1 Anfrage/s, einen eigenen User-Agent und kein Autocomplete bei jedem Tastendruck → Suche erst bei Enter bzw. nach einer Pause. Alternative mit Schlüssel: BKG-Geokodierungsdienst (kostenpflichtig für Private).
-- **Cache:** Ein kurzer HTTP-Cache im Proxy (z. B. Tage, Größe begrenzt) entlastet die Dienste und beschleunigt den Export, ist aber kein „Vorhalten“. → Frage 49.
-- Folge für die Fragen 42 und 44: Diese entfallen, weil es keinen Datenimport gibt.
-
-### Antworten vom 2026-12-03 (vierte Runde)
-
-| Frage | Entscheidung | Folge für die Umsetzung |
-|---|---|---|
-| 49 Cache | **Zwischenspeichern erlaubt, auch großzügig im Umkreis** | Kachel-Cache im Volume (LRU, Größe per `TILE_CACHE_MAX_GB`). Beim Öffnen eines Plans **Vorab-Laden im Umkreis** (Radius per `TILE_PREFETCH_RADIUS_M`, Vorschlag 1000 m, Zoomstufen bis zur Druckauflösung). Gedrosselt (z. B. max. 4 Anfragen gleichzeitig pro Anbieter), damit die Landesdienste nicht überlastet werden. |
-| 50 MVAS | **Kein Nachweis im Profil, keine Sperre.** Nur ein **Hinweis für Admins**, dass nur befähigte Personen Pläne bearbeiten sollen | Hinweistext in der Nutzerverwaltung („Nur Personen mit MVAS-99-Schulung sollen Pläne bearbeiten“). Keine Logik. |
-| 51 Unterschrift | **Die verantwortliche Person** | Im Plan ein Feld **„Verantwortlich“** = Auswahl eines Nutzers. Das Schriftfeld zeigt dessen Name und Unterschrift, unabhängig davon, wer exportiert. |
-| 25 Updates | **Fertiges Image über GitHub Packages (GHCR)** | GitHub-Actions-Workflow: Image bauen und nach `ghcr.io/vionyt/easyvzp` pushen (Tags `latest` + Version). `docker-compose.yml` zeigt auf dieses Image. |
-| 46 Revisionen | **Von Hand** | Button „Revision hinzufügen“ (Index automatisch hochzählen, Datum vorbelegt, Text frei). |
-
-### Empfehlung Druckauflösung (zu Frage 47)
-
-**Kernidee:** Nur der **Kartenhintergrund** ist ein Rasterbild. Schilder, Linien, Texte, Schriftfeld, Legende und Maßstab kommen als **Vektor** ins PDF und sind damit bei jeder Größe und auf jedem Plotter scharf. Die Auflösung betrifft also nur das Hintergrundbild.
-
-**Physikalische Grenze beim Luftbild:** DOP20 hat 20 cm pro Pixel am Boden. Auf Papier im Maßstab 1:N entspricht ein Bodenpixel 200/N mm → mehr Detail als **≈ 0,127 × N dpi** gibt das Luftbild gar nicht her:
-
-| Maßstab | echte Luftbild-Auflösung auf Papier |
-|---|---|
-| 1:250 | ≈ 32 dpi |
-| 1:500 | ≈ 64 dpi |
-| 1:1000 | ≈ 127 dpi |
-| 1:2000 | ≈ 254 dpi |
-
-Höhere Werte vergrößern bei den typischen Maßstäben (1:250–1:1000) nur die Datei, nicht die Schärfe. Bei der Vektorkarte (basemap.de) lohnt eine höhere Auflösung dagegen, weil Linien und Schrift sauber neu gezeichnet werden.
-
-**Empfehlung (als Voreinstellung, im Export änderbar):**
-| Format | Hintergrund | Begründung |
-|---|---|---|
-| A4, A3 | **300 dpi** | Bürodrucker, Betrachtung aus der Nähe |
-| A2 | **200 dpi** | guter Kompromiss |
-| A1, A0 | **150 dpi** | Plotter-Standard für Pläne mit Bildanteil, Betrachtung aus 0,5–1 m; Dateigröße bleibt beherrschbar (A0 ≈ 4 970 × 7 020 px ≈ 35 MP, als JPEG ≈ 10–20 MB) |
-
-**Technische Folge:** Ein A0-Bild mit 35 MP überschreitet die Canvas-Grenzen mancher Browser (besonders Safari/iOS). Deshalb wird der Hintergrund **in Kacheln** gerendert (z. B. 2048 × 2048 px) und als mehrere Bildstücke nebeneinander ins PDF gesetzt. Vektor-Overlays per jsPDF-Zeichenbefehlen bzw. `svg2pdf.js` für die Schilder-SVGs. So braucht es kein serverseitiges Rendern. → Als **früher Prototyp** zusammen mit dem CORS/Proxy-Test.
-
-### Antworten vom 2026-12-03 (fünfte Runde)
-
-| Frage | Entscheidung | Folge für die Umsetzung |
-|---|---|---|
-| 47 Druckauflösung | **Empfehlung bestätigt** (A4/A3 300 dpi, A2 200 dpi, A1/A0 150 dpi; im Export änderbar) | Voreinstellungen wie in der Tabelle oben. |
-| 52 Vorab-Laden | **1 km ist ok**, aber bei großen Bereichen (Autobahn-Baustellen) zu wenig | Vorab-Laden nicht um den Mittelpunkt, sondern um die **Ausdehnung aller Elemente des Plans + 1 km Puffer** (und bei leerem Plan um die Startadresse). Damit wächst der Bereich mit dem Plan mit. Schutz: Obergrenze an Kacheln pro Auftrag (`TILE_PREFETCH_MAX_TILES`); beim Export werden fehlende Kacheln ohnehin nachgeladen. |
-| 18 Schriftfeld | **Bauherr** zusätzlich | Feld `client` (Bauherr) in den Plan-Metadaten und im Schriftfeld. |
-| 20 Schriftfeld | **Unten rechts** | Schriftfeld als Kasten unten rechts auf jeder Kartenseite (wie die „Überlagerte Box“ des Originals); Legende darüber. Keine Positions-Auswahl im MVP. |
-
-**Schriftfeld-Inhalt (Stand jetzt):** Planname · Projekt · Adresse · **Bauherr** · **Zeitraum der Maßnahme** · Koordinaten **UTM 32** · Maßstab (Leiste + 1:N) · Format · Datum/Version · **Revisionstabelle** · **Verantwortliche Person + Unterschrift** · Firmenlogo, USt-IdNr., Zulassungsnummer, Firmen-E-Mail.
-
-### Neue Folgefragen
-
-- 47. ~~Druckauflösung~~ → bestätigt.
-- 52. ~~Vorab-Laden~~ → Ausdehnung des Plans + 1 km.
-- 49. ~~Cache im Proxy~~ → erlaubt, großzügig.
-- 49a. (alt) **Cache im Proxy:** Ist ein kurzer, größenbegrenzter Zwischenspeicher für bereits geladene Kacheln ok (schneller, weniger Last bei den Anbietern), oder soll wirklich gar nichts gespeichert werden?
-- 50. **MVAS-Nachweis:** Soll im Nutzerprofil der Schulungsnachweis hinterlegt werden (z. B. Kursdatum, Nachweis-Nr., Ablaufdatum) und im Schriftfeld erscheinen? Sollen Nutzer **ohne** Nachweis nur ansehen, aber keine Pläne erstellen oder exportieren dürfen?
-- 51. **Wer unterschreibt?** Die Person, die exportiert, oder die Person, die als „Verantwortlicher“ im Plan eingetragen ist (kann jemand anderes sein)?
-- 48. ~~Sichtbarkeit~~ → Alle sehen alle Projekte.
-- 48a. (alt) **Sichtbarkeit unter normalen Nutzern:** Sehen alle Nutzer alle Projekte (eine Firma), oder sieht jeder nur seine eigenen + freigegebene? (Vorschlag: alle sehen alle; bearbeiten darf jeder, aber immer nur einer gleichzeitig.)
-- 42. ~~Kartenumfang~~ → Deutschlandweit. **Kartenumfang beim Setup:** ganz Deutschland oder einzelne Bundesländer wählbar? (Vorschlag: per Umgebungsvariable `OSM_REGIONS=niedersachsen,bremen`, Standard ein Bundesland.)
-- 43. **Luftbilder über Proxy:** Ist der Kompromiss (Server lädt DOP-Kacheln beim Landesdienst und cacht sie) akzeptabel, oder sollen Luftbilder ganz entfallen bzw. nur nach ausdrücklichem Einschalten verfügbar sein?
-- 44. **Updates der Kartendaten:** automatisch (z. B. monatlicher Job im Container) oder manuell per Befehl?
-- 45. **Bearbeitungssperre:** Darf ein Admin eine fremde Sperre aufheben („Bearbeitung übernehmen“)?
-- 46. **Revisionstabelle:** Neue Revision automatisch bei jedem Export, oder manuell durch den Nutzer?
-- 47. **Größte Formate (A1/A0) bei kleinem Maßstab:** Das ergibt sehr große Bilder (A0 bei 300 dpi ≈ 9900 × 14000 px). Reicht für A1/A0 eine geringere Auflösung (z. B. 150 dpi), oder wird volle Druckqualität benötigt?
-
-### Weiterhin offen (wichtig fürs MVP)
-
-- 33, 34 Regelpläne und eigene Symbole (blockiert das MVP nicht; Vorschlag: mit den häufigsten Verkehrseinrichtungen und Zeichen starten, Pakete und Symbole danach ergänzen)
+**Begründung der Druckauflösung (zu 47):** Nur der Kartenhintergrund ist Raster; Schilder, Linien, Texte, Schriftfeld, Legende und Maßstab sind Vektor. DOP20 liefert auf Papier höchstens ≈ 0,127 × N dpi (1:250 ≈ 32, 1:500 ≈ 64, 1:1000 ≈ 127, 1:2000 ≈ 254 dpi); mehr dpi vergrößern bei Luftbildern nur die Datei. A0 bei 150 dpi ≈ 4 970 × 7 020 px (≈ 35 MP) → Hintergrund in Teilbildern (z. B. 2048 px) rendern.
 
 ## Quellen
 
 - https://beschilderungsplan.de/ und Sitemap (`/functions/*`, `/prices`, `/about`, `/guide/verkehrszeichenplan-erstellen-anleitung`, `/anwendungsbereiche/*`)
 - JS-Bundles `/assets/SignPlanEditor-*.js`, `/assets/MapLayers-*.js`, `/assets/maps-*.js` (nur auf Libraries und Hosts ausgewertet)
+- 57 Screenshots und ein exportiertes PDF aus der App (nicht im Repo, enthalten persönliche Daten)
+- DOP-Übersichten: gauss.whz.de/veribus/dop.html, manual.eneka.de (WMS-Dienste), help.emd.dk (WMS-Server Deutschland), AdV-MIS
 - Weitere Anbieter zum Vergleich: verkehrszeichen-planer.de, roadkeeper.de, edv-dr-haller.de (RSA-Assistent), moravia-akademie.de (Baukasten RSA 21)
 - Kommunale Anforderungen: Leitfaden Freiburg 2024, München „Verkehrszeichenplan Anforderungen“, Frankfurt „36_10 Verkehrszeichenplan Informationen“

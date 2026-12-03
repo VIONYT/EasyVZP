@@ -3,10 +3,10 @@
 Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte, inspiriert von beschilderungsplan.de, aber **keine 1:1-Kopie** (kein Branding, keine Texte/Grafiken übernehmen).
 
 - Recherche, Funktionsliste, Architekturvorschlag und **offene Punkte**: siehe `Research.md`. Vor jeder größeren Entscheidung dort nachsehen und neue Erkenntnisse dort eintragen.
-- Noch kein Code: Erst Screenshots auswerten und offene Punkte (Research.md §7) klären.
+- Noch kein Code: Erst Screenshots auswerten und offene Punkte (Research.md §0) klären.
 - Sprache der UI und Doku: Deutsch.
 
-## Feste Entscheidungen (Details: Research.md §13)
+## Feste Entscheidungen (Details: Research.md §1)
 - Betrieb: `docker compose`, Daten nur in Volumes, HTTP-Port hinter beliebigem Reverse-Proxy (z. B. Traefik). Kein SMTP.
 - Datenschutz: Browser spricht **nur** mit dem eigenen Server. Karten, Luftbilder und Adresssuche **auf Abruf über Server-Proxy** (basemap.de, DOP-WMS der Länder, Nominatim). Keine lokal importierten Kartendaten.
 - Autosave nach jeder Bearbeitung; pro Plan nur ein gleichzeitiger Bearbeiter (Lock).
@@ -19,4 +19,4 @@ Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Ka
 - Kachel-Cache im Volume erlaubt (großzügig, mit Vorab-Laden im Umkreis, gedrosselt).
 - Unterschrift im Export = die im Plan gewählte **verantwortliche Person** (Nutzer). Kein MVAS-Nachweis im Profil, nur Hinweis für Admins.
 - Revisionen von Hand. Releases als Image über GHCR (GitHub Actions).
-- Export: Hintergrund als Raster in Kacheln, alles andere als Vektor im PDF (Auflösung siehe Research.md §13).
+- Export: Hintergrund als Raster in Kacheln, alles andere als Vektor im PDF (Auflösung siehe Research.md §1).
