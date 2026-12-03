@@ -256,7 +256,44 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - 18. Welche Pflichtfelder braucht dein Schriftfeld genau? Reichen die Felder des Originals (Datum, Version, USt-IdNr., Zulassungsnummer, E-Mail, Verantwortlicher), oder fehlen z. B. Zeitraum der Maßnahme, RSA-Regelplan-Nr., Antragsteller oder Bauherr?
 - 19. Braucht die Legende auch Linien und Flächen (z. B. „Arbeitsbereich“ = rote Fläche), oder nur Schilder?
 
-**Noch offen für die nächsten Runden:** „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Editor für eigene Schilder, KI-Dialog, „Legenden bearbeiten“, ein fertig exportiertes PDF (gern als Datei), Frühere Exporte, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog, Prinzipzeichnung, das zusätzliche Icon neben dem Basemap-Button (Bild 10), Organisationsseite (Logo/Unterschrift).
+### Runde 4: Konto & Organisation (`/organisation`, 7 Bilder)
+
+**Tabs:** Benutzer- und Organisationsdaten | Einstellungen | Rechnungsdaten | Abonnement | Rechnungen | Optionale Funktionen
+
+**Benutzer- und Organisationsdaten**
+- Benutzer: E-Mail (nur lesen), Name, Telefonnummer, Passwort ändern (aktuell, neu, bestätigen). Jedes Feld hat einen eigenen „aktualisieren“-Button.
+- Organisation: „Noch keine Organisation. Sie können eine Organisation anlegen oder eingeladen werden.“ → Button „Organisation anlegen“.
+
+**Einstellungen → Allgemein**
+- **Standard-Startadresse**: Adresssuche, wird bei neuen Plänen vorausgewählt.
+- **Freigabeeinstellungen** (nur der Admin darf sie ändern): „Alle Pläne mit allen in der Organisation teilen“, „Frühere Texte organisationsweit teilen“ (gespeicherte Text-Vorlagen).
+
+**Einstellungen → Exporteinstellungen** (= Vorbelegung für neue Exporte)
+- **Logo für Exporte**: hochladen, „Logogröße beim Export“ in %.
+- **Unterschrift für Exporte**: **zeichnen** (Signatur-Pad) oder hochladen, Größe in %.
+- **„Klassische Fußzeile“ vs. „Überlagerte Box“**: zwei Layouts für das Schriftfeld (Fußzeile über die ganze Breite unter der Karte vs. Box über der Karte). Ein Schalter legt den Standard fest.
+- **Standard USt-IdNr., Zulassungsnummer und E-Mail im Export** (pro Produkt; bei uns gibt es nur eines).
+- **Standard-Exportbeschreibung** (mehrzeilig).
+- **„In neuen Exporten anzeigen“**: Nordpfeil, Koordinaten, Maßstab, Firmenlogo, Unterschrift (Logo und Unterschrift erst nach dem Hochladen wählbar).
+- **„Datum für neue Exporte“**: „Heutiges Datum als Zeichnungsdatum eintragen“, „… als Revisionsdatum eintragen“ → Das Schriftfeld hat also **Zeichnungsdatum und Revisionsdatum**.
+
+**Rechnungsdaten / Abonnement / Rechnungen:** Firma, USt-IdNr., E-Rechnung, Adresse, Rechnungs-E-Mail, Bestellnummer, Leitweg-ID, Laufzeit → **entfällt komplett** (self-hosted, keine Abrechnung).
+
+**Abgeleitete Entscheidungen für easyvzp**
+- **Eine Seite „Einstellungen“** statt sechs Tabs:
+  - (a) Konto: Name, Passwort (nur falls Login, siehe offene Frage 2)
+  - (b) Standards: Startadresse, Kartenhintergrund
+  - (c) Export-Vorlage: Logo + Größe, Unterschrift (zeichnen/hochladen) + Größe, Firmenfelder, Standardbeschreibung, Standard-Checkboxen, Layout des Schriftfelds, Datum automatisch eintragen
+- Speichern als **eine** JSON-Zeile `settings` (pro Instanz bzw. pro Organisation). Logo und Unterschrift als Datei im Volume.
+- Signatur-Pad: `<canvas>` mit Pointer-Events, ~30 Zeilen, keine Library → P1.
+- Schriftfeld-Layout: **MVP nur eines** (Vorschlag: „Klassische Fußzeile“, weil sie keine Karte verdeckt). Die überlagerte Box kommt später.
+- Datenschutz: Die Screenshots enthalten persönliche Daten (E-Mail, Telefon). Die gehören **nicht** ins Repo, und das bleibt so.
+
+**Neue offene Fragen**
+- 20. Klassische Fußzeile oder überlagerte Box als Standard-Schriftfeld?
+- 21. Was steckt im Tab „Optionale Funktionen“? (Screenshot)
+
+**Noch offen für die nächsten Runden:** „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Editor für eigene Schilder, KI-Dialog, „Legenden bearbeiten“, ein fertig exportiertes PDF (gern als Datei), Frühere Exporte, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog, Prinzipzeichnung, das zusätzliche Icon neben dem Basemap-Button (Bild 10), Tab „Optionale Funktionen“, Organisationsverwaltung nach „Organisation anlegen“ (Rollen, Einladen).
 
 ## Quellen
 
