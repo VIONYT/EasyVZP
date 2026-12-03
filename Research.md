@@ -334,6 +334,34 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - „Schild speichern“ → landet unter „Ihre eigenen Schilder“.
 - → Für easyvzp: P1. Minimal = Vorlage wählen + Textfelder (siehe Runde 2). Ein voller Komposit-Editor ist P2. Das gespeicherte Ergebnis ist ein **SVG** (Vorlage-SVG + `<text>`), damit es beim Druck scharf bleibt und keine zusätzliche Bibliothek braucht.
 
+### Runde 6: Exportiertes PDF „Vollsperrung B6“ (A4 quer, 2 Seiten, 4,7 MB)
+
+**Aufbau**
+- **Seite 1** = Karte (Satellitenbild) mit Elementen, Nordpfeil oben rechts, **Legende** (überlagerte Box: nur Schilder, keine Fahrzeuge/Container) und **Schriftfeld** (überlagerte Box: Planname | Projekt, Adresse | Standort (WGS84-Dezimalgrad) | Maßstabsleiste 0–5–10 m, Maßstab 1:750, Format A4). Wasserzeichen-Logo unten links.
+- **Seite 2** = „Schilderübersicht“ als Tabelle: Bild | Name | Menge/Länge. Auch Fahrzeuge erscheinen (Pritschenwagen mit Anhänger, Bagger, 20-Fuß-Container). z.250 steht doppelt, weil eines davon ein „eigenes Schild“ ist.
+
+**Technik (per `pdfimages`, `pdffonts`, `pdfinfo` geprüft)**
+- Erzeugt mit **pdf-lib**.
+- **Seite 1 ist komplett Raster**, es gibt keinen Text im PDF: die Karte als JPEG mit 1675×1184 px ≈ **143 ppi** (für den Druck schwach), darüber Schilder als einzelne PNGs, Legende und Schriftfeld ebenfalls als Bilder. Seite 2: Text echt (Helvetica), Bilder als JPEG.
+- → **Hier können wir es besser machen:** Karte mit ≥ 200–300 ppi für den gewählten Maßstab, Schriftfeld, Legende, Maßstabsleiste und Nordpfeil **als Vektor/Text** (durchsuchbar, scharf, kleiner).
+- Im Export landet das Google-Satellitenbild (Lizenzfrage beim Anbieter; wir nutzen ohnehin nur DOP/OSM/basemap.de).
+
+**Großer Fund: Das PDF enthält den kompletten Plan als JSON** (PDF-Metadatenfeld `Keywords`, Präfix `SP_META:`). Das zeigt das Datenmodell des Originals, Version 1.9:
+- **Schild:** `signId`, `coordinates` [lon, lat] (WGS84), `rotation` (Radiant), `sizeInMeters` bzw. `widthInMeters`/`heightInMeters`, `aspectRatio`, `layerId`, **`subSigns`** (angehängte Zusatzzeichen), Beschriftung (`isNameDisplayed`, `namePosition`, `nameOffset`, `nameRotatesWithSign`, `nameTextAlign`, `name2/3`), **`isCrossedOut`** (durchgestrichen = Zeichen ungültig, Farbe `crossOutColor`), `isGrayscale`, `isPersonalSign`.
+- **Je Elementtyp ein eigenes Array:** areas, lines, arrows, fences, walls, barriers (`widthInMeters`), guardrails, rectangles, circles, points, rulers, texts, workAreas, roadMarkings, revisionClouds, **lengthBarriers** (= Schilder entlang einer Linie: `spacing: 10` m, `relativeSizePercent`, `lineColor`), gpx, layers.
+- **Werkzeug-Optionen** (`lastDrawableToolSettings`): Linienbreite **in Metern**, `dashed`, `dashGap`/`dashLength`, `endDot`, **`showLength`/`showRunningLength`** (Länge an der Linie), Arbeitsbereich `drawShape` + `fillPattern`, Rechteck `rightAngle`/`specificSize`, Kreis `specificRadius`, Zaun `aboveText`, Revisionswolke rot.
+- **`exportAreas`:** Rechteck in EPSG:3857 (4 Ecken), `scale`, `pageSize`, `landscape` → wird mit dem Plan gespeichert.
+- **`mapView`:** zoom, center, rotation, `activeMapLayerId`, `showRoadLabels`, `showBuildingOutline` und **`basemapDeVectorThemes`** (Themen der basemap.de-Karte einzeln schaltbar: Hausnummern, Straßennamen, Gebäude, Vegetation, Gewässer …).
+- Flags: `useGeoLockedTextSize` (= „Feste Textgrößen“), `nonFixedSignSizes`, `supportsMapRotation`.
+
+**Abgeleitete Entscheidungen für easyvzp**
+- **Datenmodell:** Statt 20 Arrays **eine GeoJSON-FeatureCollection** mit `properties.kind` (sign, line, area, arrow, ruler, text, signLine …) und `properties.style`. OpenLayers liest und schreibt sie direkt (`ol/format/GeoJSON`), Undo/Redo = Snapshots der Collection. Koordinaten in WGS84 wie im Original (+ `rotation` in Grad, `sizeM`).
+- **Plan-JSON ins eigene PDF einbetten** (z. B. jsPDF `setProperties({ keywords })` oder als Dateianhang). Damit ist jedes PDF zugleich die Sicherungskopie und lässt sich **wieder importieren** → billig, P1.
+- **Zusatzzeichen** werden als `subSigns` an ein Hauptzeichen gehängt (gemeinsam verschieben und drehen) → P1.
+- **„Durchgestrichen“** (bestehendes Zeichen wird ungültig) → P1, das ist im RSA-Alltag häufig.
+- Linien mit **Längenanzeige** (`showLength`) → P0, das ist nur ein Label.
+- Exportbereiche **mit dem Plan speichern** (nicht nur temporär).
+
 **Noch offen (Rest, optional):** Eigenschaften eines ausgewählten Elements auf der Karte (Drehen/Skalieren/Spiegeln, Ebenen), Dialog zu „Schilder entlang einer Linie“ (Abstand, Zeichenwahl), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
 
 ## Quellen
