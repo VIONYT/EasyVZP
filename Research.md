@@ -501,9 +501,28 @@ Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMT
 - Thüringen: Layer `th_dop` (URL noch offen, Einstieg geoportal-th.de)
 - Fallback für Lücken: **basemap.de** bzw. die OSM-Karte; Luftbild ist dort dann nicht verfügbar.
 
+### Antworten vom 2026-12-03 (dritte Runde)
+
+| Thema | Entscheidung | Folge für die Umsetzung |
+|---|---|---|
+| Unterschrift | **Pro Nutzer**, weil nur Personen mit **MVAS-99-Schulung** Pläne erstellen sollen | Unterschrift (zeichnen/hochladen) liegt im **Nutzerprofil**, nicht in den Instanz-Einstellungen. Im Schriftfeld erscheinen Name und Unterschrift der verantwortlichen Person. Logo, USt-IdNr. und Zulassungsnummer bleiben Firmendaten. |
+| Kartendaten | **Nicht lokal vorhalten, sondern auf Abruf** (ersetzt den Vorschlag „OSM-Extrakt lokal“) | **Kein** Geofabrik-Import, kein Planetiler, kein eigener Geocoder → der Stack wird deutlich kleiner. Kacheln, Luftbilder und Adresssuche werden **auf Abruf über den eigenen Server** geholt (Proxy). Der Browser spricht weiterhin nur mit dem eigenen Server; die Anbieter sehen nur die Server-IP und die angefragten Ausschnitte. |
+| 48 Sichtbarkeit | **Alle Nutzer sehen alle Projekte** | Keine Freigabe-Einstellungen pro Projekt nötig (entfällt: „Mit Kollegen teilen“). Bearbeiten darf jeder, immer nur einer gleichzeitig (Lock). |
+
+**Kartenquellen „auf Abruf“ (Vorschlag)**
+- **Grundkarte:** **basemap.de Vektor** (BKG, deutschlandweit, CC BY 4.0, ohne Schlüssel) über den Server-Proxy. Die OSM-Standardkacheln (`tile.openstreetmap.org`) sind laut deren Nutzungsrichtlinie nicht für Anwendungen mit viel Verkehr gedacht, deshalb nur als Alternative (oder OpenFreeMap).
+- **Luftbild:** DOP-WMS des jeweiligen Landes über den Server-Proxy (Liste in §4 und §13).
+- **Adresssuche:** Nominatim über den Server-Proxy. Deren Richtlinie verlangt max. 1 Anfrage/s, einen eigenen User-Agent und kein Autocomplete bei jedem Tastendruck → Suche erst bei Enter bzw. nach einer Pause. Alternative mit Schlüssel: BKG-Geokodierungsdienst (kostenpflichtig für Private).
+- **Cache:** Ein kurzer HTTP-Cache im Proxy (z. B. Tage, Größe begrenzt) entlastet die Dienste und beschleunigt den Export, ist aber kein „Vorhalten“. → Frage 49.
+- Folge für die Fragen 42 und 44: Diese entfallen, weil es keinen Datenimport gibt.
+
 ### Neue Folgefragen
 
-- 48. **Sichtbarkeit unter normalen Nutzern:** Sehen alle Nutzer alle Projekte (eine Firma), oder sieht jeder nur seine eigenen + freigegebene? (Vorschlag: alle sehen alle; bearbeiten darf jeder, aber immer nur einer gleichzeitig.)
+- 49. **Cache im Proxy:** Ist ein kurzer, größenbegrenzter Zwischenspeicher für bereits geladene Kacheln ok (schneller, weniger Last bei den Anbietern), oder soll wirklich gar nichts gespeichert werden?
+- 50. **MVAS-Nachweis:** Soll im Nutzerprofil der Schulungsnachweis hinterlegt werden (z. B. Kursdatum, Nachweis-Nr., Ablaufdatum) und im Schriftfeld erscheinen? Sollen Nutzer **ohne** Nachweis nur ansehen, aber keine Pläne erstellen oder exportieren dürfen?
+- 51. **Wer unterschreibt?** Die Person, die exportiert, oder die Person, die als „Verantwortlicher“ im Plan eingetragen ist (kann jemand anderes sein)?
+- 48. ~~Sichtbarkeit~~ → Alle sehen alle Projekte.
+- 48a. (alt) **Sichtbarkeit unter normalen Nutzern:** Sehen alle Nutzer alle Projekte (eine Firma), oder sieht jeder nur seine eigenen + freigegebene? (Vorschlag: alle sehen alle; bearbeiten darf jeder, aber immer nur einer gleichzeitig.)
 - 42. ~~Kartenumfang~~ → Deutschlandweit. **Kartenumfang beim Setup:** ganz Deutschland oder einzelne Bundesländer wählbar? (Vorschlag: per Umgebungsvariable `OSM_REGIONS=niedersachsen,bremen`, Standard ein Bundesland.)
 - 43. **Luftbilder über Proxy:** Ist der Kompromiss (Server lädt DOP-Kacheln beim Landesdienst und cacht sie) akzeptabel, oder sollen Luftbilder ganz entfallen bzw. nur nach ausdrücklichem Einschalten verfügbar sein?
 - 44. **Updates der Kartendaten:** automatisch (z. B. monatlicher Job im Container) oder manuell per Befehl?
@@ -513,12 +532,12 @@ Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMT
 
 ### Weiterhin offen (wichtig fürs MVP)
 
-- 48 Sichtbarkeit der Projekte unter Nutzern
+- 49, 50, 51 Proxy-Cache, MVAS-Nachweis, wer unterschreibt
 - 18 Weitere Pflichtfelder im Schriftfeld (Antragsteller, Bauherr, RSA-Regelplan-Nr.)?
 - 20 Schriftfeld als Fußzeile oder überlagerte Box?
 - 25 Updates der App: fertiges Image (GHCR) oder lokal bauen?
 - 33, 34 Regelpläne und eigene Symbole
-- 43, 44, 46, 47 Luftbild-Proxy, Kartenupdates, Revisionen, Druckauflösung A1/A0
+- 46, 47 Revisionen, Druckauflösung A1/A0 (43 durch „auf Abruf über Proxy“ beantwortet, 44 entfällt)
 
 ## Quellen
 
