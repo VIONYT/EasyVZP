@@ -378,11 +378,83 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - Schilderübersicht: zählt die berechneten Zeichen einer `signLine` mit (Menge) und gibt zusätzlich die Länge aus → erklärt die Spalte „Menge / Länge“.
 - Hinweisbox, „Mehrere zeichnen“, Enter/Doppelklick zum Abschließen und Esc zum Abbrechen gelten **für alle** Zeichenwerkzeuge (eine gemeinsame Komponente).
 
-**Noch offen (Rest, optional):** Eigenschaften eines ausgewählten Elements auf der Karte (Drehen/Skalieren/Spiegeln, Ebenen), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
+### Runde 8: Auswahl, Zeichenwerkzeuge, Text, Projekte, Hintergründe, Export-Details (27 Bilder, Nr. 31–57)
+
+**Ausgewähltes Schild auf der Karte (31, 40, 54)**
+- Gestrichelter Auswahlrahmen mit 4 runden Griffen: **Drehen** (oben links), **⋮-Menü** (oben rechts), **Verschieben** (unten links), **Skalieren** (unten rechts). Ein kleiner Reiter links am Rahmen (Funktion unklar, vermutlich Zusatzzeichen auf-/zuklappen).
+- **Zusatzzeichen** (z. B. z.1028-30 „Baustellenfahrzeuge frei“) hängen direkt unter dem Hauptzeichen und haben **eigene Griffe** → Gruppe aus Haupt- und Zusatzzeichen, die einzeln bearbeitbar bleibt (`subSigns`).
+- Bei einer Auswahl erscheinen oben rechts auf der Karte: **„Auswahl bearbeiten“**, **„Auswahl als Vorlage speichern“**, **„Auswahl löschen“**.
+- Kategorie Zusatzzeichen enthält u. a. z.1026-61/-62/-63 (E-Bikes frei), z.1028-30 (Baustellenfahrzeuge frei), z.1028-31 (bis Baustelle frei), z.1028-32 (Anlieger bis Baustelle frei).
+
+**Ausgewählte Fläche/Rechteck: Eigenschaften-Panel (43)**
+- Kopfzeile: **Kopieren · Markieren · Sperren · Löschen** (Sperren = Element gegen Verschieben schützen; „Markieren“ vermutlich Hervorheben/Mehrfachauswahl).
+- **Verschieben: „Strg gedrückt halten“** → Flächen werden nur mit Strg verschoben (schützt vor versehentlichem Verschieben beim Klicken).
+- Farbe, **Füllung: Keine / Einfarbig / Schraffur**, Linienfarbe, **Linienabstand** (der Schraffur: Normal …), **Breite (m)** der Kontur.
+- Schalter: **Seitenlängen** anzeigen (Beschriftung an jeder Kante, z. B. 4,84 m / 10,59 m), **Fläche** (m²).
+- **„Volumen berechnen“** und **„Material“** (Aushub/Material, z. B. für Aufgrabungen) → P2.
+
+**Zeichenwerkzeuge: gemeinsames Bedienkonzept (34, 35, 38, 45)**
+- Hinweisbox „So zeichnen Sie“ je Werkzeug mit Schaltern **Winkel sperren**, **Mehrere zeichnen**, **An Linien einrasten** (Snapping) und Tastenhinweisen: **Doppelklick: beenden**, **Eingabe/Leertaste: beenden**, **Umschalttaste: in 15°-Schritten sperren**, Button „Beenden“.
+- **Exakte Eingabe unten:** Felder **Winkel (°)** und **Länge (m)** + ✓ (und Rückgängig für den letzten Punkt) → Segmente CAD-artig mit genauen Maßen zeichnen.
+- Rechts ein Panel „Einstellungen“, z. B. **Breite (m)** (Maßband 0,323 m, Absperrung 0,431 m) mit dem Hinweis „Der Standardwert ist normalerweise ausreichend.“
+- **Maßband**: Linie mit Endstrichen und Längenbeschriftung („20,8 m“).
+- **Absperrung**: dicke rot-weiß gestrichelte Linie, Ecken per Klick.
+- **Rechteck** (Dialog „Rechteckeinstellungen auswählen“): Farbe, Füllung, Linienfarbe, Linienabstand, **Rechtwinklig**, **Größe angeben** → Seite 1 (m), Seite 2 (m), dann „einmal auf die Karte klicken, um das Rechteck zu platzieren“.
+
+**Ausgewählte Schilderlinie (53)**
+- Kopf: **Fortsetzen** (Linie verlängern), Kopieren, Löschen.
+- Farbe, Größe jedes Schildes (±), Abstand (±), **„Linie anzeigen“** (Verbindungslinie ein/aus), **Drehregler −180° … 180°** (Drehung der Zeichen relativ zur Linie). → Bestätigt: Werte sind nachträglich live änderbar.
+
+**Text (46, 50)**
+- Panel: **Fett/Kursiv/Unterstrichen**, mehrzeiliges Textfeld (Enter = Zeilenumbruch), **Textfarbe**, **Hintergrundfarbe** (Standard Weiß), **„Mit schwarzem Rand“**.
+- Zwei Wege: **„Text platzieren“** (Position auf der Karte wählen) oder **„Text hinzufügen“** (in der Kartenmitte einfügen).
+- **„Frühere Texte“** mit Suche (wiederverwendbare Textbausteine).
+
+**Projekte & Pläne (42, 48, 51, 52)**
+- **⋮-Menü Plan:** Mit Externen teilen · Umbenennen · Kopieren · Sicherungskopie herunterladen · Verschieben (in anderes Projekt) · Archivieren · Löschen.
+- **⋮-Menü Projekt:** Projekt umbenennen · Sicherungskopie herunterladen · **Sicherungskopie hochladen** · Projekt archivieren · Projekt löschen.
+- **Archiv** und **Papierkorb** als eigene Ansichten im Projektdialog (Reiter „Zurück zu Projekten / Archiv anzeigen / Papierkorb anzeigen“, jeweils mit Suche). Archivierte Projekte lassen sich mit einem Icon wiederherstellen.
+
+**Hintergründe (32, 33, 39, 41, 55, 56, 57)**
+- **Weißer Hintergrund:** „weiße, maßstäbliche Zeichenfläche mit den angegebenen Maßen“ → **Breite (m)**, **Länge (m)**.
+- **Eigener Hintergrund:** Ablagefeld „PDF oder Bild hier ablegen oder klicken“.
+- **Prinzipzeichnung** = **Generator für schematische Straßen**, „für allgemeine Beschilderungspläne, die für mehrere verschiedene Straßen gelten“:
+  - Schnellauswahl: Innerortsstraße, Landstraße, 2+1-Straße, Autobahn, Einmündung (T), Kreuzung, Kreisverkehr, Autobahnrampe, Kurve.
+  - Straßentyp: Gerade Straße, Einmündung, Kreuzung, Kreisverkehr, Rampe, Kurve.
+  - Fahrbahn: Anzahl Fahrstreifen (z. B. 2-streifig), Einbahnstraße, Mitteltrennung (z. B. Leitlinie gestrichelt).
+  - Seitenbereiche (beidseitig gleich oder getrennt, Reihenfolge per Pfeilen): Seitenstreifen, Radfahrstreifen, Parkstreifen, Busbucht, Schutzplanke, Grünstreifen, Radweg, Gehweg.
+  - Details: Streckenlänge Kurz 60 m / Standard 100 m / Lang 160 m; Fußgängerüberweg, Richtungspfeile, Bezeichnungen anzeigen.
+  - Live-Vorschau mit Maßen (~116 m × 65 m) → „Als Hintergrund verwenden“.
+- **„Einfacher Stadtplan“** (41) = graue, schlichte Vektorkarte (ähnlich basemap.de grau).
+- Kompakt-Modus der Seitenleiste (32, 40): **3 Spalten**, Kategorien als **Dropdown „Kategorie auswählen“**, Suche „Zeichen oder **Planreferenz** suchen“.
+
+**Export-Details (36, 37, 44, 47, 49)**
+- Schritt 1 „Ausgewählter Kartenbereich“: Papiergröße (optional), Querformat, **Maßstab (optional) `1: ___`** („Geben Sie z. B. 200 ein, um eine Exportbox im Maßstab 1:200 zu platzieren“), Exportqualität; Hinweis „Einstellungen nach dem Erstellen wählbar“; Button **„Bereich auf Karte auswählen“** (Enter).
+- Aufgeklappte Felder: **Zeichnungsdatum** (Datumsauswahl), **Version**, **Revisionsdatum**, USt-IdNr., Zulassungsnummer, **Verantwortlich** (Freitext), E-Mail.
+- **Position der Legenden:** u. a. „Links vom Schriftfeld“ (neben „Ausgeblendet“).
+- Download-Dropdowns (JPG/PDF): Herunterladen · Herunterladen und Speicherort wählen · An meine E-Mail senden (entfällt bei uns).
+- **Frühere Exporte:** Tabelle Datum · Exporttyp · Einstellungen (Chips: Koordinaten, Nordpfeil, Maßstab, Verbesserter Export) · Aktionen: **auf Karte zeigen**, **Einstellungen erneut öffnen**, **↺ wiederherstellen/neu exportieren**, JPG, PDF.
+
+**Abgeleitete Entscheidungen für easyvzp**
+- **Auswahl-Griffe** wie beschrieben (Drehen, Verschieben, Skalieren, ⋮-Menü) als eigene OpenLayers-Overlay-Griffe; Linien und Flächen über `ol/interaction/Modify` (Eckpunkte) + Translate.
+- **Ein gemeinsamer Zeichen-Controller** für alle Werkzeuge: Hinweisbox, Mehrere zeichnen, **Shift = 15°-Raster**, **Winkel sperren**, **Einrasten an Linien** (`ol/interaction/Snap`), **Winkel/Länge-Eingabe**, Enter/Leertaste/Doppelklick beenden, Esc abbrechen. → P0, weil das die Bedienqualität ausmacht.
+- **Füllungen** Keine/Einfarbig/Schraffur (Schraffur als Canvas-Pattern, im PDF als Vektor-Linien) → P0.
+- **Seitenlängen/Fläche** als Schalter pro Fläche → P0.
+- **Text-Panel** mit B/I/U, Farbe, Hintergrund, Rand und „Frühere Texte“ → P0 (Textvorlagen P1).
+- **Element sperren** und „Verschieben nur mit Strg“ für Flächen → P1 (wenig Aufwand, verhindert Fehlbedienung).
+- **Plan- und Projektmenüs** wie im Original, „Mit Externen teilen“ = Lese-Link (P1). „Verschieben“ in anderes Projekt → P0 (trivial).
+- **Weißer Hintergrund mit Breite × Länge** → P1 (lokales Koordinatensystem in Metern statt Karte).
+- **Prinzipzeichnung** → **P2**: großer eigener Generator. Später als parametrische SVG/GeoJSON-Erzeugung (Querschnitt aus Streifen + Typ). Nicht im MVP.
+- **Volumen/Material** → P2 bzw. weglassen.
+- **Frühere Exporte** inkl. „auf Karte zeigen“ und „Einstellungen erneut öffnen“ → P1 (wir speichern Exportparameter + Plan-Snapshot).
+
+**Noch offen (Rest, optional):** Inhalt des **⋮-Menüs eines ausgewählten Schildes**, Panel **„Auswahl bearbeiten“**, wie ein Zusatzzeichen **angehängt** wird (Ziehen auf das Hauptzeichen?), Bedeutung von „Markieren“, Dialog „Mit Externen teilen“, ausgewählte **Linie/Absperrung** (Panel), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
 
 ## 11. Fehlende Screenshots (nach Priorität für das MVP)
 
 Ergebnis der Durchsicht aller 30 Screenshots und des PDFs. Reihenfolge = Wichtigkeit für die Umsetzung.
+
+> **Stand nach Runde 8 (57 Bilder):** Erledigt sind 1 (teilweise), 2, 3, 4, 6 (teilweise), 7 (teilweise), 10, 12, 13, 14, 16, 17, 19, 20, 21 (ohne Kalibrierung), 24. **Weiterhin offen:** ⋮-Menü eines ausgewählten Schildes, Panel „Auswahl bearbeiten“, Anhängen eines Zusatzzeichens, ausgewählte Linie/Absperrung, Rechtsklick (5), Regelplan-Suche (8), Varianten (9), Seitenleiste unten (11), Klassische Fußzeile (15), Freigabe „Mit Externen teilen“ + Nur-Lesen-Ansicht (18), Maßstab-Kalibrierung (21), Schieberegler-Icon (22), Eigene Hintergrundkarten/Bilder (23), Rest F.
 
 **A. Kern-Editor (wird zuerst gebaut)**
 1. **Ein ausgewähltes Schild auf der Karte**: Griffe (Drehen/Skalieren), Eigenschaften-Panel oder Kontextmenü (Größe, Drehung, Spiegeln, Name anzeigen, Zusatzzeichen anhängen, Durchstreichen, Graustufen, Ebene, Duplizieren, Löschen). Bisher nicht gesehen.
