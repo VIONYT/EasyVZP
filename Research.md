@@ -254,7 +254,7 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 
 **Neue offene Fragen**
 - 18. Welche Pflichtfelder braucht dein Schriftfeld genau? Reichen die Felder des Originals (Datum, Version, USt-IdNr., Zulassungsnummer, E-Mail, Verantwortlicher), oder fehlen z. B. Zeitraum der Maßnahme, RSA-Regelplan-Nr., Antragsteller oder Bauherr?
-- 19. Braucht die Legende auch Linien und Flächen (z. B. „Arbeitsbereich“ = rote Fläche), oder nur Schilder?
+- 19. ~~Braucht die Legende auch Linien und Flächen?~~ → Ja, siehe Runde 5.
 
 ### Runde 4: Konto & Organisation (`/organisation`, 7 Bilder)
 
@@ -293,7 +293,48 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - 20. Klassische Fußzeile oder überlagerte Box als Standard-Schriftfeld?
 - 21. Was steckt im Tab „Optionale Funktionen“? (Screenshot)
 
-**Noch offen für die nächsten Runden:** „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Editor für eigene Schilder, KI-Dialog, „Legenden bearbeiten“, ein fertig exportiertes PDF (gern als Datei), Frühere Exporte, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog, Prinzipzeichnung, das zusätzliche Icon neben dem Basemap-Button (Bild 10), Tab „Optionale Funktionen“, Organisationsverwaltung nach „Organisation anlegen“ (Rollen, Einladen).
+### Runde 5: Zeichnen-Menü, Legende, Schild-Editor (4 Bilder)
+
+**„Zeichnen ▾“ (vollständig, mit Tastenkürzeln)**
+
+| Werkzeug | Kürzel | Geometrie / Bedeutung | Prio |
+|---|---|---|---|
+| Absperrung | Shift+A | Linie mit rot-weißem Strichstil | P0 |
+| Arbeitsbereich | Shift+O | Fläche mit Stil „Arbeitsbereich“ und m²-Anzeige | P0 |
+| Fahrbahnmarkierung | Shift+B | Linie (gelbe/weiße Markierung) | P1 |
+| **Schilder entlang einer Linie** | Shift+S | Linie zeichnen → Zeichen (z. B. Leitbake 605, Leitkegel) im festen Abstand verteilen und entlang der Linie ausrichten | **P0** (Kernfall der RSA: Leitbaken alle x m) |
+| Linie | Shift+L | Polyline frei | P0 |
+| Pfeil | Shift+P | Linie mit Pfeilspitze | P0 |
+| Rechteck | Shift+F | Polygon | P0 |
+| Fläche | Shift+N | Polygon frei | P0 |
+| Kreis | Shift+C | Kreis | P1 |
+| Punkt | Shift+K | Punkt | P1 |
+| Maßband | Shift+M | Linie mit Längenbeschriftung | P0 |
+| Revisionswolke | Shift+R | Wolkenförmige Umrandung für Änderungen | P2 |
+| Schutzplanke | Shift+U | Linie mit Schutzplanken-Stil | P1 |
+| GPX-Route | Shift+G | importierte Linie | P2 |
+
+→ **Fast alle Werkzeuge sind Linie oder Fläche mit vordefiniertem Stil.** Umsetzung: *ein* Zeichen-Interaktionstyp je Geometrie (OpenLayers `Draw`: LineString, Polygon, Circle, Point) plus eine Stil-Tabelle `tool → style`. Die Kürzel übernehmen wir, sie kosten fast nichts.
+
+**Seitenleiste (weitere Kategorien):** Servicezeichen, Zusatzzeichen, Wegweisung, Verkehrseinrichtungen, **Sonstiges**, **Markierungen**. Kacheln mit Varianten (z. B. z.422-16, z.432-20, Wegweiser-Tafeln) haben einen Button **„Varianten anzeigen“** → im Katalog-Schema `variants: [...]` je Zeichen.
+
+**Karte:** Auf dem Satellitenbild liegen Straßennamen als Overlay (Hybrid). Neben dem Basemap-Button gibt es ein Schieberegler-Icon (vermutlich Ebenen oder Kartendetails, nicht geklärt).
+
+**„Legenden bearbeiten“**
+- Links „Vorgeschlagene Legenden aus der Zeichnung“: **Vorgeschlagene Schilder** (alle im Plan verwendeten, auch Fahrzeug-/Sonstiges-Symbole) und **Vorgeschlagene Linien** (z. B. „Absperrung“). Ein Klick nimmt den Eintrag in die Legende auf.
+- „Zur Legende hinzufügen“ (manuell): Maßband, Linie, Rechteck, Fläche, Kreis, Punkt.
+- Rechts die Vorschau: Liste aus Icon und Bezeichnung, Speichern.
+- Im Export erscheint die Legende als Box über dem Schriftfeld (Layout „Überlagerte Box“).
+- → **Offene Frage 19 beantwortet:** Die Legende enthält Schilder **und** Linien/Flächen. Unser MVP: Die Legende wird automatisch aus den verwendeten Zeichen und Stilen erzeugt; Einträge lassen sich abwählen und umbenennen. Manuelle Zusatzeinträge kommen in P1.
+
+**„Schild bearbeiten“ (Editor für eigene Schilder)**
+- Feld „Schildname“, große Zeichenfläche (Canvas, vermutlich fabric.js) mit dem Schild.
+- Rechts: Suche, Kategorie, „Ihre eigenen Schilder“ und der ganze Katalog → **Schilder lassen sich aus mehreren Elementen zusammensetzen** (Zeichen und Text übereinander).
+- Werkzeuge: Ausgewähltes Element löschen, In den Vordergrund, Horizontal spiegeln, 90° drehen, In Graustufen umwandeln, Ausrichten ▾ (+ vermutlich Text hinzufügen).
+- „Schild speichern“ → landet unter „Ihre eigenen Schilder“.
+- → Für easyvzp: P1. Minimal = Vorlage wählen + Textfelder (siehe Runde 2). Ein voller Komposit-Editor ist P2. Das gespeicherte Ergebnis ist ein **SVG** (Vorlage-SVG + `<text>`), damit es beim Druck scharf bleibt und keine zusätzliche Bibliothek braucht.
+
+**Noch offen (Rest, optional):** Eigenschaften eines ausgewählten Elements auf der Karte (Drehen/Skalieren/Spiegeln, Ebenen), Dialog zu „Schilder entlang einer Linie“ (Abstand, Zeichenwahl), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
 
 ## Quellen
 
