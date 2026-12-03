@@ -20,7 +20,6 @@ Legende: ⛔ blockiert den Start · ⚠️ wird für das MVP gebraucht, aber nic
 
 | Nr. | Frage | Dringlichkeit | Mein Vorschlag (gilt, wenn kein Einwand) |
 |---|---|---|---|
-| 53 | Open-Source-Lizenz für EasyVZP | ⚠️ | **AGPL-3.0** (Änderungen an gehosteten Versionen bleiben offen) – Alternative MIT |
 | 33 | Welche RSA-21-Regelpläne zuerst (Teil B innerorts, C Landstraße, D Autobahn)? | ⚠️ | mit Teil B (innerorts) beginnen |
 | 34 | Welche Symbole ohne amtliche Vorlage (Bagger, Pritschenwagen, Container, Kran, Hubarbeitsbühne, Baustellenampel …)? | ⚠️ | 6–8 schlichte eigene SVGs |
 | 16 | GPX-Import/-Export | 💤 | später |
@@ -86,7 +85,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | | Mit **offenem Internet** planen (Frage 14) | Server lädt Karten auf Abruf |
 | **Sicherheit** | **Passwörter mit Argon2id**, je Passwort eigener zufälliger Salt | Bibliothek `argon2` (Salt automatisch je Hash, im Hash-String gespeichert); Parameter mind. nach OWASP (z. B. m = 64 MiB, t = 3, p = 1) |
 | | Daten so sicher wie möglich | Sessions per zufälligem Token (Cookie `httpOnly`, `Secure`, `SameSite=Lax`), Login-Drosselung, CSRF-Schutz, Validierung aller Eingaben und Uploads (Typ/Größe), keine Geheimnisse im Image/Repo, Lese-Links mit langen Zufalls-Tokens |
-| **Projekt** | **Open Source**, Name **EasyVZP** | Lizenz noch offen (Frage 53); Schilder-SVG-Lizenzen müssen kompatibel sein |
+| **Projekt** | **Open Source (AGPL-3.0)**, Name **EasyVZP** | Schilder-SVG-Lizenzen müssen kompatibel sein (Lizenz je Datei vermerken) |
 | | **i18n von Anfang an**, zunächst nur Deutsch | alle UI-Texte in Sprachdateien (`de.json`), keine festen Strings im Code |
 | | **Desktop zuerst** (Frage 12) | Tablet später |
 | | Schilder zunächst von **Wikimedia Commons** (Frage 5) | Lizenz und Quelle je Datei im Katalog vermerken |
@@ -603,7 +602,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | 50 | MVAS-Nachweis | ✅ nur Hinweis für Admins |
 | 51 | Wer unterschreibt | ✅ verantwortliche Person |
 | 52 | Radius Vorab-Laden | ✅ Planausdehnung + 1 km |
-| 53 | Open-Source-Lizenz | ❓ Vorschlag AGPL-3.0 |
+| 53 | Open-Source-Lizenz | ✅ AGPL-3.0 |
 
 **Begründung der Druckauflösung (zu 47):** Nur der Kartenhintergrund ist Raster; Schilder, Linien, Texte, Schriftfeld, Legende und Maßstab sind Vektor. DOP20 liefert auf Papier höchstens ≈ 0,127 × N dpi (1:250 ≈ 32, 1:500 ≈ 64, 1:1000 ≈ 127, 1:2000 ≈ 254 dpi); mehr dpi vergrößern bei Luftbildern nur die Datei. A0 bei 150 dpi ≈ 4 970 × 7 020 px (≈ 35 MP) → Hintergrund in Teilbildern (z. B. 2048 px) rendern.
 

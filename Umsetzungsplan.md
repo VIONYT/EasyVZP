@@ -1,0 +1,317 @@
+# EasyVZP – Umsetzungsplan
+
+Stand: 2026-12-03 · Grundlage: `Research.md` (§1 Entscheidungen) · Lizenz: **AGPL-3.0**
+
+Dieser Plan beschreibt, **wie** EasyVZP gebaut wird: Aufbau, Datenmodell, Schnittstellen, Kernalgorithmen und die Reihenfolge der Meilensteine mit Abnahmekriterien. Fachliche Entscheidungen stehen in `Research.md` §1; bei Widersprüchen gilt `Research.md`.
+
+---
+
+## 1. Leitplanken
+
+- **Kleinster vollständiger Weg:** nur bauen, was ein Meilenstein braucht; P1/P2 erst danach.
+- **Browser spricht nur mit dem eigenen Server** (Karten, Luftbilder, Adresssuche über den Server-Proxy).
+- **Sicherheit von Anfang an:** Argon2id, sichere Sessions, CSRF, Rate-Limits, Validierung an jeder Grenze.
+- **Alles auf Deutsch, aber über i18n-Sprachdateien.**
+- **Jede nicht-triviale Logik bekommt einen Test** (Geometrie, Export-Berechnung, Auth, Sperren).
+- **Desktop zuerst** (ab 1280 px Breite), Chrome/Firefox/Safari.
+
+## 2. Technik-Stack
+
+| Bereich | Wahl | Begründung |
+|---|---|---|
+| Sprache | **TypeScript** überall (Node 22 LTS) | eine Sprache, gemeinsame Typen Frontend/Backend |
+| Server | **Fastify 5** | schnell, Plugin-Ökosystem für Cookies, Rate-Limit, Helmet, CSRF |
+| Validierung | **zod** (Schemas in `packages/shared`) | gleiche Schemas im Browser und auf dem Server |
+| Datenbank | **PostgreSQL 17** (eigener Container) | Mehrbenutzer, Transaktionen, `jsonb` |
+| DB-Zugriff | **Kysely** + eingebauter Migrator | typsichere Queries ohne schweres ORM, SQL-nahe Migrationen |
+| Passwörter | **argon2** (Argon2id, Salt je Hash automatisch) | Sicherheitsanforderung |
+| Frontend | **React 19 + Vite** | Standard |
+| UI-Komponenten | **Mantine** | fertige, barrierearme Dialoge/Menüs/Formulare → wenig eigener UI-Code |
+| Zustand | **zustand** | klein, reicht für Editor-Zustand |
+| Karte | **OpenLayers** + `ol-mapbox-style` + `proj4` | WMS, Vektorkacheln, EPSG:25832, Draw/Modify/Snap |
+| Geometrie | **@turf/turf** (nur benötigte Module) | Längen, Flächen, Puffer |
+| PDF | **jsPDF** + **svg2pdf.js** | Vektor-Export im Browser |
+| Excel (P1) | **exceljs** | Schilderübersicht |
+| i18n | **react-i18next** (Server: einfache Fehlercodes) | Sprachdateien `de.json` |
+| Tests | **Vitest** (Unit/API), **Playwright** (E2E in Chromium, Firefox, WebKit) | |
+| Qualität | ESLint, Prettier, `tsc --noEmit` | |
+| Build/Release | Docker (multi-stage), GitHub Actions → **GHCR** | Entscheidung |
+
+## 3. Repository-Struktur
+
+```
+easyvzp/
+├─ apps/
+│  ├─ server/            Fastify-API, Kachel-Proxy, Cache, Sperren, Auth
+│  │  ├─ src/
+│  │  │  ├─ routes/      auth, users, projects, plans, exports, settings, tiles, geocode, catalog
+│  │  │  ├─ db/          Kysely-Setup, migrations/
+│  │  │  ├─ tiles/       Proxy, Cache (LRU auf Disk), Drosselung, Länder-Zuordnung DOP
+│  │  │  └─ security/    Sessions, CSRF, Rate-Limit, Passwort-Hashing
+│  │  └─ test/
+│  └─ web/               React-App
+│     ├─ src/
+│     │  ├─ editor/      Karte, Werkzeuge, Stile, Auswahl, Undo, Autosave
+│     │  ├─ export/      Bereichswahl, Seitenaufbau, PDF-Erzeugung
+│     │  ├─ projects/    Projektdialog, Archiv, Papierkorb
+│     │  ├─ admin/       Nutzer, Projektübersicht, Bereinigung
+│     │  ├─ settings/    Firmendaten, Profil, Unterschrift
+│     │  └─ i18n/        de.json
+│     └─ e2e/            Playwright-Tests
+├─ packages/
+│  └─ shared/            zod-Schemas (Plan, Feature-Arten), Geometrie-Funktionen (placeAlongLine, Papier/Maßstab), Typen
+├─ catalog/
+│  ├─ signs/             SVG-Dateien (normalisiert)
+│  ├─ catalog.json       Metadaten je Zeichen (ID, Name, Kategorie, Größe, Varianten, Vorlage-Felder, Lizenz, Quelle)
+│  ├─ LICENSES.md        Lizenz/Urheber je Datei (aus Wikimedia übernommen)
+│  └─ scripts/           Import/Normalisierung aus Wikimedia Commons
+├─ docker/
+│  ├─ Dockerfile
+│  └─ compose.yml        + compose.traefik.example.yml
+├─ .github/workflows/    ci.yml, release.yml
+├─ LICENSE               AGPL-3.0
+├─ README.md             Installation, Konfiguration, Reverse-Proxy-Beispiel
+├─ Research.md
+└─ Umsetzungsplan.md
+```
+
+Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig).
+
+## 4. Betrieb (Docker)
+
+**Container**
+- `app`: Node-Prozess, liefert API **und** die gebaute Web-App (statische Dateien) aus. Läuft als **Nicht-Root-Nutzer**, schreibgeschütztes Dateisystem bis auf die Volumes.
+- `db`: `postgres:17` mit Healthcheck.
+
+**Volumes:** `db-data` (PostgreSQL), `uploads` (Logo, Unterschriften, PDF-Hintergründe, Exporte), `tilecache` (Kachel-Cache).
+
+**Umgebungsvariablen (`.env.example`)**
+
+| Variable | Zweck | Standard |
+|---|---|---|
+| `DATABASE_URL` / `POSTGRES_PASSWORD` | DB-Zugang (nur per Env/Secret) | — (Pflicht) |
+| `SESSION_SECRET` | Signatur von Cookies/CSRF | — (Pflicht, ≥ 32 Byte) |
+| `PUBLIC_URL` | z. B. `https://vzp.firma.de` (für Cookies, Links) | — |
+| `TRUST_PROXY` | hinter Traefik/Nginx `true` | `false` |
+| `PORT` | HTTP-Port | `3000` |
+| `ADMIN_EMAIL` / `ADMIN_INITIAL_PASSWORD` | erster Admin beim ersten Start (danach ignoriert) | — |
+| `TILE_CACHE_MAX_GB` | Größe Kachel-Cache | `20` |
+| `TILE_PREFETCH_MAX_TILES` | Obergrenze Vorab-Laden je Plan | `20000` |
+| `TILE_UPSTREAM_CONCURRENCY` | gleichzeitige Anfragen je Anbieter | `4` |
+| `NOMINATIM_URL` / `NOMINATIM_EMAIL` | Adresssuche (eigene Instanz möglich) | öffentliche Instanz |
+| `LOG_LEVEL` | | `info` |
+
+**Reverse-Proxy:** Beispiel `compose.traefik.example.yml` mit Labels; ohne Proxy ist die App direkt auf `PORT` erreichbar (dann nur im LAN/über eigenes TLS empfehlen). `Secure`-Cookies setzen voraus, dass HTTPS vor der App terminiert wird.
+
+**Release:** GitHub Actions baut bei Tag `v*` das Image und pusht nach `ghcr.io/vionyt/easyvzp:<version>` und `:latest`. Migrationen laufen beim Start automatisch (mit DB-Lock, damit nur ein Prozess migriert).
+
+## 5. Datenmodell
+
+### 5.1 Tabellen (PostgreSQL)
+
+| Tabelle | Wichtige Spalten | Zweck |
+|---|---|---|
+| `users` | `id`, `email` (unique, lower), `name`, `role` (`user`/`admin`), `password_hash`, `signature_path`, `active`, `created_at` | Konten |
+| `sessions` | `id` (Hash des Tokens), `user_id`, `expires_at`, `last_seen_at`, `ip`, `user_agent` | serverseitige Sessions |
+| `settings` | eine Zeile `jsonb`: Firmendaten (Name, Logo, USt-IdNr., Zulassungsnr., E-Mail), Standard-Startadresse, Export-Standards | Instanz-Einstellungen |
+| `projects` | `id`, `name`, `created_by`, `status` (`active`/`archived`/`deleted`), `deleted_at`, `updated_at` | Projekte |
+| `plans` | `id`, `project_id`, `name`, `background` (`map`/`image`/`blank`), `content` (`jsonb`), `version` (int), `responsible_user_id`, `status`, `deleted_at`, `locked_by`, `lock_expires_at`, `created_by`, `updated_at` | Pläne |
+| `plan_files` | `id`, `plan_id`, `kind` (`background`), `path`, `mime`, `size` | PDF/Bild-Hintergründe |
+| `exports` | `id`, `plan_id`, `created_by`, `created_at`, `params` (`jsonb`), `snapshot` (`jsonb`), `pdf_path` | Frühere Exporte (P1, Tabelle schon im MVP) |
+| `share_links` (P1) | `token_hash`, `plan_id`/`project_id`, `created_by`, `expires_at` | Lese-Links |
+| `saved_texts` (P1), `templates` (P1), `favorites` (P1), `custom_signs` (P1) | | spätere Funktionen |
+
+Gelöschte Projekte/Pläne landen im **Papierkorb** (`status = deleted`); endgültiges Löschen nur durch Admin oder nach Frist.
+
+### 5.2 Plan-Inhalt (`plans.content`, per zod-Schema versioniert)
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "meta": {
+    "client": "Bauherr …",                 // Bauherr
+    "address": "Musterstr. 1, Laatzen",
+    "period": { "from": "2027-03-01", "to": "2027-03-14" },
+    "description": "…",
+    "revisions": [{ "index": "a", "date": "2027-02-20", "text": "Zufahrt ergänzt", "author": "…" }],
+    "drawingDate": "2027-02-18", "version": "1"
+  },
+  "view": { "center": [lon, lat], "zoom": 18.2, "rotation": 0, "basemap": "basemap|dop|osm" },
+  "settings": { "signScale": 1.0, "fixedTextSize": false },
+  "blankSize": { "widthM": 100, "lengthM": 60 },  // nur bei background = blank
+  "exportAreas": [{ "id": "…", "center": [lon, lat], "rotation": 0, "scale": 500, "paper": "A3", "landscape": true }],
+  "features": { "type": "FeatureCollection", "features": [ /* siehe 5.3 */ ] }
+}
+```
+
+### 5.3 Feature-Arten (`properties.kind`)
+
+| `kind` | Geometrie | wichtige `properties` |
+|---|---|---|
+| `sign` | Point | `signId`, `sizeM`, `rotation` (Grad), `mirrored`, `crossedOut`, `subSigns: [signId…]`, `label`, `labelVisible`, `labelPosition`, `templateValues` (bei leeren Vorlagen), `locked` |
+| `signLine` | LineString | `signId`, `sizeM`, `gapM`, `color`, `showLine`, `signRotation` |
+| `line` | LineString | `style` (`line`/`barrier`/`guardrail`/`roadMarking`/`arrow`/`ruler`), `color`, `widthM`, `dashed`, `showLength` |
+| `area` | Polygon | `style` (`area`/`workArea`/`rectangle`), `color`, `fill` (`none`/`solid`/`hatch`), `hatchSpacing`, `strokeColor`, `widthM`, `showSideLengths`, `showArea` |
+| `circle` (P1) | Point + `radiusM` | wie `area` |
+| `text` | Point | `text`, `bold`, `italic`, `underline`, `color`, `background`, `border`, `sizeM` bzw. feste Größe |
+
+Koordinaten in **WGS84** (GeoJSON-Standard), Darstellung in EPSG:3857, Schriftfeld-Koordinaten in **EPSG:25832**.
+
+## 6. Server-API (REST, JSON)
+
+Alle Routen außer Login und Lese-Links erfordern eine Session. Schreibende Routen prüfen das **CSRF-Token** (Header). Eingaben werden mit zod validiert.
+
+| Bereich | Routen |
+|---|---|
+| Auth | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/password` |
+| Nutzer (Admin) | `GET/POST /api/users`, `PATCH /api/users/:id` (Rolle, aktiv, Passwort zurücksetzen), `DELETE /api/users/:id` |
+| Profil | `PUT /api/me/signature` (Bild-Upload oder gezeichnet als PNG), `DELETE /api/me/signature` |
+| Einstellungen | `GET /api/settings`, `PUT /api/settings` (Admin), `PUT /api/settings/logo` (Admin) |
+| Projekte | `GET /api/projects?status=&q=`, `POST`, `PATCH /:id` (Name, Status), `DELETE /:id` (→ Papierkorb), `POST /:id/restore` |
+| Pläne | `GET /api/plans/:id`, `POST /api/plans`, `PUT /api/plans/:id` (mit `version` → bei Konflikt 409), `PATCH /:id` (Name, Projekt verschieben, Status), `POST /:id/copy`, `DELETE /:id`, `POST /:id/restore` |
+| Sperre | `POST /api/plans/:id/lock` (holen/verlängern, Heartbeat), `DELETE /api/plans/:id/lock`, `POST /api/plans/:id/lock/takeover` (Admin) |
+| Hintergrund | `POST /api/plans/:id/background` (PDF/Bild, Typ und Größe geprüft) |
+| Exporte | `POST /api/plans/:id/exports` (PDF + Parameter + Snapshot), `GET /api/plans/:id/exports`, `GET /api/exports/:id/pdf` |
+| Admin | `GET /api/admin/projects?olderThan=`, `POST /api/admin/cleanup` (archivieren/löschen), `POST /api/admin/trash/empty` |
+| Katalog | `GET /api/catalog` (catalog.json), `GET /catalog/signs/:file.svg` (statisch, lange Cache-Zeit) |
+| Karten | `GET /tiles/basemap/style.json`, `GET /tiles/basemap/:z/:x/:y.pbf`, `GET /tiles/basemap/fonts|sprites/…`, `GET /tiles/dop/:z/:x/:y.jpg`, `GET /tiles/osm/:z/:x/:y.png` |
+| Adresssuche | `GET /api/geocode?q=` (auch Koordinaten-Erkennung lokal, ohne Anfrage nach außen) |
+| Vorab-Laden | `POST /api/plans/:id/prefetch` (startet Hintergrundjob, gedrosselt) |
+| Betrieb | `GET /healthz` |
+
+## 7. Kachel-Proxy und Cache
+
+- **Kein offener Proxy:** Der Server kennt eine feste Liste von Quellen (basemap.de, 16 DOP-Dienste, OSM, Nominatim). Der Browser übergibt nur `z/x/y` bzw. die Suchanfrage, nie eine URL.
+- **basemap.de:** Stil-JSON wird beim Ausliefern umgeschrieben, sodass alle Kachel-, Font- und Sprite-URLs auf `/tiles/basemap/…` zeigen.
+- **DOP als eine einzige Kachelschicht:** Für `GET /tiles/dop/z/x/y.jpg` berechnet der Server die Kachelgrenzen, ermittelt das **Bundesland** über den Kachelmittelpunkt (vereinfachte Ländergrenzen als GeoJSON im Repo) und ruft beim zuständigen Landes-WMS ein `GetMap` mit genau dieser BBox in EPSG:3857 ab. Der Browser sieht nur eine XYZ-Schicht.
+  - `shortcut:` Kacheln an Landesgrenzen kommen komplett vom Land des Mittelpunkts; an der Grenze kann ein kleiner Streifen fehlen. Upgrade: Kachel aus zwei WMS-Bildern zusammensetzen, falls es stört.
+  - Fehlt ein Dienst oder antwortet er nicht → transparente Kachel + Hinweis in der Oberfläche („Luftbild hier nicht verfügbar“).
+- **Cache:** Dateien unter `tilecache/<quelle>/<z>/<x>/<y>`; Index (Pfad, Größe, letzter Zugriff) in einer kleinen DB-Tabelle oder in einer Datei; **LRU-Bereinigung**, sobald `TILE_CACHE_MAX_GB` überschritten ist. Antwort an den Browser mit `Cache-Control` und `ETag`.
+- **Drosselung:** je Quelle höchstens `TILE_UPSTREAM_CONCURRENCY` gleichzeitige Anfragen, eigener `User-Agent` (`EasyVZP/<version>`), Wiederholung mit Backoff bei 5xx/429.
+- **Vorab-Laden:** Ausdehnung aller Features eines Plans + 1 km Puffer, Zoomstufen bis zur Druckauflösung (für DOP ca. z19–z20), begrenzt durch `TILE_PREFETCH_MAX_TILES`; läuft als Hintergrundjob im Prozess (einfache Warteschlange), niedrigere Priorität als interaktive Anfragen.
+- **Adresssuche:** Nominatim über den Server, **höchstens 1 Anfrage/s** (Warteschlange), Ergebnisse 30 Tage gecacht, Suche erst bei Enter. Koordinateneingaben (WGS84 oder UTM 32) werden lokal erkannt und gar nicht weitergeschickt.
+
+## 8. Editor (Frontend)
+
+### 8.1 Aufbau
+
+- **Layout:** links Katalog-Seitenleiste (einklappbar, Kompakt-Modus), oben Werkzeugleiste (Pläne, Datei ▾, Eigene Schilder, Undo/Redo, Text, Zeichnen ▾, Planname, Speicherstatus, Adresssuche), rechts kontextabhängiges **Eigenschaften-Panel**, unten Kartenauswahl und Kartendrehung.
+- **Karte:** OpenLayers-Map mit Hintergrundschicht (basemap.de / DOP / OSM, bei `blank` keine) und einer **Vektorschicht** mit allen Features (eine `VectorSource`, Stile per Style-Funktion nach `kind`).
+- **Zustand:** zustand-Store hält `content`, Auswahl, aktives Werkzeug, Speicherstatus. Die OL-Source ist die einzige Quelle der Geometrien; der Store serialisiert bei Änderungen.
+
+### 8.2 Kernfunktionen
+
+| Funktion | Umsetzung |
+|---|---|
+| **Schild platzieren** | Drag aus der Seitenleiste (HTML5-DnD) → Koordinate über `map.getEventCoordinate`; Klick auf Kachel + Klick auf Karte als Alternative |
+| **Schild darstellen** | SVG als `ol/style/Icon`, Skalierung = `sizeM × signScale / resolution`; Rotation in Bogenmaß (+ Kartendrehung); `crossedOut` als zusätzlicher Stil (rotes Kreuz); Beschriftung als `Text`-Stil |
+| **Zusatzzeichen** | Hauptschild-Panel: Liste `subSigns` mit „+ Zusatzzeichen hinzufügen“ (Katalog gefiltert), Pfeile für Reihenfolge, ✕; Darstellung als weitere Icon-Stile mit Versatz unter dem Hauptschild (gleiche Rotation/Skalierung) |
+| **Auswahl & Griffe** | Klick wählt Feature (Linien mit breiter Trefferzone, `hitTolerance`); Overlay mit 4 Griffen (Drehen, Verschieben, Skalieren, ⋮-Menü); Linien/Flächen: `Modify` für Eckpunkte, `Translate` zum Verschieben (Flächen nur mit Strg) |
+| **Zeichen-Controller** | gemeinsam für alle Zeichenwerkzeuge: `Draw`-Interaktion je Geometrie, Hinweisbox, **Shift = 15°-Raster**, **Winkel sperren**, **Einrasten** (`Snap` auf alle Features), **Winkel/Länge-Eingabe** für das nächste Segment, Enter/Leertaste/Doppelklick = fertig, Esc = abbrechen, Backspace = letzten Punkt entfernen, „Mehrere zeichnen“, Tastenkürzel Shift+A … |
+| **Linien-Stile** | Stil-Tabelle `style → OL-Stil`: Absperrung (rot/weiß, Breite in m), Schutzplanke, Fahrbahnmarkierung, Pfeil (Pfeilspitze am Ende), Maßband (Endstriche + Länge) |
+| **Flächen** | Füllung keine/einfarbig/**Schraffur** (Canvas-Pattern), Seitenlängen und m² als Labels (turf) |
+| **Text** | Panel mit B/I/U, Farbe, Hintergrund, Rand; „Text platzieren“ / „in Kartenmitte“ |
+| **Schilder entlang einer Linie** | `signLine`-Feature; Stil-Funktion ruft `placeAlongLine()` aus `packages/shared` und erzeugt je Position einen Icon-Stil; Panel: Schild wechseln, Farbe, Größe, Abstand, Linie anzeigen, Drehung, Fortsetzen |
+| **Kartendrehung** | `view.setRotation`, Buttons ±15°, Nordpfeil, Grad-Eingabe; wird in `content.view` gespeichert |
+| **Undo/Redo** | Stapel aus `content.features`-Snapshots (JSON) nach jeder abgeschlossenen Aktion, max. 100 Schritte; `Strg+Z`/`Strg+Y` |
+| **Autosave** | nach jeder abgeschlossenen Aktion, entprellt 500 ms: `PUT /api/plans/:id` mit `version`; Statusanzeige; bei 409 (Konflikt) Hinweis und Neuladen; bei Netzfehler Wiederholung + Warnung, **ungespeicherte Änderungen bleiben im Speicher und in `localStorage`** |
+| **Sperre** | beim Öffnen `POST …/lock`, Heartbeat alle 30 s, Ablauf nach 90 s; ohne Sperre → Nur-Lesen-Modus mit Hinweis „wird von X bearbeitet“; Admin: „Bearbeitung übernehmen“ |
+| **Adresssuche** | Eingabefeld, Suche bei Enter, Trefferliste, Koordinaten direkt |
+
+### 8.3 Kernalgorithmus `placeAlongLine`
+
+Eingabe: Linie in Metern (projizierte Koordinaten), `sizeM`, `gapM`. Ablauf: Linie vom Anfang ablaufen; jedes Zeichen belegt `sizeM`, danach `gapM` Lücke; Zeichenmitte bei `sizeM/2` des jeweiligen Abschnitts; Rotation = Richtung des Segments an dieser Stelle (an Ecken: Segment der Mitte). Passt kein ganzes Zeichen mehr, endet die Reihe. **Tests:** gerade Linie, Ecke 90°, Linie kürzer als ein Zeichen, `gapM = 0`, sehr kleine Segmente.
+
+## 9. Schilderkatalog
+
+- **Quelle:** Wikimedia Commons (Kategorie der Verkehrszeichen Deutschlands). Ein Skript in `catalog/scripts/` lädt die gewünschten Dateien über die Commons-API, liest **Lizenz und Urheber** aus den Metadaten und schreibt sie in `catalog.json` und `LICENSES.md`. Die SVGs werden **im Repo versioniert** (keine Laufzeit-Abhängigkeit von Wikimedia).
+- **Normalisierung:** einheitliche `viewBox`, Ursprung in der Mitte, Breite in mm laut VzKat (Regelgröße) → daraus Seitenverhältnis; Zusatzzeichen in passender Breite zum Hauptschild.
+- **`catalog.json` je Eintrag:** `id` (z. B. `250`, `1028-30`), `name`, `category`, `file`, `aspect`, `defaultSizeM`, `variants` (IDs), `isSupplementary` (Zusatzzeichen), `template` (bei leeren Vorlagen: Textfelder mit Position/Schrift), `license`, `author`, `sourceUrl`.
+- **Start-Umfang (ca. 100 Zeichen):** Verkehrseinrichtungen (600er: Absperrschranken, Leitbaken 605 links/rechts, Leitkegel 610, Warnleuchten), häufige Gefahrzeichen (123 Arbeitsstelle, 101, 120/121 Verengung, 131 Lichtzeichenanlage …), Vorschriftzeichen (205, 206, 208, 250, 251, 253, 254, 259, 260, 262–266, 267, 274-xx als Vorlage, 276, 283, 286, 299), Gebots-/Richtzeichen (209, 211, 214, 222, 239–241, 306, 308, 314, 325/326, 357), Umleitung (454–459), Überleitungstafeln (501–546 Auswahl), Zusatzzeichen 10xx (1000er Richtungspfeile, 1020/1026/1028-xx, 1040/1042 Zeiten, 1053/1060).
+- Eigene Symbole ohne amtliche Vorlage (Frage 34) und Regelplan-Pakete (Frage 33) folgen nach Antwort.
+- **Hinweis Entwicklungsumgebung:** Für den Import muss `commons.wikimedia.org`/`upload.wikimedia.org` erreichbar sein (Netzwerkfreigabe der Sitzung).
+
+## 10. Export
+
+### 10.1 Ablauf (UI)
+
+1. **Bereich wählen:** Papier (A4–A0), Hoch/Quer, Maßstab `1 : ___` → Rechteck der passenden Bodengröße erscheint auf der Karte (verschiebbar, drehbar); mehrere Bereiche = mehrere Seiten; Bereiche werden im Plan gespeichert.
+2. **Einstellungen + Vorschau:** Schriftfeld-Felder (vorbelegt aus Plan, Firmendaten, Verantwortlichem), Häkchen (Koordinaten, Nordpfeil, Maßstab, Logo, Unterschrift), Legende (automatisch, Einträge abwählbar/umbenennbar), Revisionen, „Schilderübersicht als letzte Seite“, Auflösung (Voreinstellung nach Format).
+3. **PDF herunterladen** (und serverseitig als „früherer Export“ mit Parametern + Snapshot speichern).
+
+### 10.2 Berechnung
+
+- Bodengröße = Papier (mm) × Maßstab / 1000 → Meter; Bildgröße (px) = Papier (mm) / 25,4 × dpi.
+- **Hintergrund in Teilbildern:** Seite wird in Teile ≤ 2048 × 2048 px zerlegt; für jedes Teil rendert eine **unsichtbare OL-Karte** (nur Hintergrundschicht) mit passender Mitte, Auflösung und Rotation; nach `rendercomplete` → JPEG → `pdf.addImage` an der richtigen Stelle. Da alle Kacheln vom eigenen Server kommen, ist der Canvas nicht „tainted“.
+- **Vektor-Overlay:** Alle Features werden in Papierkoordinaten (mm) umgerechnet (inkl. Rotation) und direkt mit jsPDF gezeichnet: Linien/Flächen/Schraffur/Pfeile/Maßbänder als Pfade, Texte als Text, **Schilder per svg2pdf.js** an Position/Größe/Rotation. Zuschnitt auf den Kartenrahmen per Clip-Pfad.
+- **Schriftfeld unten rechts (Vektor):** Planname, Projekt, Adresse, Bauherr, Zeitraum, Koordinaten **UTM 32** (Mittelpunkt des Bereichs, Ost/Nord), Maßstabsleiste + 1:N, Format, Zeichnungsdatum/Version, Revisionstabelle (letzte n Einträge), Verantwortliche/r + Unterschrift (Bild), Logo, USt-IdNr., Zulassungsnr., E-Mail. **Legende** darüber. **Nordpfeil** oben rechts, gedreht nach Kartendrehung. Attribution der Kartenquelle klein unten links.
+- **Schilderübersicht** als letzte Seite: Tabelle Bild | Name/ID | Menge (Schilder inkl. Zusatzzeichen und berechnete Zeichen aus `signLine`; Linienelemente mit Länge in m).
+- **Plan-JSON** in die PDF-Metadaten (`keywords` bzw. Dateianhang) einbetten.
+- Schriftart: eingebettete freie Schrift (z. B. Noto Sans) für Umlaute und gleiches Aussehen.
+
+## 11. Verwaltung & Einstellungen
+
+- **Einstellungen (Admin):** Firmenname, Logo (+ Größe), USt-IdNr., Zulassungsnummer, Firmen-E-Mail, Standard-Startadresse, Standard-Beschreibung, Standard-Häkchen für Exporte, „Datum automatisch eintragen“.
+- **Profil (jeder Nutzer):** Name, Passwort ändern, **Unterschrift** zeichnen (Canvas, Pointer-Events) oder hochladen.
+- **Admin-Seite:** Nutzerliste (anlegen, Rolle, deaktivieren, Passwort zurücksetzen → einmaliges Startpasswort), Hinweis „Nur Personen mit MVAS-99-Schulung sollen Pläne bearbeiten“, Projektübersicht aller Projekte mit Filter „zuletzt geändert vor > X Monaten“, Massenaktion archivieren/in Papierkorb, Papierkorb endgültig leeren, aktive Sperren sehen/aufheben.
+
+## 12. Sicherheit (Checkliste)
+
+- [ ] Passwörter: **Argon2id** (Salt je Hash automatisch), Parameter m = 64 MiB, t = 3, p = 1; Mindestlänge 12 Zeichen; Rehash bei Parameteränderung.
+- [ ] Sessions: 32 Byte Zufallstoken, in DB **nur als SHA-256-Hash**; Cookie `httpOnly`, `Secure` (bei HTTPS), `SameSite=Lax`; Ablauf (z. B. 12 h inaktiv, 30 Tage max.); Logout löscht serverseitig; neue Session nach Login (Session-Fixation).
+- [ ] **CSRF:** Double-Submit-Token für alle schreibenden Anfragen.
+- [ ] **Rate-Limit:** Login (z. B. 5/min je IP + je Konto), Geocoding, Uploads.
+- [ ] **Security-Header** (`@fastify/helmet`): CSP (nur eigene Herkunft), `frame-ancestors 'none'`, `X-Content-Type-Options`.
+- [ ] **Validierung** aller Eingaben mit zod; Plan-Inhalt gegen Schema + Größenlimit (z. B. 5 MB).
+- [ ] **Uploads:** Typ per Magic Bytes (PDF, PNG, JPEG), Größenlimit, zufällige Dateinamen, Auslieferung mit `Content-Disposition` und korrektem Typ; SVG-Uploads (eigene Schilder, P1) nur nach Bereinigung.
+- [ ] **Rechte:** jede Route prüft Rolle; Admin-Routen getrennt; Sperre wird serverseitig erzwungen (Speichern ohne gültige Sperre → 423).
+- [ ] **Kein offener Proxy** (feste Quellenliste), Timeouts, Größenlimits für Upstream-Antworten.
+- [ ] **Geheimnisse** nur per Env/Docker-Secret; nichts im Image/Repo; `.env` in `.gitignore`.
+- [ ] Datenbank nur im internen Docker-Netz, nicht nach außen veröffentlicht.
+- [ ] Logging ohne Passwörter/Tokens; Audit-Log für Admin-Aktionen (Nutzer, Bereinigung, Sperre übernehmen).
+- [ ] Abhängigkeiten: `npm audit` in CI, Dependabot.
+
+## 13. Tests & CI
+
+- **Unit (Vitest):** `placeAlongLine`, Papier/Maßstab/Pixel-Berechnung, UTM-Umrechnung, Länder-Zuordnung DOP, Schema-Validierung, Passwort-Hashing, LRU-Cache.
+- **API (Vitest + echte PostgreSQL im CI-Service):** Auth-Ablauf, Rechte, Sperren (holen/ablaufen/übernehmen), Speichern mit Versionskonflikt, Papierkorb/Archiv.
+- **E2E (Playwright, Chromium/Firefox/WebKit):** Login → Projekt → Plan → Schild + Zusatzzeichen → Absperrung → Schilder entlang einer Linie → Export-PDF wird erzeugt (Seitenzahl, Text im Schriftfeld prüfbar, da Vektor).
+- **CI (`ci.yml`):** Lint, Typecheck, Unit, API-Tests, Docker-Build, E2E gegen den gebauten Stack (Karten-Upstreams im CI durch Fixtures ersetzt).
+- **Release (`release.yml`):** Tag `v*` → Image bauen, nach GHCR pushen.
+
+## 14. Meilensteine
+
+Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Research.md`, falls sich etwas ändert.
+
+| # | Meilenstein | Inhalt | Abnahme |
+|---|---|---|---|
+| **M0** | Gerüst | Monorepo, TypeScript, ESLint/Prettier, Vitest, Fastify-Hello, Vite-App, Dockerfile, compose (app + db), CI, `LICENSE` (AGPL-3.0), README-Grundgerüst, i18n-Grundlage | `docker compose up` zeigt die leere App; CI grün |
+| **M1** | **Prototyp Karte + Export** (Go/No-Go) | Kachel-Proxy + Cache für basemap.de, OSM und 2 DOP-Länder (NI, BY), DOP-Länderzuordnung, Karte im Browser, ein hart codiertes Schild + Linie, PDF-Export eines Bereichs in A4 und **A0** mit Teilbildern und Vektor-Schriftfeld | PDF A4 und A0 in Chrome, Firefox, Safari erzeugbar; Maßstab nachgemessen korrekt; Browser lädt nichts von fremden Hosts (Netzwerk-Tab) |
+| **M2** | Konten & Sicherheit | DB-Schema + Migrationen, erster Admin, Login/Logout, Sessions, CSRF, Rate-Limit, Nutzerverwaltung, Profil + Unterschrift, Einstellungen (Firmendaten, Logo) | Sicherheits-Checkliste §12 (Konten-Teil) erfüllt, API-Tests grün |
+| **M3** | Projekte & Pläne | Projektdialog (Suche, Archiv, Papierkorb, Menüs), Plan anlegen (Karte/weiß), umbenennen, kopieren, verschieben, löschen/wiederherstellen; Sperre mit Heartbeat + Nur-Lesen; Autosave mit Versionskonflikt; Admin-Projektübersicht + Bereinigung | Zwei Browser: zweiter sieht Nur-Lesen; Admin übernimmt Sperre; Änderungen überleben Neuladen |
+| **M4** | Katalog v1 | Import-Skript Wikimedia, ca. 100 Zeichen normalisiert, `catalog.json`, `LICENSES.md`, Seitenleiste (Kategorien, Suche nach Name/Nummer, Kompakt-Modus) | Alle Zeichen mit Lizenzangabe; Suche „605“ findet Leitbaken |
+| **M5** | Editor-Kern | Schilder platzieren/auswählen/drehen/skalieren/spiegeln/durchstreichen/beschriften, **Zusatzzeichen-Panel**, Zeichen-Controller (15°, Winkel sperren, Einrasten, Winkel/Länge), Linie, Absperrung, Pfeil, Maßband, Fläche, Rechteck (mit Maß), Arbeitsbereich, Schraffur, Seitenlängen/Fläche, Text, Kartendrehung, Undo/Redo, Adresssuche, Hintergrundwahl inkl. DOP aller verfügbaren Länder | E2E-Szenario „Vollsperrung“ in allen drei Browsern |
+| **M6** | Schilder entlang einer Linie | `placeAlongLine` + Tests, Auswahl-Dialog, Panel (Größe, Abstand, Drehung, Linie anzeigen, Fortsetzen) | Leitbaken alle 10 m um eine Ecke korrekt ausgerichtet |
+| **M7** | Export komplett | Zwei-Stufen-Dialog, mehrere Bereiche, Schriftfeld mit allen Feldern + Revisionen + UTM 32, Legende (auto, abwählbar), Schilderübersicht-Seite, Plan-JSON im PDF, Export-Datensatz speichern | Behördentauglicher Beispielplan A3 1:500; Text im PDF durchsuchbar |
+| **M8** | Härtung & Release v0.1.0 | Restliche Sicherheits-Checkliste, Vorab-Laden, LRU-Bereinigung, Fehlerseiten, README (Installation, Traefik, Backup mit `pg_dump`), Release-Workflow GHCR | `docker compose pull && up` mit GHCR-Image auf frischem Server funktioniert |
+
+**Danach (P1, Reihenfolge nach Bedarf):** Ebenen, Mehrfachauswahl + „Auswahl als Vorlage“, Favoriten + Häufig verwendet, Schilderkombinationen, Regelplan-Pakete, eigene Schilder (leere Vorlagen + Text), PDF/Bild-Hintergrund + Kalibrierung, Lese-Links, frühere Exporte (Liste, auf Karte zeigen, erneut öffnen), Element sperren, Textvorlagen, Excel-Export der Schilderübersicht, Kreis/Punkt/Schutzplanke/Fahrbahnmarkierung.
+**P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.
+
+## 15. Risiken und Gegenmaßnahmen
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Landes-DOP-Dienste ändern URLs/fallen aus | Quellenliste in einer Konfigurationsdatei, Healthcheck-Skript, Fallback auf Grundkarte mit Hinweis |
+| Lizenzbedingungen eines Landes verbieten Cache/Weitergabe | in M1 je Land prüfen; Cache pro Quelle abschaltbar |
+| Export großer Formate zu langsam/Speicher | Teilbilder, Fortschrittsanzeige, Abbruch; notfalls serverseitiges Rendern (headless) als Plan B |
+| Nominatim-Limits | Suche nur bei Enter, Cache, `NOMINATIM_URL` für eigene Instanz |
+| Uneinheitliche Wikimedia-SVGs | Normalisierungsskript + Sichtprüfung je Kategorie; fehlerhafte Zeichen selbst nachzeichnen |
+| Gleichzeitiges Bearbeiten trotz Sperre (Netzabbruch) | Versionsnummer beim Speichern (409), Sperre serverseitig erzwungen |
+| Umfang wächst | strikt nach Meilensteinen, P1/P2 erst nach v0.1.0 |
+
+## 16. Offene Punkte mit Einfluss auf den Plan
+
+- **Frage 33** (Regelpläne) und **34** (eigene Symbole): betreffen erst P1 bzw. M4-Erweiterung.
+- **Netzwerk der Entwicklungsumgebung:** Für M1/M4 müssen basemap.de, die DOP-Dienste, Nominatim und Wikimedia aus der Sitzung erreichbar sein (Freigabe nötig).
+- Restliche Screenshots (Research.md §0.2) fließen in M5/P1 ein; ohne sie gilt die dort genannte Ersatzlösung.

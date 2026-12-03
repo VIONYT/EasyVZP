@@ -3,7 +3,7 @@
 Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte, inspiriert von beschilderungsplan.de, aber **keine 1:1-Kopie** (kein Branding, keine Texte/Grafiken übernehmen).
 
 - Recherche, Funktionsliste, Architekturvorschlag und **offene Punkte**: siehe `Research.md`. Vor jeder größeren Entscheidung dort nachsehen und neue Erkenntnisse dort eintragen.
-- Noch kein Code: Erst Screenshots auswerten und offene Punkte (Research.md §0) klären.
+- Umsetzung nach `Umsetzungsplan.md` (Meilensteine M0–M8). Offene Punkte: Research.md §0.
 - Sprache der UI und Doku: Deutsch.
 
 ## Feste Entscheidungen (Details: Research.md §1)
@@ -22,5 +22,5 @@ Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Ka
 - Export: Hintergrund als Raster in Kacheln, alles andere als Vektor im PDF (Auflösung siehe Research.md §1).
 - Technik: Node.js (Fastify) + **PostgreSQL** (eigener Container), Frontend React + TypeScript + OpenLayers.
 - Sicherheit: Passwörter **Argon2id** mit eigenem Salt je Passwort; sichere Sessions, Login-Drosselung, CSRF-Schutz, Eingaben/Uploads validieren, keine Geheimnisse im Repo.
-- **Open Source**, Name **EasyVZP**. UI über i18n-Sprachdateien (zunächst nur Deutsch). Desktop zuerst. Schilder-SVGs von Wikimedia Commons (Lizenz je Datei vermerken).
+- **Open Source (AGPL-3.0)**, Name **EasyVZP**. UI über i18n-Sprachdateien (zunächst nur Deutsch). Desktop zuerst. Schilder-SVGs von Wikimedia Commons (Lizenz je Datei vermerken).
 - Gestrichen: Street View, KI-Entwurf, Satellitenbild (Google).
