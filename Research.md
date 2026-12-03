@@ -448,7 +448,14 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - **Volumen/Material** → P2 bzw. weglassen.
 - **Frühere Exporte** inkl. „auf Karte zeigen“ und „Einstellungen erneut öffnen“ → P1 (wir speichern Exportparameter + Plan-Snapshot).
 
-**Noch offen (Rest, optional):** Inhalt des **⋮-Menüs eines ausgewählten Schildes**, Panel **„Auswahl bearbeiten“**, wie ein Zusatzzeichen **angehängt** wird (Ziehen auf das Hauptzeichen?), Bedeutung von „Markieren“, Dialog „Mit Externen teilen“, ausgewählte **Linie/Absperrung** (Panel), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
+### Runde 9: Hinweise vom Nutzer (ohne Bilder)
+
+| Thema | Original | Entscheidung easyvzp |
+|---|---|---|
+| **Zusatzzeichen anhängen** | Ziehen/Anhängen auf der Karte funktioniert laut Nutzer **sehr schlecht** | Zusatzzeichen werden **im Schild-Panel** verwaltet: ein ausgewähltes **Hauptschild** (z. B. Z 250) bekommt die Liste „Zusatzzeichen“ mit **„+ Zusatzzeichen hinzufügen“** (öffnet den Katalog, gefiltert auf Zusatzzeichen, z. B. „Baustellenfahrzeuge frei“), Reihenfolge per Pfeilen, Entfernen per ✕. Darstellung: gestapelt unter dem Hauptschild, gemeinsam verschieben, drehen und skalieren. Datenmodell: `properties.subSigns: [signId, …]` am Hauptschild. Die Schilderübersicht zählt Zusatzzeichen einzeln. → **P0** (häufiger Fall, im Original eine Schwachstelle). |
+| **Linien/Absperrungen auswählen** | Linien lassen sich **nicht auswählen**; beim Überfahren mit der Maus erscheint nur ein blauer Kreis zum Verschieben | Linien sind **wie Flächen anklickbar** (breitere unsichtbare Trefferzone) und öffnen ein Eigenschaften-Panel: Farbe, Breite (m), gestrichelt, Länge anzeigen, Kopieren/Sperren/Löschen; Eckpunkte über Griffe verschieben, Punkt einfügen/entfernen (`ol/interaction/Modify`). Der Hover-Kreis zum Verschieben bleibt als Abkürzung. → **P0**. |
+
+**Noch offen (Rest, optional):** Inhalt des **⋮-Menüs eines ausgewählten Schildes**, Panel **„Auswahl bearbeiten“**, Bedeutung von „Markieren“, Dialog „Mit Externen teilen“, KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
 
 ## 11. Fehlende Screenshots (nach Priorität für das MVP)
 
