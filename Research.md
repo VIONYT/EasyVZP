@@ -166,7 +166,60 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 **Für easyvzp übernehmen (eigene Umsetzung):** Projekte als Dialog statt eigener Seite, Seitenleiste Katalog + Suche, Werkzeugleiste oben, Kartendrehung, Archiv/Papierkorb (Soft-Delete, wenig Aufwand).
 **Weglassen:** Plantyp-Auswahl, Test-/Bestell-Banner, Browser-Hinweis, Hilfe-Chat, „Fehlt ein Schild?“.
 
-**Noch offen für die nächsten Runden:** Inhalt von „Datei ▾“ und „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Auswahl der Hintergrundkarten, „Ihre Schilder“-Editor, KI-Dialog, Export-Dialog und fertiges PDF, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog.
+### Runde 2: Datei-Menü, Karten, Plan erstellen, Schilderübersicht, Ihre Schilder (5 Bilder)
+
+**„Datei ▾“**
+- Exportieren („Als PDF oder Bild herunterladen“)
+- Frühere Exporte
+- Schilderübersicht
+- **Standard-Schildergröße** (globaler Größenfaktor → offener Punkt 6 damit vollständig beantwortet)
+- **Feste Textgrößen** (Schalter mit ?-Hilfe): Texte in fester Pixelgröße statt mitskalierend
+- GPX-Datei exportieren (ausgegraut, vermutlich nur aktiv, wenn Linien vorhanden sind), GPX-Datei importieren → **neu**, P2
+- PDF oder Bild importieren (Bild/PDF als Element auf die Karte legen)
+- Link mit Lesezugriff abrufen
+
+**„Karte und Ansichten“ (Panel über den Basemap-Button unten links)**
+- Street View
+- Hintergrundkarte: OpenStreetMap | Einfacher Stadtplan | **Amtliches Luftbild** (im Beispiel „© LGLN (2026) · CC BY 4.0“ → das Original wählt den DOP-Dienst automatisch nach Bundesland) | **Satellitenbild** (Attribution „Airbus, GeoBasis-DE/BKG, Maxar … Google“ → Google Map Tiles API, kostenpflichtig, Key nötig)
+- Eigene Hintergrundkarten (eigene WMS/WMTS eintragen)
+- Bilder auf der Karte ›
+- Checkbox „Hintergrund anzeigen“ (Karte ausblenden, nur die Zeichnung zeigen)
+
+**„Plan erstellen“-Dialog**
+- Name des Beschilderungsplans, Projekt wählen (Dropdown)
+- Hintergrund (Kacheln): Integrierte Karte (empfohlen) | Eigener Hintergrund (PDF/Bild) | Weißer Hintergrund | **Prinzipzeichnung** (neu, Inhalt unklar → Screenshot)
+- Hinweis: „Die Auswahl kann später nicht geändert werden.“ → Hintergrundtyp ist ein festes Attribut des Plans (vereinfacht das Datenmodell).
+- Der Erstellen-Button ist deaktiviert, solange kein Name eingegeben ist.
+
+**Schilderübersicht (Dialog)**
+- Tabelle: Auswahl (Checkbox) | Bild | Name | **Menge / Länge** (Länge für lineare Elemente wie Absperrgitter?) | Aktion „+“ (zur Schilderliste)
+- Buttons: „Alle zur Schilderliste hinzufügen“, Export der markierten Zeilen als PDF oder Excel, „Schilderlisten öffnen“
+- **Schilderlisten** sind planübergreifend (für Sammelbestellungen) → P2.
+- Schwäche des Originals: z.250 erscheint zweimal als eigene Zeile (vermutlich unterschiedliche Größe oder Drehung). **Wir gruppieren nach Zeichen-ID**, optional nach Größe.
+
+**„Ihre Schilder“ → „Schild als Ausgangspunkt auswählen“**
+- Linke Kategorien: Alle Schilder, **Leere Vorlagen**, Vorfahrtzeichen, Gefahrzeichen, Vorschriftzeichen (Verbote), Gebotszeichen, Richtzeichen, Servicezeichen, Zusatzzeichen, Wegweisung, Verkehrseinrichtungen, … (weitere abgeschnitten)
+- Suche „Nach Schild suchen (Name oder ID)“
+- Leere Vorlagen: z.108/110 leer (Gefälle/Steigung ohne %), z.262/263/264/265 leer (Gewicht/Achslast/Breite/Höhe), z.274 leer (Geschwindigkeit), z.279, 310 (Ortstafel), 314, 354, 333 (Pfeilwegweiser), gelbe/grüne/braune Tafeln, Fahrstreifentafeln …
+- → **Wichtiger Ansatz für uns:** Parametrierte Zeichen (274-30/50/…, 262-7,5 t, Ortstafeln, Zusatzzeichen mit Text) **nicht als hunderte SVGs**, sondern als *leere Vorlage + Textfelder*. Das spart den Großteil der Katalogarbeit.
+
+**Seitenleiste (Kategorie-Inhalte)**
+- Gefahrzeichen enthält auch Baken (z.153, 158, 160, 161).
+- Die Kategorie Verkehrseinrichtungen nutzt **Namen statt Nummern**: „Absperrgitter mit roten Warnleuchten“, „Querabsperrung mit roten Warnleuchten“, „Sperrpfosten rot-weiß“, „Absperrgitter“.
+- Sichtbar sind auch z.501-62/-64/-71/-72 (Überleitungstafeln).
+
+**Abgeleitete Entscheidungen**
+- Datenmodell Plan: `background: 'map' | 'image' | 'blank' | 'schematic'` (unveränderlich), `settings: { signScale, fixedTextSize }`
+- Luftbild: DOP-WMS nach Bundesland automatisch über den Kartenmittelpunkt wählen (Bundesland-Grenzen als kleines GeoJSON oder per BBox-Liste).
+- Satellitenbild (Google): **weglassen**. Amtliche DOPs sind besser und kostenlos.
+- Katalog-Schema je Zeichen: `{ id: "274", name, category, svg, widthMeters, template?: { fields: [...] } }`
+
+**Neue offene Fragen**
+- 15. Was ist „Prinzipzeichnung“? (Screenshot nach der Auswahl)
+- 16. Brauchst du GPX-Import/-Export (z. B. aus GPS-Aufmaß)?
+- 17. Wie sieht der Editor für eigene Schilder nach der Auswahl einer leeren Vorlage aus? (Screenshot)
+
+**Noch offen für die nächsten Runden:** „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Editor für eigene Schilder, KI-Dialog, Export-Dialog und fertiges PDF, Frühere Exporte, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog, Prinzipzeichnung, das zusätzliche Icon neben dem Basemap-Button (Bild 10).
 
 ## Quellen
 
