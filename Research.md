@@ -453,6 +453,56 @@ Ergebnis der Durchsicht aller 30 Screenshots und des PDFs. Reihenfolge = Wichtig
 - 40. **Projektlizenz/Sichtbarkeit:** Bleibt easyvzp privat, oder soll es Open Source werden? Das beeinflusst die Lizenzprüfung der Schilder-SVGs und Kartendaten.
 - 41. **Name und Logo:** Bleibt es bei „easyvzp“? Gibt es ein eigenes Logo bzw. Farben?
 
+## 13. Entscheidungen (Antworten vom 2026-12-03)
+
+| Frage | Entscheidung | Folge für die Umsetzung |
+|---|---|---|
+| 22 Hosting | Self-hosted durch den Nutzer, normaler `docker compose`-Stack, darf ressourcenhungrig sein | Kein ARM-Zwang. Mehrere Container sind ok (z. B. App, Tile-Server, Geocoder). |
+| 23 Reverse-Proxy | Entscheidet der Nutzer; muss mit z. B. Traefik funktionieren | App lauscht per HTTP auf einem Port. Beispiel-Labels für Traefik im README, Option `TRUST_PROXY`. Kein eigener Proxy im Stack. |
+| 24 Daten | Alles im Docker-Volume | SQLite + Uploads + Kartendaten in benannten Volumes. Kein Backup-Feature in der App. |
+| 26 Speichern | **Autosave nach jeder Bearbeitung** | Jede Aktion (Schild setzen, verschieben …) → `PUT /plans/:id` (entprellt, ~500 ms). Ein Statusanzeiger „gespeichert / speichert …“. |
+| 27 Mehrbenutzer | **Nur eine Person bearbeitet einen Plan gleichzeitig** | Bearbeitungssperre (Lock mit Ablauf, z. B. Heartbeat alle 30 s). Andere Nutzer sehen den Plan nur lesend mit dem Hinweis „wird gerade von X bearbeitet“. |
+| 28 Datenschutz | **Möglichst keine Daten an fremde Server** | Kartengrundlage **lokal** (siehe unten). Luftbilder und Adresssuche nur über den eigenen Server (Proxy/Cache), nie direkt vom Browser. |
+| 29 Browser | Chrome, Firefox, Safari | Mit Playwright in allen drei Engines testen (Chromium, Firefox, WebKit). |
+| 30 E-Mail | Nicht nötig | Kein SMTP. Passwort-Reset durch den Admin. |
+| 31 Koordinaten | **UTM 32 (ETRS89 / EPSG:25832)** im Schriftfeld | proj4-Definition für 25832 (OpenLayers `register(proj4)`); Anzeige als Ost-/Nordwert in Metern. |
+| 32 Formate/Maßstab | Papierformate **ab A4 aufwärts** (A4, A3, A2, A1, A0), **Maßstab frei als Zahl eingeben** | Eingabe `1 : [___]` mit Validierung (z. B. 50–10 000). Größere Formate = große Rasterbilder → serverseitiges Rendern oder Kacheln prüfen (siehe Risiken). |
+| 35 Revisionen | **Revisionstabelle im Schriftfeld: ja** | Im Plan: `revisions: [{ index, date, text, author }]`; das Schriftfeld zeigt die letzten n Einträge. |
+| 36 Zusatzangaben | **Zeitraum der Maßnahme: ja** | Plan-Metadaten: `period: { from, to }`, eventuell Arbeitszeiten; erscheinen im Schriftfeld. |
+| 37 Beschriftung | **Beschriftung an Schildern: soll möglich sein** | `label`, `labelPosition`, `labelVisible` je Schild-Feature (ähnlich `isNameDisplayed` im Original). |
+
+### Lokale Kartendaten (aus Frage 28) – Vorschlag
+
+Die „OSM-API“ (api.openstreetmap.org) ist zum Editieren gedacht und erlaubt keinen Massen-Download. Der übliche Weg:
+
+1. **OSM-Extrakt** von Geofabrik herunterladen (Deutschland oder ein Bundesland, `.osm.pbf`) – einmalig beim Setup und dann z. B. monatlich.
+2. Daraus **Vektorkacheln** bauen (z. B. *Planetiler* → eine **PMTiles**-Datei) und vom eigenen Server ausliefern. Stil: eigener, schlichter OpenMapTiles-kompatibler Stil.
+3. **Adresssuche lokal**: *Photon* oder *Nominatim* mit demselben Extrakt als eigener Container.
+4. **Luftbilder (DOP)** lassen sich nicht sinnvoll komplett vorladen (Terabytes). Sie laufen über einen **Proxy mit Cache** auf dem eigenen Server: Der Browser fragt nur den eigenen Server, der Landesdienst sieht nur die Server-IP und die angefragten Kacheln. Das ist ein Kompromiss, deshalb ist er abschaltbar.
+5. **basemap.de** (BKG) genauso über den Proxy/Cache oder als Alternative zur OSM-Karte.
+
+Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMTiles mehrere GB, Geocoder-Index ebenfalls mehrere GB; der erste Import dauert je nach Hardware Stunden. Für ein einzelnes Bundesland deutlich weniger.
+
+### Neue Folgefragen
+
+- 42. **Kartenumfang beim Setup:** ganz Deutschland oder einzelne Bundesländer wählbar? (Vorschlag: per Umgebungsvariable `OSM_REGIONS=niedersachsen,bremen`, Standard ein Bundesland.)
+- 43. **Luftbilder über Proxy:** Ist der Kompromiss (Server lädt DOP-Kacheln beim Landesdienst und cacht sie) akzeptabel, oder sollen Luftbilder ganz entfallen bzw. nur nach ausdrücklichem Einschalten verfügbar sein?
+- 44. **Updates der Kartendaten:** automatisch (z. B. monatlicher Job im Container) oder manuell per Befehl?
+- 45. **Bearbeitungssperre:** Darf ein Admin eine fremde Sperre aufheben („Bearbeitung übernehmen“)?
+- 46. **Revisionstabelle:** Neue Revision automatisch bei jedem Export, oder manuell durch den Nutzer?
+- 47. **Größte Formate (A1/A0) bei kleinem Maßstab:** Das ergibt sehr große Bilder (A0 bei 300 dpi ≈ 9900 × 14000 px). Reicht für A1/A0 eine geringere Auflösung (z. B. 150 dpi), oder wird volle Druckqualität benötigt?
+
+### Weiterhin offen (wichtig fürs MVP)
+
+- 1 Eine Firma oder mehrere (Mandanten)?
+- 2 Login: einfache Benutzerkonten (da „nur eine Person bearbeitet“ und Admin-Rollen vorkommen, vermutlich **ja**)?
+- 4 / 42 Welche Bundesländer zuerst?
+- 18 Weitere Pflichtfelder im Schriftfeld (Antragsteller, Bauherr, RSA-Regelplan-Nr.)?
+- 20 Schriftfeld als Fußzeile oder überlagerte Box?
+- 25 Updates der App: fertiges Image (GHCR) oder lokal bauen?
+- 33, 34 Regelpläne und eigene Symbole
+- 39 Import aus beschilderungsplan.de-PDFs?
+
 ## Quellen
 
 - https://beschilderungsplan.de/ und Sitemap (`/functions/*`, `/prices`, `/about`, `/guide/verkehrszeichenplan-erstellen-anleitung`, `/anwendungsbereiche/*`)
