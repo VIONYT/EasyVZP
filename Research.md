@@ -219,7 +219,44 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - 16. Brauchst du GPX-Import/-Export (z. B. aus GPS-Aufmaß)?
 - 17. Wie sieht der Editor für eigene Schilder nach der Auswahl einer leeren Vorlage aus? (Screenshot)
 
-**Noch offen für die nächsten Runden:** „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Editor für eigene Schilder, KI-Dialog, Export-Dialog und fertiges PDF, Frühere Exporte, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog, Prinzipzeichnung, das zusätzliche Icon neben dem Basemap-Button (Bild 10).
+### Runde 3: Export (4 neue Bilder, eines doppelt)
+
+**Schritt 1: „Beschilderungsplan exportieren“, Exporttyp wählen**
+- **Aktueller Bildschirmausschnitt**: exportiert, was sichtbar ist. Exportqualität: Niedrig | Mittel (empfohlen) | Hoch | Extra hoch (= Pixeldichte).
+- **Ausgewählter Kartenbereich**: Rechteck(e) auf der Karte festlegen. Papiergröße optional („Papiergröße ignorieren“), Querformat, Maßstab. **Mehrere Bereiche ergeben ein mehrseitiges PDF.**
+- Schalter „Verbesserter Export“ (vermutlich neuer Renderer mit höherer DPI; Details unbekannt).
+
+**Schritt 1b: „Kartenbereich exportieren“ (schwebendes Panel, Karte bleibt bedienbar)**
+- Liste „Bereich 1, 2, …“, je mit „Entfernen“ und eigenem Maßstab (Eingabe `1: 500`).
+- Auf der Karte: gestricheltes Rechteck mit Nummer und **Drehgriff**. Die Größe ergibt sich vermutlich aus Papierformat × Maßstab.
+- Buttons: „Bereich hinzufügen“, „Neu beginnen“ (entfernt alle Bereiche), „Export starten“.
+
+**Schritt 2: „Exporteinstellungen“ (links Vorschau, rechts Einstellungen)**
+- **Vorschau** als Rasterbild mit Angabe „Bildgröße: 1553 × 1098 Pixel“ und „Empfohlene Papiergröße ist A3“ (wird aus der Pixelgröße berechnet), Button „Legenden bearbeiten“.
+- **Einstellungen (Checkboxen):** Koordinaten anzeigen, Nordpfeil anzeigen, Maßstab anzeigen, Logo einbeziehen, Unterschrift einbeziehen. Logo und Unterschrift werden als Bild auf der Organisationsseite hochgeladen.
+- **Projektinformationen:** Projektname, Projektadresse (mehrzeilig), Name des Plans, Beschreibung (mehrzeilig). Aufklappbar: **Datum, Version, USt-IdNr., Zulassungsnummer, Firmen-E-Mail, Verantwortlicher**.
+- **Seitenlayout:** Papiergröße (A4, A3, …), Querformat, „Numerischen Maßstab anzeigen (1:N)“, **Position des Schriftfeldes** (z. B. unten rechts), **Position der Legenden** (z. B. ausgeblendet).
+- **„Schilderübersicht als Seite 2 einbeziehen“** (nur PDF). Quelle: Schilderübersicht des aktuellen Plans oder eine Schilderliste.
+- **Buttons:** JPG herunterladen (mit Warn-Icon, vermutlich wegen Größe oder Qualität), PDF herunterladen (je mit Dropdown für Varianten), Drucken, „Speichern und Vorschau aktualisieren“ (Enter).
+
+**Aussehen des fertigen Plans (Vorschau)**
+- Karte mit Elementen, Nordpfeil oben rechts.
+- **Schriftfeld** unten rechts als Tabelle: Planname, Projekt, Adresse, Koordinaten (Dezimalgrad, z. B. 52.274247, 9.847220), Maßstabsleiste mit „1:500“, Format „A4“.
+- Wasserzeichen „beschilderungsplan.de“ unten links (bei uns: kein Branding, optional das eigene Firmenlogo).
+- **Legende** = Liste der verwendeten Zeichen mit Namen, als Block an einer wählbaren Position.
+
+**Abgeleitete Entscheidungen für easyvzp**
+- Export **zweistufig** wie im Original: (1) Bereich und Maßstab wählen, (2) Schriftfeld und Layout mit Vorschau. Dieser Ablauf ist fachlich richtig, weil Behörden maßstäbliche Pläne verlangen.
+- Technik: Für den Exportbereich rendert eine eigene OpenLayers-Karte offscreen in der Zielauflösung (Papier mm × DPI / 25,4); Ausschnitt = Papiergröße × Maßstab; Drehung = Rotation des Rechtecks. Danach jsPDF: Kartenbild als Raster, **Schriftfeld, Legende, Nordpfeil und Maßstabsleiste als Vektor** (scharf beim Druck, kleine Dateien). Mehrere Bereiche = mehrere Seiten, die Schilderübersicht als letzte Seite (Tabelle).
+- Firmenstammdaten (Logo, Unterschrift, USt-IdNr., Zulassungsnummer, E-Mail, Verantwortlicher) einmal in den **Einstellungen** speichern, im Export vorbelegt → P0 als einfache Einstellungsseite, keine echte Organisationsverwaltung nötig.
+- „Frühere Exporte“: Beim Export das PDF **und** den Plan-Snapshot speichern → billig, P1.
+- **Risiko CORS** (siehe §8): Für den Offscreen-Export müssen alle Kacheln CORS-fähig sein, sonst ist der Canvas gesperrt → **erster technischer Prototyp**.
+
+**Neue offene Fragen**
+- 18. Welche Pflichtfelder braucht dein Schriftfeld genau? Reichen die Felder des Originals (Datum, Version, USt-IdNr., Zulassungsnummer, E-Mail, Verantwortlicher), oder fehlen z. B. Zeitraum der Maßnahme, RSA-Regelplan-Nr., Antragsteller oder Bauherr?
+- 19. Braucht die Legende auch Linien und Flächen (z. B. „Arbeitsbereich“ = rote Fläche), oder nur Schilder?
+
+**Noch offen für die nächsten Runden:** „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Editor für eigene Schilder, KI-Dialog, „Legenden bearbeiten“, ein fertig exportiertes PDF (gern als Datei), Frühere Exporte, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog, Prinzipzeichnung, das zusätzliche Icon neben dem Basemap-Button (Bild 10), Organisationsseite (Logo/Unterschrift).
 
 ## Quellen
 
