@@ -13,6 +13,11 @@ const app = buildApp({
   webRoot: config.WEB_ROOT ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
   trustProxy: config.TRUST_PROXY,
   logLevel: config.LOG_LEVEL,
+  tiles: {
+    cacheDir: config.TILE_CACHE_DIR,
+    concurrency: config.TILE_UPSTREAM_CONCURRENCY,
+    userAgent: 'EasyVZP/0.0.0 (+https://github.com/vionyt/easyvzp)',
+  },
 });
 
 const shutdown = async () => {

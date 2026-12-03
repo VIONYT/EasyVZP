@@ -3,9 +3,16 @@
     "title": "EasyVZP",
     "subtitle": "Verkehrszeichenpläne erstellen"
   },
-  "health": {
-    "checking": "Verbindung wird geprüft …",
-    "ok": "Server und Datenbank erreichbar",
-    "error": "Server oder Datenbank nicht erreichbar"
+  "prototype": {
+    "planTitle": "Prototyp Laatzen",
+    "basemap": "Karte",
+    "dop": "Luftbild",
+    "paper": "Papierformat",
+    "landscape": "Querformat",
+    "scale": "Maßstab",
+    "dpi": "Auflösung",
+    "export": "PDF erzeugen",
+    "progress": "Fortschritt",
+    "noArea": "Kein gültiger Exportbereich (Maßstab prüfen)."
   }
 }

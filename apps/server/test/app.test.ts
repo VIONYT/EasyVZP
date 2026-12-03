@@ -33,3 +33,27 @@ describe('loadConfig', () => {
     expect(c.TRUST_PROXY).toBe(false);
   });
 });
+
+describe('GET /fonts', () => {
+  const app = buildApp({
+    checkDb: async () => {},
+    logLevel: 'silent',
+    tiles: { cacheDir: '/nonexistent', concurrency: 1, userAgent: 'test' },
+  });
+
+  it('liefert Webfont-CSS und Schriftdateien lokal aus', async () => {
+    const css = await app.inject('/fonts/roboto/500-italic.css');
+    expect(css.statusCode).toBe(200);
+    expect(css.headers['content-type']).toContain('text/css');
+    const file = /url\(\.\/files\/([\w-]+\.woff2)\)/.exec(css.body)![1];
+    const woff = await app.inject(`/fonts/roboto/files/${file}`);
+    expect(woff.statusCode).toBe(200);
+    expect(woff.headers['content-type']).toBe('font/woff2');
+  });
+
+  it('verweigert fremde Familien und Pfadtricks', async () => {
+    expect((await app.inject('/fonts/arial/400.css')).statusCode).toBe(404);
+    expect((await app.inject('/fonts/roboto/..%2Fpackage.json')).statusCode).toBe(404);
+    expect((await app.inject('/fonts/roboto/files/..%2F..%2Fpackage.json')).statusCode).toBe(404);
+  });
+});

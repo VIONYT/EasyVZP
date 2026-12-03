@@ -1,15 +1,23 @@
 import { existsSync } from 'node:fs';
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
+import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
 
 export interface AppOptions {
   checkDb: () => Promise<void>;
   webRoot?: string;
   trustProxy?: boolean;
   logLevel?: string;
+  tiles?: TileRouteOptions;
 }
 
-export function buildApp({ checkDb, webRoot, trustProxy = false, logLevel = 'info' }: AppOptions) {
+export function buildApp({
+  checkDb,
+  webRoot,
+  trustProxy = false,
+  logLevel = 'info',
+  tiles,
+}: AppOptions) {
   const app = Fastify({ trustProxy, logger: { level: logLevel } });
 
   app.get('/healthz', async (_req, reply) => {
@@ -21,6 +29,8 @@ export function buildApp({ checkDb, webRoot, trustProxy = false, logLevel = 'inf
       return reply.code(503).send({ status: 'error', reason: 'db' });
     }
   });
+
+  if (tiles) app.register(tileRoutes, tiles);
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot });

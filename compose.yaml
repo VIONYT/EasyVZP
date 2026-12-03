@@ -10,11 +10,14 @@ services:
       DATABASE_URL: postgres://easyvzp:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}@db:5432/easyvzp
       TRUST_PROXY: ${TRUST_PROXY:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      TILE_UPSTREAM_CONCURRENCY: ${TILE_UPSTREAM_CONCURRENCY:-4}
     ports:
       - '${PORT:-3000}:3000'
     read_only: true
     tmpfs:
       - /tmp
+    volumes:
+      - tilecache:/data/tilecache
 
   db:
     image: postgres:17-alpine
@@ -33,3 +36,4 @@ services:
 
 volumes:
   db-data:
+  tilecache:

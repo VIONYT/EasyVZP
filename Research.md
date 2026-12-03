@@ -59,17 +59,33 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | Spalte „Menge / Länge“ zeigt bei Linienelementen die Länge in m | Runde 2/7 | gering |
 | „Einfacher Stadtplan“ = graue Vektorkarte (basemap.de grau oder OpenFreeMap) | Runde 8 | keine (wir nutzen basemap.de) |
 
-### 0.4 Technisch noch zu prüfen (im ersten Prototyp)
+### 0.4 Technisch noch zu prüfen
 
-| Punkt | Warum |
+| Punkt | Stand |
 |---|---|
-| **Kachel-Proxy + PDF-Export in Teilbildern** | Kernrisiko: maßstäblicher Export bis A0, Canvas-Grenzen in Safari |
-| **DOP-Dienste NRW, HE, MV, ST, TH** per `GetCapabilities` prüfen (Kandidaten in §4) | aus dieser Sitzung nicht erreichbar; teils alte Quellen |
-| **Lizenzen der Kartendienste** (Weiterreichen über Proxy, Cache, Attribution je Land) | rechtliche Absicherung |
-| basemap.de-Vektorkacheln + Stil über Proxy | Grundkarte |
-| Nominatim-Nutzungsregeln für Server-Nutzung (1 Anfrage/s, kein Autocomplete) | Adresssuche |
-| `svg2pdf.js` für Schilder-SVGs im PDF | Vektor-Export |
-| Einheitliche Maße der Schilder-SVGs (Zusatzzeichen unter Hauptschild) | Katalog |
+| Kachel-Proxy + PDF-Export in Teilbildern | ✅ M1 in **Chromium** (A4 300 dpi, A0 150 dpi, NI und BY, Luftbild und Grundkarte) |
+| DOP Niedersachsen und Bayern | ✅ funktionieren über Proxy, Lizenz **CC BY 4.0** (Quellenvermerk „© LGLN (Jahr)“ bzw. „© Bayerische Vermessungsverwaltung (Jahr)“), Weitergabe/Cache erlaubt |
+| basemap.de-Vektorkacheln + Stil über Proxy | ✅ (Stil, Kacheln, Sprites, Glyphen); Kacheln nur bis z15, darüber Overzoom |
+| `svg2pdf.js` für Schilder-SVGs | ✅ für einfache SVGs (eigenes Z 250); Wikimedia-SVGs noch offen (M4) |
+| DOP-Dienste NRW, HE, MV, ST, TH per `GetCapabilities` prüfen (Kandidaten in §4) | offen (Netzwerkfreigabe nötig) |
+| Lizenzen der übrigen Landesdienste | offen |
+| Nominatim-Nutzungsregeln | offen (M5) |
+| Einheitliche Maße der Schilder-SVGs | offen (M4) |
+
+### 0.5 Zu erarbeiten (aus der Umsetzung von M1)
+
+| Nr. | Punkt | Dringlichkeit | Vorschlag |
+|---|---|---|---|
+| U1 | **Export in Firefox und Safari ungetestet** – in dieser Sitzung ist nur Chromium vorhanden (M1-Abnahme verlangt alle drei) | ⚠️ | Playwright-E2E in GitHub Actions mit Firefox + WebKit und **Test-Kacheln** (keine echten Landesdienste im CI); bis dahin manueller Test durch dich |
+| U2 | **Docker-Image mit M1-Änderungen ungebaut** (Docker Hub antwortete 429); kompilierter Server separat geprüft | ⚠️ | erneut bauen, sobald möglich; CI-Docker-Job prüft es ebenfalls |
+| U3 | **Luftbild NI langsam** (~1–2 s je Kachel): A0 ohne Cache ~2 min, mit Cache ~6 s | ⚠️ | Vorab-Laden früher umsetzen (statt M8); **Metakacheln** prüfen (ein WMS-Bild 1024 px für 4×4 Kacheln → 16× weniger Anfragen) |
+| U4 | Ländergrenzen aus VG2500 sind grob: Kacheln nahe einer Landesgrenze können dem Nachbarland zugeordnet werden (Luftbild fehlt dort) | 💤 | VG250 (genauer) oder an Grenzen beide Dienste abfragen und kombinieren |
+| U5 | OSM-Kacheln waren im Plan, sind aber nicht nötig: basemap.de deckt Deutschland ab, die OSM-Kachelrichtlinie ist streng | 💤 | **OSM streichen** (Bestätigung durch dich) |
+| U6 | Schild-Drehung im PDF: `svg2pdf.js` kann nicht drehen | ⚠️ (M5/M7) | SVG in `<g transform="rotate(…)">` einbetten |
+| U7 | PDF-Schrift ist Helvetica (Standard, Umlaute ok) | 💤 (M7) | Noto Sans einbetten für einheitliches Schriftbild |
+| U8 | Web-Bundle ~1,6 MB (OpenLayers, jsPDF) | 💤 (M8) | Export-Bibliotheken erst beim Export nachladen |
+| U9 | Quellenvermerk der Ländergrenzen (© BKG dl-de/by-2-0) und der Schriften muss in der App sichtbar sein | ⚠️ | „Über/Impressum“-Dialog mit allen Quellen (README hat sie bereits) |
+| U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---
 
@@ -114,6 +130,9 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | | Revisionen **von Hand** | Button „Revision hinzufügen“ |
 | | Papier **A4 bis A0**, Maßstab **frei eingebbar** | Eingabe `1 : ___` mit Validierung |
 | | Druckauflösung: A4/A3 300 dpi, A2 200 dpi, A1/A0 150 dpi (änderbar) | Hintergrund als Raster in Teilbildern, alles andere als Vektor |
+| | **Maßstab exakt auf dem Ellipsoid** (Erkenntnis M1) | Web-Mercator streckt Ost-West und Nord-Süd unterschiedlich (~0,25 %); Export rechnet beide Richtungen getrennt → Abweichung < 0,02 % (Test gegen UTM 32) |
+| | Vektor-Grundkarte im Export mit pixelRatio = dpi/96 (Erkenntnis M1) | Straßennamen und Symbole so groß wie am Bildschirm, sonst bei 300 dpi unlesbar klein |
+| | Webfonts der Grundkarte **lokal** (Erkenntnis M1) | ol-mapbox-style lud sonst von cdn.jsdelivr.net; Server liefert Roboto/Noto Sans (OFL) aus |
 | **Abgrenzung** | Kein Import aus beschilderungsplan.de | — |
 | | **Street View und KI-Entwurf komplett gestrichen**; Satellitenbild entfällt | — |
 | | Prinzipzeichnung, Volumen/Material | nicht im MVP |

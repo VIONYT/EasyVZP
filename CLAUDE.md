@@ -3,7 +3,8 @@
 Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte, inspiriert von beschilderungsplan.de, aber **keine 1:1-Kopie** (kein Branding, keine Texte/Grafiken übernehmen).
 
 - Recherche, Funktionsliste, Architekturvorschlag und **offene Punkte**: siehe `Research.md`. Vor jeder größeren Entscheidung dort nachsehen und neue Erkenntnisse dort eintragen.
-- Umsetzung nach `Umsetzungsplan.md` (Meilensteine M0–M8). Offene Punkte: Research.md §0.
+- Umsetzung nach `Umsetzungsplan.md` (Meilensteine M0–M8). Offene Punkte: Research.md §0; aus der Umsetzung entstandene Aufgaben: Research.md §0.5.
+- Entwicklung in dieser Cloud-Sitzung: Node-Server mit `NODE_USE_ENV_PROXY=1` starten (sonst kein Zugriff auf Kartendienste).
 - Sprache der UI und Doku: Deutsch.
 
 ## Feste Entscheidungen (Details: Research.md §1)

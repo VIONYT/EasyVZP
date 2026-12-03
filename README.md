@@ -2,7 +2,7 @@
 
 Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
 
-> Status: frühe Entwicklung (Meilenstein M0 – Grundgerüst). Siehe `Umsetzungsplan.md`.
+> Status: frühe Entwicklung (Meilenstein M1 – Prototyp Karte und PDF-Export). Siehe `Umsetzungsplan.md`.
 
 ## Installation (Docker)
 
@@ -34,14 +34,19 @@ vom Proxy terminiert. Ein fertiges Traefik-Beispiel folgt.
 
 ## Entwicklung
 
-Voraussetzungen: Node.js 22, eine PostgreSQL-Datenbank (z. B. `docker compose up -d db`).
+Voraussetzungen: Node.js 22 und eine PostgreSQL-Datenbank. Die Datenbank des Compose-Stacks ist
+absichtlich nicht von außen erreichbar; für die Entwicklung eine eigene starten:
+
+```bash
+docker run -d --name easyvzp-dev-db -e POSTGRES_USER=easyvzp -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=easyvzp -p 127.0.0.1:5432:5432 postgres:17-alpine
+```
 
 ```bash
 npm install
 ```
 
 ```bash
-DATABASE_URL=postgres://easyvzp:<passwort>@localhost:5432/easyvzp npm run dev --workspace @easyvzp/server
+DATABASE_URL=postgres://easyvzp:dev@localhost:5432/easyvzp npm run dev --workspace @easyvzp/server
 ```
 
 ```bash
@@ -49,6 +54,15 @@ npm run dev --workspace @easyvzp/web
 ```
 
 Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+
+## Datenquellen
+
+Die App lädt Karten ausschließlich über den eigenen Server (Proxy mit Cache):
+
+- Grundkarte: © basemap.de / BKG, CC BY 4.0
+- Luftbilder (DOP20): Landesvermessungen, z. B. © LGLN (Niedersachsen) CC BY 4.0, © Bayerische Vermessungsverwaltung CC BY 4.0
+- Ländergrenzen zur Auswahl des Luftbild-Dienstes: © BKG (2026) dl-de/by-2-0 (VG2500)
+- Schriften der Grundkarte: Roboto und Noto Sans (SIL Open Font License 1.1, über Fontsource)
 
 ## Lizenz
 

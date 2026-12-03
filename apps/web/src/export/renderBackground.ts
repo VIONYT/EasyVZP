@@ -1,0 +1,106 @@
+import OlMap from 'ol/Map';
+import View from 'ol/View';
+import type Layer from 'ol/layer/Layer';
+import { createBackground, type Basemap } from '../map/layers';
+
+const TIMEOUT_MS = 120_000;
+
+/** Wartet, bis die Quelle eines Layers bereit ist (die Vektorkarte lädt ihren Stil asynchron). */
+async function sourceReady(layer: Layer) {
+  const ready = () => layer.getSource()?.getState() === 'ready';
+  if (ready()) return;
+  await new Promise<void>((resolve, reject) => {
+    const check = () => {
+      if (ready()) return resolve();
+      if (layer.getSource()?.getState() === 'error')
+        return reject(new Error('Kartenstil nicht ladbar'));
+    };
+    layer.on('change:source', () => layer.getSource()?.on('change', check));
+    layer.getSource()?.on('change', check);
+    check();
+  });
+}
+
+function withTimeout<T>(p: Promise<T>, what: string): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`Zeitüberschreitung: ${what}`)), TIMEOUT_MS),
+    ),
+  ]);
+}
+
+/**
+ * Unsichtbare Karte, die nacheinander Ausschnitte des Hintergrunds in Canvases exakter Pixelgröße rendert.
+ * Alle Kacheln kommen vom eigenen Server, daher ist das Canvas nicht „tainted“ und darf exportiert werden.
+ */
+export async function createBackgroundRenderer(kind: Basemap, resolution: number, dpi: number) {
+  // Vektorkarte: Schrift/Linien sind in Bildschirmpixeln definiert → wie bei 96 dpi darstellen.
+  const pr = kind === 'basemap' ? dpi / 96 : 1;
+  const el = document.createElement('div');
+  Object.assign(el.style, {
+    position: 'fixed',
+    left: '-100000px',
+    top: '0',
+    width: '1px',
+    height: '1px',
+  });
+  document.body.appendChild(el);
+  const layer = createBackground(kind) as Layer;
+  const view = new View({ center: [0, 0], resolution: resolution * pr });
+  const map = new OlMap({
+    target: el,
+    pixelRatio: pr,
+    controls: [],
+    interactions: [],
+    layers: [layer],
+    view,
+  });
+  await withTimeout(sourceReady(layer), 'Kartenstil');
+
+  return {
+    async render(center: [number, number], w: number, h: number): Promise<HTMLCanvasElement> {
+      el.style.width = `${w / pr}px`;
+      el.style.height = `${h / pr}px`;
+      const done = new Promise<void>((resolve) => map.once('rendercomplete', () => resolve()));
+      map.updateSize();
+      view.setCenter(center);
+      view.setResolution(resolution * pr);
+      map.render();
+      await withTimeout(done, 'Kartenausschnitt');
+
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d')!;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      // Nach dem OpenLayers-Exportbeispiel: alle Layer-Canvases mit ihrer Transformation zusammensetzen.
+      el.querySelectorAll<HTMLCanvasElement>('.ol-layer canvas, canvas.ol-layer').forEach((c) => {
+        if (c.width === 0) return;
+        const opacity = (c.parentElement as HTMLElement | null)?.style.opacity || c.style.opacity;
+        ctx.globalAlpha = opacity ? Number(opacity) : 1;
+        // Transformation ist in CSS-Pixeln angegeben → mit pr auf Gerätepixel des Ausgabebilds skalieren.
+        const m = c.style.transform.match(/^matrix\(([^(]*)\)$/);
+        const t = m
+          ? m[1]!.split(',').map(Number)
+          : [
+              parseFloat(c.style.width) / c.width,
+              0,
+              0,
+              parseFloat(c.style.height) / c.height,
+              0,
+              0,
+            ];
+        ctx.setTransform(t[0]! * pr, t[1]! * pr, t[2]! * pr, t[3]! * pr, t[4]! * pr, t[5]! * pr);
+        ctx.drawImage(c, 0, 0);
+      });
+      return out;
+    },
+    dispose() {
+      map.setTarget(undefined);
+      map.dispose();
+      el.remove();
+    },
+  };
+}

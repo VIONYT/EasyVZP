@@ -173,7 +173,7 @@ Alle Routen außer Login und Lese-Links erfordern eine Session. Schreibende Rout
 | Exporte | `POST /api/plans/:id/exports` (PDF + Parameter + Snapshot), `GET /api/plans/:id/exports`, `GET /api/exports/:id/pdf` |
 | Admin | `GET /api/admin/projects?olderThan=`, `POST /api/admin/cleanup` (archivieren/löschen), `POST /api/admin/trash/empty` |
 | Katalog | `GET /api/catalog` (catalog.json), `GET /catalog/signs/:file.svg` (statisch, lange Cache-Zeit) |
-| Karten | `GET /tiles/basemap/style.json`, `GET /tiles/basemap/:z/:x/:y.pbf`, `GET /tiles/basemap/fonts|sprites/…`, `GET /tiles/dop/:z/:x/:y.jpg`, `GET /tiles/osm/:z/:x/:y.png` |
+| Karten | `GET /tiles/basemap/style.json`, `GET /tiles/basemap/:z/:x/:y.pbf`, `GET /tiles/basemap/sprite*.json|png`, `GET /tiles/basemap/fonts/:font/:range.pbf`, `GET /tiles/dop/:z/:x/:y.jpg`, `GET /tiles/attribution?bbox=`, `GET /fonts/:family/…` (Webfonts) |
 | Adresssuche | `GET /api/geocode?q=` (auch Koordinaten-Erkennung lokal, ohne Anfrage nach außen) |
 | Vorab-Laden | `POST /api/plans/:id/prefetch` (startet Hintergrundjob, gedrosselt) |
 | Betrieb | `GET /healthz` |
@@ -285,7 +285,7 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | # | Meilenstein | Inhalt | Abnahme |
 |---|---|---|---|
 | **M0** ✅ | Gerüst | Monorepo, TypeScript, ESLint/Prettier, Vitest, Fastify-Hello, Vite-App, Dockerfile, compose (app + db), CI, `LICENSE` (AGPL-3.0), README-Grundgerüst, i18n-Grundlage | `docker compose up` zeigt die leere App; CI grün |
-| **M1** | **Prototyp Karte + Export** (Go/No-Go) | Kachel-Proxy + Cache für basemap.de, OSM und 2 DOP-Länder (NI, BY), DOP-Länderzuordnung, Karte im Browser, ein hart codiertes Schild + Linie, PDF-Export eines Bereichs in A4 und **A0** mit Teilbildern und Vektor-Schriftfeld | PDF A4 und A0 in Chrome, Firefox, Safari erzeugbar; Maßstab nachgemessen korrekt; Browser lädt nichts von fremden Hosts (Netzwerk-Tab) |
+| **M1** ✅ (Chromium; Firefox/Safari offen, Research.md §0.5 U1) | **Prototyp Karte + Export** (Go/No-Go) | Kachel-Proxy + Cache für basemap.de, OSM und 2 DOP-Länder (NI, BY), DOP-Länderzuordnung, Karte im Browser, ein hart codiertes Schild + Linie, PDF-Export eines Bereichs in A4 und **A0** mit Teilbildern und Vektor-Schriftfeld | PDF A4 und A0 in Chrome, Firefox, Safari erzeugbar; Maßstab nachgemessen korrekt; Browser lädt nichts von fremden Hosts (Netzwerk-Tab) |
 | **M2** | Konten & Sicherheit | DB-Schema + Migrationen, erster Admin, Login/Logout, Sessions, CSRF, Rate-Limit, Nutzerverwaltung, Profil + Unterschrift, Einstellungen (Firmendaten, Logo) | Sicherheits-Checkliste §12 (Konten-Teil) erfüllt, API-Tests grün |
 | **M3** | Projekte & Pläne | Projektdialog (Suche, Archiv, Papierkorb, Menüs), Plan anlegen (Karte/weiß), umbenennen, kopieren, verschieben, löschen/wiederherstellen; Sperre mit Heartbeat + Nur-Lesen; Autosave mit Versionskonflikt; Admin-Projektübersicht + Bereinigung | Zwei Browser: zweiter sieht Nur-Lesen; Admin übernimmt Sperre; Änderungen überleben Neuladen |
 | **M4** | Katalog v1 | Import-Skript Wikimedia, ca. 100 Zeichen normalisiert, `catalog.json`, `LICENSES.md`, Seitenleiste (Kategorien, Suche nach Name/Nummer, Kompakt-Modus) | Alle Zeichen mit Lizenzangabe; Suche „605“ findet Leitbaken |
