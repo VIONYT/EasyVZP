@@ -20,3 +20,7 @@ Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Ka
 - Unterschrift im Export = die im Plan gewählte **verantwortliche Person** (Nutzer). Kein MVAS-Nachweis im Profil, nur Hinweis für Admins.
 - Revisionen von Hand. Releases als Image über GHCR (GitHub Actions).
 - Export: Hintergrund als Raster in Kacheln, alles andere als Vektor im PDF (Auflösung siehe Research.md §1).
+- Technik: Node.js (Fastify) + **PostgreSQL** (eigener Container), Frontend React + TypeScript + OpenLayers.
+- Sicherheit: Passwörter **Argon2id** mit eigenem Salt je Passwort; sichere Sessions, Login-Drosselung, CSRF-Schutz, Eingaben/Uploads validieren, keine Geheimnisse im Repo.
+- **Open Source**, Name **EasyVZP**. UI über i18n-Sprachdateien (zunächst nur Deutsch). Desktop zuerst. Schilder-SVGs von Wikimedia Commons (Lizenz je Datei vermerken).
+- Gestrichen: Street View, KI-Entwurf, Satellitenbild (Google).

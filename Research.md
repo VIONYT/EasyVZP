@@ -20,22 +20,13 @@ Legende: ⛔ blockiert den Start · ⚠️ wird für das MVP gebraucht, aber nic
 
 | Nr. | Frage | Dringlichkeit | Mein Vorschlag (gilt, wenn kein Einwand) |
 |---|---|---|---|
-| 3 | Backend-Technik | ⛔ | **Node.js (Fastify) + SQLite** in einem Container; Kachel-Proxy im selben Prozess |
-| 5 | Quelle und Umfang des Start-Schilderkatalogs | ⛔ | SVGs von Wikimedia Commons (Lizenz je Datei prüfen), Start mit ca. 100 Zeichen: Verkehrseinrichtungen 600er, häufige Gefahr-/Vorschriftzeichen, Zusatzzeichen 10xx |
+| 53 | Open-Source-Lizenz für EasyVZP | ⚠️ | **AGPL-3.0** (Änderungen an gehosteten Versionen bleiben offen) – Alternative MIT |
 | 33 | Welche RSA-21-Regelpläne zuerst (Teil B innerorts, C Landstraße, D Autobahn)? | ⚠️ | mit Teil B (innerorts) beginnen |
 | 34 | Welche Symbole ohne amtliche Vorlage (Bagger, Pritschenwagen, Container, Kran, Hubarbeitsbühne, Baustellenampel …)? | ⚠️ | 6–8 schlichte eigene SVGs |
-| 45 | Darf ein Admin die Bearbeitungssperre eines anderen aufheben? | ⚠️ | ja |
-| 12 | Muss der Editor auf dem Tablet laufen? | ⚠️ | Desktop zuerst, Tablet „bedienbar“ (Touch-Griffe) |
-| 14 | Muss die App im reinen Intranet laufen? | ⚠️ | Der **Server** braucht Internet (Karten auf Abruf), die Nutzer nicht |
-| 9 | Street View (braucht Google-API-Key, sendet Ort an Google) | 💤 | entfällt (Datenschutz-Entscheidung) |
 | 16 | GPX-Import/-Export | 💤 | später |
 | 38 | Graustufen-Export | 💤 | später |
 | 8 | Antrag auf verkehrsrechtliche Anordnung (§ 45 StVO) mit erzeugen? | 💤 | später, möglicher Mehrwert gegenüber dem Original |
-| 10 | KI-Entwurf (welches Modell, Cloud oder lokal?) | 💤 | später |
 | 11 | DXF/DWG-Import | 💤 | später (DXF machbar, DWG braucht Konverter) |
-| 13 | Nur Deutsch? | 💤 | ja |
-| 40 | Privat oder Open Source? | 💤 | beeinflusst nur die Lizenzprüfung der SVGs |
-| 41 | Name und Logo: bleibt es bei „easyvzp“? | 💤 | ja, schlichtes eigenes Logo |
 
 ### 0.2 Fehlende Screenshots (nach Priorität)
 
@@ -56,7 +47,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | ⚠️ 11 | **Rechtsklick** auf Karte/Element (falls es ein Kontextmenü gibt) | Bedienung | kein Kontextmenü |
 | 💤 12 | **Schieberegler-Icon** neben der Kartenauswahl | Kartendetails? | — |
 | 💤 13 | **„Eigene Hintergrundkarten“** und **„Bilder auf der Karte“** | eigene WMS, Bilder | — |
-| 💤 14 | „Standard-Schildergröße“-Dialog, „Schilderlisten öffnen“, KI-Entwurf, unterer Teil des Schild-Editors, Tab „Optionale Funktionen“ | spätere Funktionen | — |
+| 💤 14 | „Standard-Schildergröße“-Dialog, „Schilderlisten öffnen“, unterer Teil des Schild-Editors, Tab „Optionale Funktionen“ | spätere Funktionen | — |
 
 ### 0.3 Unbestätigte Annahmen (aus Screenshots erschlossen)
 
@@ -89,7 +80,16 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 |---|---|---|
 | **Betrieb** | Self-hosted, normaler `docker compose`-Stack, darf ressourcenhungrig sein | kein ARM-Zwang |
 | | Reverse-Proxy wählt der Nutzer (z. B. Traefik) | App lauscht per HTTP auf einem Port, Beispiel-Labels im README, Option `TRUST_PROXY` |
-| | Daten nur in Docker-Volumes | SQLite, Uploads, Kachel-Cache in benannten Volumes; kein Backup-Feature in der App |
+| | Daten nur in Docker-Volumes | PostgreSQL-Daten, Uploads, Kachel-Cache in benannten Volumes; kein Backup-Feature in der App |
+| | **Datenbank: PostgreSQL** als eigener Container (Frage 3) | Plan-Inhalt als `jsonb`; Sperren/Transaktionen in der DB; Zugangsdaten nur per Umgebungsvariable/Secret |
+| | Server: **Node.js (Fastify)** | Kachel-Proxy, Cache, Sperren und API in einem Prozess |
+| | Mit **offenem Internet** planen (Frage 14) | Server lädt Karten auf Abruf |
+| **Sicherheit** | **Passwörter mit Argon2id**, je Passwort eigener zufälliger Salt | Bibliothek `argon2` (Salt automatisch je Hash, im Hash-String gespeichert); Parameter mind. nach OWASP (z. B. m = 64 MiB, t = 3, p = 1) |
+| | Daten so sicher wie möglich | Sessions per zufälligem Token (Cookie `httpOnly`, `Secure`, `SameSite=Lax`), Login-Drosselung, CSRF-Schutz, Validierung aller Eingaben und Uploads (Typ/Größe), keine Geheimnisse im Image/Repo, Lese-Links mit langen Zufalls-Tokens |
+| **Projekt** | **Open Source**, Name **EasyVZP** | Lizenz noch offen (Frage 53); Schilder-SVG-Lizenzen müssen kompatibel sein |
+| | **i18n von Anfang an**, zunächst nur Deutsch | alle UI-Texte in Sprachdateien (`de.json`), keine festen Strings im Code |
+| | **Desktop zuerst** (Frage 12) | Tablet später |
+| | Schilder zunächst von **Wikimedia Commons** (Frage 5) | Lizenz und Quelle je Datei im Katalog vermerken |
 | | Updates als fertiges Image über **GHCR** | GitHub-Actions-Workflow → `ghcr.io/vionyt/easyvzp` (`latest` + Version) |
 | | Kein E-Mail-Versand | kein SMTP; Passwort-Reset durch Admin |
 | | Browser: Chrome, Firefox, Safari | Tests in Chromium, Firefox, WebKit |
@@ -116,7 +116,8 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | | Papier **A4 bis A0**, Maßstab **frei eingebbar** | Eingabe `1 : ___` mit Validierung |
 | | Druckauflösung: A4/A3 300 dpi, A2 200 dpi, A1/A0 150 dpi (änderbar) | Hintergrund als Raster in Teilbildern, alles andere als Vektor |
 | **Abgrenzung** | Kein Import aus beschilderungsplan.de | — |
-| | Prinzipzeichnung, Volumen/Material, Street View, Satellitenbild | nicht im MVP bzw. entfällt |
+| | **Street View und KI-Entwurf komplett gestrichen**; Satellitenbild entfällt | — |
+| | Prinzipzeichnung, Volumen/Material | nicht im MVP |
 
 ---
 
@@ -170,8 +171,8 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | 27 | Gespeicherte Exporte | Historie früherer Exporte (Snapshot) | P2 |
 | 28 | Sicherungskopie | Plan als Datei herunterladen und wiederherstellen (JSON) | P1 (billig) |
 | 29 | Organisation | Nutzer einladen, Pläne in der Organisation teilen, gemeinsame Einstellungen | ersetzt durch Login + Admin (§1) |
-| 30 | Street View | Google-Maps-Embed (Street View) neben der Karte | entfällt (Datenschutz, §1) |
-| 31 | KI-Entwurf (Beta) | Arbeitsfläche als Polygon, Fahrbahnbreite, Gehweg frei? → Vorschlag zur Beschilderung (`signplan/automatic-planning`) | P2 |
+| 30 | Street View | Google-Maps-Embed (Street View) neben der Karte | **gestrichen** |
+| 31 | KI-Entwurf (Beta) | Arbeitsfläche als Polygon, Fahrbahnbreite, Gehweg frei? → Vorschlag zur Beschilderung (`signplan/automatic-planning`) | **gestrichen** |
 | 32 | Persönlicher Support / Assistent | Hilfecenter + Chat-Assistent | entfällt (self-hosted) |
 | — | Nicht beworben, aber im Code | DWG/DXF-Import (`dwg-import/convert`), Leitungs-WFS (`utility-pipe-wfs`), eigene Kartenquellen (`custom-map-sources`), „snap points“ für Schilder (`signSnapPoints`), Snapshots/Versionen (`ViewOnlySignPlanVersion`) | P2 |
 | — | Aus den Screenshots ergänzt | Schilder entlang einer Linie, Kartendrehung, gemeinsamer Zeichen-Controller (15°-Raster, Einrasten, Winkel/Länge-Eingabe), Zusatzzeichen im Schild-Panel, Undo/Redo, Füllungen/Schraffur, Seitenlängen/Fläche | P0 |
@@ -199,10 +200,13 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | Karte | **OpenLayers** | WMS, Vektorkacheln, EPSG:25832, Draw/Modify/Snap eingebaut |
 | Schilder auf der Karte | OL-Features mit SVG-Icon-Stil (Rotation, Größe in Metern) | kein zweites Canvas-Framework |
 | Datenmodell | Plan = Metadaten + **eine GeoJSON-FeatureCollection** (`properties.kind`, `properties.style`) | direkt von OL les-/schreibbar, Undo = Snapshots, Backup = Datei |
-| Backend | **Node.js (Fastify) + SQLite** (Vorschlag, Frage 3) | eine Sprache, Server-Logik für Proxy/Cache/Locks |
+| Backend | **Node.js (Fastify)** | eine Sprache, Server-Logik für Proxy/Cache/Locks |
+| Datenbank | **PostgreSQL** (eigener Container) | gleichzeitige Schreibzugriffe vieler Nutzer, Transaktionen, `jsonb` für Plan-Inhalte, `pg_dump` für Backups |
+| Passwörter | **Argon2id** mit Salt je Passwort | Sicherheitsanforderung |
+| Texte | i18n (Sprachdateien) | zunächst nur Deutsch |
 | Kachel-Proxy + Cache | im Backend, Cache im Volume | Datenschutz-Entscheidung, gleiche Herkunft → keine CORS-Probleme beim Export |
 | Export | im Browser: Hintergrund in Teilbildern + jsPDF/svg2pdf für Vektoren | kein Server-Rendering nötig |
-| Deployment | `docker compose up`, 1 App-Container + Volumes, Image aus GHCR | Ziel des Nutzers |
+| Deployment | `docker compose up`: App-Container + PostgreSQL-Container + Volumes, Image aus GHCR | Ziel des Nutzers |
 
 ## 6. Rechtliches / Abgrenzung
 
@@ -225,7 +229,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 2. **Prototyp:** Kachel-Proxy + Cache, basemap.de + 1–2 DOP-Dienste, Export einer Teilbild-Karte mit Vektor-Schriftfeld als PDF (A4 und A0).
 3. **MVP (P0):** Docker/GHCR, Login + Admin, Projekte/Pläne inkl. Archiv/Papierkorb, Sperre, Autosave, Editor (Katalog, Schilder mit Zusatzzeichen, Zeichen-Controller, Linien/Flächen/Pfeile/Text/Maßband, Schilder entlang einer Linie, Kartendrehung, Undo/Redo), Export mit Schriftfeld/Legende/Revisionen, Schilderübersicht.
 4. **P1:** Ebenen, Mehrfachauswahl + Vorlagen, Favoriten, Kombinationen, Regelplan-Pakete, eigene Schilder, PDF/Bild- und weißer Hintergrund, Lese-Link, frühere Exporte, Element sperren.
-5. **P2:** Prinzipzeichnung, GPX, DXF, KI-Entwurf, Volumen/Material, Antrag § 45 StVO.
+5. **P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Antrag § 45 StVO.
 
 ---
 
@@ -549,18 +553,18 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 |---|---|---|
 | 1 | Eine Firma oder mehrere? | ✅ eine Firma |
 | 2 | Login? | ✅ Login, Rollen user/admin |
-| 3 | Backend-Technik | ❓ Vorschlag Node/Fastify + SQLite |
+| 3 | Backend-Technik | ✅ Node.js/Fastify + PostgreSQL |
 | 4 | Bundesländer zuerst | ✅ deutschlandweit |
-| 5 | Schilderkatalog: Quelle/Umfang | ❓ |
+| 5 | Schilderkatalog: Quelle/Umfang | ✅ Wikimedia Commons |
 | 6 | Schildgröße maßstäblich? | ✅ in Kartenmetern, überzeichnet, globaler Faktor |
 | 7 | Plankopf-Vorlage | ✅ durch 18/20 geklärt |
 | 8 | Antrag § 45 StVO | ❓ 💤 |
-| 9 | Street View | ❓ Vorschlag: entfällt |
-| 10 | KI-Entwurf | ❓ 💤 |
+| 9 | Street View | ✅ gestrichen |
+| 10 | KI-Entwurf | ✅ gestrichen |
 | 11 | DXF/DWG | ❓ 💤 |
-| 12 | Tablet | ❓ |
-| 13 | Nur Deutsch | ❓ Vorschlag: ja |
-| 14 | Offline/Intranet | ❓ Vorschlag: Server braucht Internet |
+| 12 | Tablet | ✅ Desktop zuerst |
+| 13 | Nur Deutsch | ✅ zunächst Deutsch, i18n vorbereitet |
+| 14 | Offline/Intranet | ✅ offenes Internet |
 | 15 | Was ist „Prinzipzeichnung“? | ✅ Straßen-Generator (Runde 8), P2 |
 | 16 | GPX | ❓ 💤 |
 | 17 | Schild-Editor nach Vorlagenwahl | ✅ teilweise (Runde 5) |
@@ -586,12 +590,12 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | 37 | Beschriftung an Schildern | ✅ ja |
 | 38 | Graustufen-Export | ❓ 💤 |
 | 39 | Import aus beschilderungsplan.de | ✅ nein |
-| 40 | Privat/Open Source | ❓ 💤 |
-| 41 | Name/Logo | ❓ 💤 |
+| 40 | Privat/Open Source | ✅ Open Source |
+| 41 | Name/Logo | ✅ EasyVZP |
 | 42 | Kartenumfang beim Setup | ➖ (Karten auf Abruf) |
 | 43 | Luftbilder über Proxy ok? | ✅ ja |
 | 44 | Updates der Kartendaten | ➖ (kein Import) |
-| 45 | Admin darf Sperre aufheben | ❓ Vorschlag: ja |
+| 45 | Admin darf Sperre aufheben | ✅ ja |
 | 46 | Revisionen automatisch/manuell | ✅ manuell |
 | 47 | Druckauflösung A1/A0 | ✅ 150 dpi (Tabelle in §1) |
 | 48 | Sichtbarkeit der Projekte | ✅ alle sehen alle |
@@ -599,6 +603,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | 50 | MVAS-Nachweis | ✅ nur Hinweis für Admins |
 | 51 | Wer unterschreibt | ✅ verantwortliche Person |
 | 52 | Radius Vorab-Laden | ✅ Planausdehnung + 1 km |
+| 53 | Open-Source-Lizenz | ❓ Vorschlag AGPL-3.0 |
 
 **Begründung der Druckauflösung (zu 47):** Nur der Kartenhintergrund ist Raster; Schilder, Linien, Texte, Schriftfeld, Legende und Maßstab sind Vektor. DOP20 liefert auf Papier höchstens ≈ 0,127 × N dpi (1:250 ≈ 32, 1:500 ≈ 64, 1:1000 ≈ 127, 1:2000 ≈ 254 dpi); mehr dpi vergrößern bei Luftbildern nur die Datei. A0 bei 150 dpi ≈ 4 970 × 7 020 px (≈ 35 MP) → Hintergrund in Teilbildern (z. B. 2048 px) rendern.
 
