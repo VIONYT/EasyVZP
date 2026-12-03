@@ -65,9 +65,8 @@ easyvzp/
 │  ├─ catalog.json       Metadaten je Zeichen (ID, Name, Kategorie, Größe, Varianten, Vorlage-Felder, Lizenz, Quelle)
 │  ├─ LICENSES.md        Lizenz/Urheber je Datei (aus Wikimedia übernommen)
 │  └─ scripts/           Import/Normalisierung aus Wikimedia Commons
-├─ docker/
-│  ├─ Dockerfile
-│  └─ compose.yml        + compose.traefik.example.yml
+├─ Dockerfile           multi-stage, Nicht-Root
+├─ compose.yaml         app + db (+ später compose.traefik.example.yaml)
 ├─ .github/workflows/    ci.yml, release.yml
 ├─ LICENSE               AGPL-3.0
 ├─ README.md             Installation, Konfiguration, Reverse-Proxy-Beispiel
@@ -75,7 +74,7 @@ easyvzp/
 └─ Umsetzungsplan.md
 ```
 
-Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig).
+Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig). `packages/shared` entsteht erst mit dem ersten geteilten Code (M1), nicht leer im Voraus.
 
 ## 4. Betrieb (Docker)
 
@@ -83,7 +82,7 @@ Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig).
 - `app`: Node-Prozess, liefert API **und** die gebaute Web-App (statische Dateien) aus. Läuft als **Nicht-Root-Nutzer**, schreibgeschütztes Dateisystem bis auf die Volumes.
 - `db`: `postgres:17` mit Healthcheck.
 
-**Volumes:** `db-data` (PostgreSQL), `uploads` (Logo, Unterschriften, PDF-Hintergründe, Exporte), `tilecache` (Kachel-Cache).
+**Volumes:** `db-data` (PostgreSQL); `uploads` (Logo, Unterschriften, PDF-Hintergründe, Exporte) und `tilecache` (Kachel-Cache) kommen mit den Meilensteinen, die sie brauchen.
 
 **Umgebungsvariablen (`.env.example`)**
 
@@ -285,7 +284,7 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 
 | # | Meilenstein | Inhalt | Abnahme |
 |---|---|---|---|
-| **M0** | Gerüst | Monorepo, TypeScript, ESLint/Prettier, Vitest, Fastify-Hello, Vite-App, Dockerfile, compose (app + db), CI, `LICENSE` (AGPL-3.0), README-Grundgerüst, i18n-Grundlage | `docker compose up` zeigt die leere App; CI grün |
+| **M0** ✅ | Gerüst | Monorepo, TypeScript, ESLint/Prettier, Vitest, Fastify-Hello, Vite-App, Dockerfile, compose (app + db), CI, `LICENSE` (AGPL-3.0), README-Grundgerüst, i18n-Grundlage | `docker compose up` zeigt die leere App; CI grün |
 | **M1** | **Prototyp Karte + Export** (Go/No-Go) | Kachel-Proxy + Cache für basemap.de, OSM und 2 DOP-Länder (NI, BY), DOP-Länderzuordnung, Karte im Browser, ein hart codiertes Schild + Linie, PDF-Export eines Bereichs in A4 und **A0** mit Teilbildern und Vektor-Schriftfeld | PDF A4 und A0 in Chrome, Firefox, Safari erzeugbar; Maßstab nachgemessen korrekt; Browser lädt nichts von fremden Hosts (Netzwerk-Tab) |
 | **M2** | Konten & Sicherheit | DB-Schema + Migrationen, erster Admin, Login/Logout, Sessions, CSRF, Rate-Limit, Nutzerverwaltung, Profil + Unterschrift, Einstellungen (Firmendaten, Logo) | Sicherheits-Checkliste §12 (Konten-Teil) erfüllt, API-Tests grün |
 | **M3** | Projekte & Pläne | Projektdialog (Suche, Archiv, Papierkorb, Menüs), Plan anlegen (Karte/weiß), umbenennen, kopieren, verschieben, löschen/wiederherstellen; Sperre mit Heartbeat + Nur-Lesen; Autosave mit Versionskonflikt; Admin-Projektübersicht + Bereinigung | Zwei Browser: zweiter sieht Nur-Lesen; Admin übernimmt Sperre; Änderungen überleben Neuladen |
