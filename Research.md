@@ -108,7 +108,7 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 3. **Backend-Wahl:** PocketBase (am schnellsten, Go-Binary) vs. eigenes Node/TS-Backend (volle Kontrolle, eine Sprache). Meine Empfehlung: **Node/Fastify + SQLite** in einem Container, weil später KI-Entwurf und DXF-Import Server-Logik brauchen.
 4. **Bundesland-Fokus:** Für welche Länder brauchst du Luftbilder zuerst? (NRW, HE, MV, ST, TH noch nicht recherchiert.)
 5. **Schilderkatalog:** Welche Zeichen zuerst? Vorschlag MVP: ca. 80–120 Zeichen (Gefahrzeichen 1xx, Vorschriftzeichen 2xx, Richtzeichen 3xx/4xx, Verkehrseinrichtungen 600er: Absperrschranke 600, Leitbaken 605, Leitkegel 610, Warnleuchten, Zusatzzeichen 10xx). Quelle der SVGs abstimmen.
-6. **Maßstabstreue Schildgröße:** Sollen Schilder in Metern (realer Größe) oder als Symbol mit fester Pixelgröße erscheinen? Das Original scheint skalierbare Symbole zu nutzen → Screenshot prüfen.
+6. **Maßstabstreue Schildgröße:** Sollen Schilder in Metern (realer Größe) oder als Symbol mit fester Pixelgröße erscheinen? Laut Screenshot (§10) skalieren die Symbole mit dem Zoom, sind also an die Karte gebunden, aber überzeichnet. Offen ist nur noch, ob es einen globalen Größenfaktor gibt.
 7. **Plankopf/PDF-Layout:** Gibt es eine Vorlage deiner Behörde/Firma (Pflichtangaben: Antragsteller, Ort, Zeitraum, Verantwortlicher, RSA-Regelplan-Nr., Maßstab, Nordpfeil)? Viele Städte (z. B. München, Frankfurt, Freiburg) haben eigene Anforderungen.
 8. **Antragsformular:** Soll easyvzp zusätzlich den Antrag auf verkehrsrechtliche Anordnung (§ 45 StVO) erzeugen? Das Original macht das nicht → möglicher Mehrwert.
 9. **Street View:** Brauchst du es? Benötigt einen Google-API-Key (Kosten, Datenschutz). Alternative: Link „in Google Maps öffnen“ (kostenlos, 1 Zeile).
@@ -133,6 +133,40 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 2. **Phase 1 (MVP):** Docker-Setup, Projekte/Pläne (CRUD), Karte (basemap.de + 1–2 DOP-WMS + OSM), Adresssuche, Schilder platzieren/drehen/skalieren, Linie/Fläche/Pfeil/Text/Maßband, Undo/Redo, Speichern, PDF-Export mit Plankopf, Backup/Restore als JSON.
 3. **Phase 2:** Ebenen, Mehrfachauswahl, Schilderliste (PDF/XLSX), Favoriten, Kombinationen, Vorlagen, Regelplan-Pakete, eigene Schilder, PDF/Bild-Hintergrund + Kalibrierung, Read-only-Link.
 4. **Phase 3:** Nutzer/Organisation, Export-Historie, Bilder auf der Karte, Street View, DXF-Import, KI-Entwurf.
+
+## 10. Screenshot-Auswertung
+
+### Runde 1: Projekte, „Plan erstellen“, Editor-Grundlayout (5 Bilder)
+
+**Projekte (modaler Dialog über dem Editor, Button „Pläne anzeigen“)**
+- Kopf: „Projekte“, Links „Archiv anzeigen“ und „Papierkorb anzeigen“ → Pläne/Projekte haben die Zustände *aktiv / archiviert / gelöscht* (Soft-Delete).
+- Buttons „Plan erstellen“ (Dropdown mit Plantyp; im Original auch „Entwässerungsplan“ → für uns irrelevant, nur 1 Typ) und „Neues Projekt“.
+- Suchfeld „Projekte und Pläne suchen“ (sucht über beides).
+- Projektkarte: Name, Besitzer (Name + E-Mail), Anzahl Pläne bzw. „Noch keine Zeichnungen“, Icons: Stern (Favorit-Projekt), Personen (Freigabe), ⋮-Menü, auf-/zuklappen. Darunter die Pläne als Liste (Name + Ersteller, ⋮-Menü); der aktive Plan ist hervorgehoben.
+- „Neues Projekt erstellen“: Projektname + **Art der Freigabe**: Nicht teilen / Mit ausgewählten Kollegen teilen / Mit der gesamten Organisation teilen.
+- Editor-URL: `/app?id=<planId>`.
+
+**Editor-Layout**
+- **Linke Seitenleiste (einklappbar):**
+  - Umschalter „Häufig verwendet“ ↔ Kategorien, Schalter „Kompakt“ (dichtere Darstellung).
+  - Suche „Zeichen oder Planr[egel…]“ (Zeichen und Regelplan-Pakete in einem Feld) + Icon für die Zeichenpakete.
+  - „Vorlagen“ = Kategorien mit Icon: Vorfahrtzeichen, Gefahrzeichen, Vorschriftzeichen (Verbote), Gebotszeichen, Richtzeichen, Servicezeichen … (weitere sind abgeschnitten).
+  - Darunter ein Raster mit 2 Spalten aus Zeichen-Kacheln, beschriftet mit der Nummer (z.205, z.206, z.208, z.301, z.201-51/-52/-53).
+  - Unten: „Fehlt ein Schild? Schreiben Sie uns“ (für uns: entfällt bzw. eigenen Upload anbieten).
+- **Werkzeugleiste oben:** Pläne anzeigen | Datei ▾ | KI-Entwurf erstellen | Ihre Schilder | Undo / Redo | Text hinzufügen | Zeichnen ▾ | Planname (inline) | Adresssuche mit Button „eigener Standort“.
+- **Karte:** OpenFreeMap-Vektorstil (Attribution „OpenFreeMap © OpenMapTiles Data from OpenStreetMap“), Zoom +/−.
+- **Unten links:** Umschalter für die Hintergrundkarte („OpenStreetMap“).
+- **Unten Mitte:** **Kartendrehung**: drehen links, Nordpfeil (zurücksetzen), drehen rechts, Grad-Eingabe mit Spinner. → Neues P0-Feature: Karte so drehen, dass die Straße waagerecht liegt (OpenLayers: `view.setRotation`, Export muss die Drehung mitnehmen und einen Nordpfeil zeigen).
+- **Unten rechts:** „Hilfe und Kontakt“ (entfällt).
+
+**Platzierte Elemente (Bild 5)**
+- Absperrschranke mit Warnleuchten (Z 600 + Leuchten) quer zur Fahrbahn, gedreht entlang der Straße; Z 250 davor.
+- Die Elemente **skalieren mit dem Kartenzoom** (Größe in Karteneinheiten, nicht in festen Pixeln), sind aber deutlich größer als maßstäblich. → Offener Punkt 6 beantwortet: Größe in Metern speichern, Darstellung vergrößert. Eventuell gibt es einen globalen „Symbolgröße“-Faktor (in späteren Screenshots prüfen).
+
+**Für easyvzp übernehmen (eigene Umsetzung):** Projekte als Dialog statt eigener Seite, Seitenleiste Katalog + Suche, Werkzeugleiste oben, Kartendrehung, Archiv/Papierkorb (Soft-Delete, wenig Aufwand).
+**Weglassen:** Plantyp-Auswahl, Test-/Bestell-Banner, Browser-Hinweis, Hilfe-Chat, „Fehlt ein Schild?“.
+
+**Noch offen für die nächsten Runden:** Inhalt von „Datei ▾“ und „Zeichnen ▾“, Eigenschaften eines ausgewählten Elements (Drehen/Skalieren/Spiegeln, Ebenen), Auswahl der Hintergrundkarten, „Ihre Schilder“-Editor, KI-Dialog, Export-Dialog und fertiges PDF, ⋮-Menüs von Plan und Projekt, Freigabe-Dialog.
 
 ## Quellen
 
