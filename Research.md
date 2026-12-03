@@ -483,9 +483,28 @@ Die „OSM-API“ (api.openstreetmap.org) ist zum Editieren gedacht und erlaubt 
 
 Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMTiles mehrere GB, Geocoder-Index ebenfalls mehrere GB; der erste Import dauert je nach Hardware Stunden. Für ein einzelnes Bundesland deutlich weniger.
 
+### Antworten vom 2026-12-03 (zweite Runde)
+
+| Frage | Entscheidung | Folge für die Umsetzung |
+|---|---|---|
+| 1 Mandanten | **Eine Firma pro Instanz** | Keine Organisationen/Mandanten im Datenmodell. Firmenstammdaten (Logo, Unterschrift, USt-IdNr. …) = **Instanz-Einstellungen**. |
+| 2 Login | **Benutzerkonten mit Login + Admin-Konten** | Rollen `user` und `admin`. Der Admin legt Nutzer an und setzt Passwörter zurück (kein SMTP). Sessions per Cookie (httpOnly, SameSite=Lax), Passwort-Hash mit argon2/bcrypt. Erster Admin beim ersten Start über Umgebungsvariablen oder Setup-Seite. |
+| 2 Admin | **Übersicht über alle Projekte + alte Projekte bereinigen** | Admin-Seite: Tabelle aller Projekte/Pläne (Besitzer, zuletzt geändert, Größe), Filter „älter als X Monate“, Massenaktion archivieren/löschen, Papierkorb endgültig leeren. Sperren anderer aufheben (→ beantwortet 45 vermutlich mit „ja, Admin darf“). |
+| 4 / 42 Kartenumfang | **Deutschlandweit** | Deutschland-Extrakt von Geofabrik, Vektorkacheln und Geocoder für ganz DE → Ressourcen einplanen (siehe Größenordnung oben). Alle 16 DOP-Dienste nötig. |
+| 39 Import | **Nicht nötig** (bewusst keine Abwerbung) | Kein Import-Feature. Das Datenmodell des Originals dient nur als Orientierung. |
+
+**DOP-Dienste der fehlenden Länder (Kandidaten, Erreichbarkeit noch per `GetCapabilities` prüfen; aus dieser Sitzung nicht erreichbar):**
+- NRW: `https://www.wms.nrw.de/geobasis/wms_nw_dop` (Layer `nw_dop_rgb` bzw. `nw_dop_col`)
+- Hessen: über geoportal.hessen.de (Layer `he_dop_rgb`; Basis-URL noch offen)
+- Sachsen-Anhalt: `https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest` (Layer `lsa_lvermgeo_dop20_2`)
+- Mecklenburg-Vorpommern: Layer `mv_dop` (alte URL `http://www.geodaten-mv.de/dienste/adv_dop`, vermutlich veraltet)
+- Thüringen: Layer `th_dop` (URL noch offen, Einstieg geoportal-th.de)
+- Fallback für Lücken: **basemap.de** bzw. die OSM-Karte; Luftbild ist dort dann nicht verfügbar.
+
 ### Neue Folgefragen
 
-- 42. **Kartenumfang beim Setup:** ganz Deutschland oder einzelne Bundesländer wählbar? (Vorschlag: per Umgebungsvariable `OSM_REGIONS=niedersachsen,bremen`, Standard ein Bundesland.)
+- 48. **Sichtbarkeit unter normalen Nutzern:** Sehen alle Nutzer alle Projekte (eine Firma), oder sieht jeder nur seine eigenen + freigegebene? (Vorschlag: alle sehen alle; bearbeiten darf jeder, aber immer nur einer gleichzeitig.)
+- 42. ~~Kartenumfang~~ → Deutschlandweit. **Kartenumfang beim Setup:** ganz Deutschland oder einzelne Bundesländer wählbar? (Vorschlag: per Umgebungsvariable `OSM_REGIONS=niedersachsen,bremen`, Standard ein Bundesland.)
 - 43. **Luftbilder über Proxy:** Ist der Kompromiss (Server lädt DOP-Kacheln beim Landesdienst und cacht sie) akzeptabel, oder sollen Luftbilder ganz entfallen bzw. nur nach ausdrücklichem Einschalten verfügbar sein?
 - 44. **Updates der Kartendaten:** automatisch (z. B. monatlicher Job im Container) oder manuell per Befehl?
 - 45. **Bearbeitungssperre:** Darf ein Admin eine fremde Sperre aufheben („Bearbeitung übernehmen“)?
@@ -494,14 +513,12 @@ Größenordnung (noch zu verifizieren): Deutschland-PBF ≈ 4–5 GB, daraus PMT
 
 ### Weiterhin offen (wichtig fürs MVP)
 
-- 1 Eine Firma oder mehrere (Mandanten)?
-- 2 Login: einfache Benutzerkonten (da „nur eine Person bearbeitet“ und Admin-Rollen vorkommen, vermutlich **ja**)?
-- 4 / 42 Welche Bundesländer zuerst?
+- 48 Sichtbarkeit der Projekte unter Nutzern
 - 18 Weitere Pflichtfelder im Schriftfeld (Antragsteller, Bauherr, RSA-Regelplan-Nr.)?
 - 20 Schriftfeld als Fußzeile oder überlagerte Box?
 - 25 Updates der App: fertiges Image (GHCR) oder lokal bauen?
 - 33, 34 Regelpläne und eigene Symbole
-- 39 Import aus beschilderungsplan.de-PDFs?
+- 43, 44, 46, 47 Luftbild-Proxy, Kartenupdates, Revisionen, Druckauflösung A1/A0
 
 ## Quellen
 

@@ -12,3 +12,5 @@ Self-hosted (Docker) Web-App zum Erstellen von Verkehrszeichenplänen auf der Ka
 - Autosave nach jeder Bearbeitung; pro Plan nur ein gleichzeitiger Bearbeiter (Lock).
 - Schriftfeld: UTM 32 (EPSG:25832), Revisionstabelle, Zeitraum der Maßnahme. Papier ab A4, Maßstab frei eingebbar.
 - Browser: Chrome, Firefox, Safari.
+- Eine Firma pro Instanz (keine Mandanten). Login mit Rollen `user`/`admin`; der Admin sieht alle Projekte, bereinigt alte und verwaltet Nutzer.
+- Kartendaten deutschlandweit. Kein Import aus beschilderungsplan.de.
