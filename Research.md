@@ -362,7 +362,23 @@ Priorität für unser MVP: **P0** = Kern, **P1** = bald danach, **P2** = später
 - Linien mit **Längenanzeige** (`showLength`) → P0, das ist nur ein Label.
 - Exportbereiche **mit dem Plan speichern** (nicht nur temporär).
 
-**Noch offen (Rest, optional):** Eigenschaften eines ausgewählten Elements auf der Karte (Drehen/Skalieren/Spiegeln, Ebenen), Dialog zu „Schilder entlang einer Linie“ (Abstand, Zeichenwahl), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
+### Runde 7: „Schilder entlang einer Linie“ (4 Bilder)
+
+**Ablauf**
+1. Zeichnen ▾ → „Schilder entlang einer Linie“ öffnet den Dialog **„Schild für die Linie wählen“**: links Kategorien (inkl. „Ihre eigenen Schilder“), Suche nach Name oder ID, Raster mit Zeichen. Vorausgewählt ist die Kategorie *Verkehrseinrichtungen*: Warnleuchte gelb, Leitbake rechts/links mit gelber Warnleuchte, Absperrschranke 600-30/-31/-32/-34/-60 mit gelben Warnleuchten, Absperrgitter mit gelben Warnleuchten.
+2. Rechts die Detailansicht des gewählten Zeichens: Vorschau, Name, **Farbe** (der Verbindungslinie, Standard „Rot“), **„Größe jedes Schildes (m)“** (z. B. 20,14 mit −/+), **„Abstand zwischen Schildern (m)“** (Standard 10; Hilfetext: „Der Abstand ist die freie Lücke zwischen den Schildern. 0 platziert sie Kante an Kante.“) → „Zeichnen starten“.
+3. Zeichenmodus: Hinweisbox „So zeichnen Sie: Klicken Sie, um die Linie zu zeichnen. Zum Abschließen doppelklicken oder Enter drücken.“ mit Schalter **„Mehrere zeichnen“** (Werkzeug bleibt nach dem Abschluss aktiv). Der Button „Zeichnen“ wird rot und bekommt ein ✕ zum Abbrechen.
+4. Ergebnis: rot gestrichelte Polyline, die Zeichen werden **entlang jedes Segments ausgerichtet** und im Abstand verteilt, auch um Ecken herum. Das Seitenpanel bleibt offen (Schild wechseln, Farbe, Größe, Abstand) → Änderungen gelten vermutlich live für die gewählte Linie.
+
+**Beobachtung:** „Größe 20,14 m“ für ein Absperrgitter (real ca. 2–3,5 m) bestätigt, dass Symbole **bewusst überzeichnet** werden. Die Größe ist ein Darstellungswert in Kartenmetern, keine reale Abmessung.
+
+**Umsetzung easyvzp (P0)**
+- Ein Feature `kind: "signLine"` mit Geometrie LineString und `properties: { signId, sizeM, gapM, color }`. Die einzelnen Zeichen werden **nicht gespeichert**, sondern beim Rendern berechnet → Linie bearbeiten = Zeichen wandern automatisch mit.
+- Reine Funktion `placeAlongLine(coords, sizeM, gapM) → [{ x, y, rotation }]`: die Linie in Metern ablaufen (EPSG:3857 bzw. Turf-Distanzen), alle `sizeM + gapM` ein Zeichen in die Mitte des Abschnitts setzen, Rotation = Richtung des Segments. **Bekommt einen Unit-Test** (gerade Linie, Ecke, Linie kürzer als ein Zeichen, Abstand 0).
+- Schilderübersicht: zählt die berechneten Zeichen einer `signLine` mit (Menge) und gibt zusätzlich die Länge aus → erklärt die Spalte „Menge / Länge“.
+- Hinweisbox, „Mehrere zeichnen“, Enter/Doppelklick zum Abschließen und Esc zum Abbrechen gelten **für alle** Zeichenwerkzeuge (eine gemeinsame Komponente).
+
+**Noch offen (Rest, optional):** Eigenschaften eines ausgewählten Elements auf der Karte (Drehen/Skalieren/Spiegeln, Ebenen), KI-Dialog, ein fertig exportiertes PDF (gern als Datei), ⋮-Menüs von Plan und Projekt, Prinzipzeichnung, Schieberegler-Icon neben dem Basemap-Button, Tab „Optionale Funktionen“.
 
 ## Quellen
 
