@@ -10,6 +10,7 @@ const db = createDb(config.DATABASE_URL);
 const app = buildApp({
   db,
   webRoot: config.WEB_ROOT ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
+  catalogDir: config.CATALOG_DIR ?? fileURLToPath(new URL('../../../catalog', import.meta.url)),
   trustProxy: config.TRUST_PROXY,
   logLevel: config.LOG_LEVEL,
   tiles: {

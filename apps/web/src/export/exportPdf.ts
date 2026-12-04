@@ -6,7 +6,7 @@ import type LineString from 'ol/geom/LineString';
 import { toLonLat } from 'ol/proj';
 import { chunks, exportPage, niceLength, type Paper } from '@easyvzp/shared';
 import { createBackgroundRenderer } from './renderBackground';
-import { SIGN_SVGS } from '../map/features';
+import { signById, signSvg } from '../catalog';
 import { toUtm32 } from '../map/proj';
 import type { Basemap } from '../map/layers';
 
@@ -92,16 +92,13 @@ export async function exportPdf(input: ExportInput): Promise<Blob> {
   }
   for (const feature of features) {
     if (feature.get('kind') !== 'sign') continue;
+    const sign = signById(feature.get('signId') as string);
+    if (!sign) continue;
     const [x, y] = toPaper((feature.getGeometry() as Point).getCoordinates());
     const size = mm(feature.get('sizeM') as number);
-    await drawSvg(
-      pdf,
-      SIGN_SVGS[feature.get('signId') as string]!,
-      x - size / 2,
-      y - size / 2,
-      size,
-      size,
-    );
+    const k = size / Math.max(sign.width, sign.height);
+    const [w, h] = [sign.width * k, sign.height * k];
+    await drawSvg(pdf, await signSvg(sign), x - w / 2, y - h / 2, w, h);
   }
   pdf.restoreGraphicsState();
 

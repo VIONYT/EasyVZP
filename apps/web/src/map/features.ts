@@ -4,10 +4,7 @@ import type LineString from 'ol/geom/LineString';
 import { toLonLat } from 'ol/proj';
 import { Icon, Stroke, Style } from 'ol/style';
 import { mercatorScaleX } from '@easyvzp/shared';
-import z250 from '../signs/z250.svg?raw';
-
-export const SIGN_SVGS: Record<string, string> = { '250': z250 };
-const SIGN_PX = 600; // Breite/Höhe der Schilder-SVGs (width/height-Attribut)
+import { signById, signUrl } from '../catalog';
 
 /** Bodenmeter → EPSG:3857-Einheiten an der Stelle des Features. */
 function to3857(meters: number, feature: Feature): number {
@@ -19,12 +16,15 @@ function to3857(meters: number, feature: Feature): number {
 export function featureStyle(f: FeatureLike, resolution: number): Style[] {
   const feature = f as Feature;
   if (feature.get('kind') === 'sign') {
-    const svg = SIGN_SVGS[feature.get('signId') as string]!;
+    const sign = signById(feature.get('signId') as string);
+    if (!sign) return []; // Katalog noch nicht geladen oder Schild entfernt
+    // sizeM = längere Seite in Metern; SVG-Größe in Pixeln aus dem Katalog
+    const px = Math.max(sign.width, sign.height);
     return [
       new Style({
         image: new Icon({
-          src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-          scale: to3857(feature.get('sizeM') as number, feature) / resolution / SIGN_PX,
+          src: signUrl(sign),
+          scale: to3857(feature.get('sizeM') as number, feature) / resolution / px,
         }),
       }),
     ];

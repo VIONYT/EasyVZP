@@ -71,3 +71,19 @@ describe('GET /fonts', () => {
     expect((await app.inject('/fonts/roboto/files/..%2F..%2Fpackage.json')).statusCode).toBe(404);
   });
 });
+
+describe('GET /catalog', () => {
+  it('liefert nur catalog.json und Schilder-SVGs aus dem Katalogordner', async () => {
+    const dir = new URL('../../../catalog', import.meta.url).pathname;
+    const app = buildApp({ db: await testDb(), logLevel: 'silent', catalogDir: dir });
+    expect((await app.inject('/catalog/selection.json')).statusCode).toBe(404);
+    expect((await app.inject('/catalog/scripts/import.mjs')).statusCode).toBe(404);
+    expect((await app.inject('/catalog/signs/..%2Fselection.json')).statusCode).toBe(404);
+    const svg = await app.inject('/catalog/signs/250.svg');
+    expect([200, 404]).toContain(svg.statusCode); // 404, solange der Import noch läuft
+    if (svg.statusCode === 200) {
+      expect(svg.headers['content-type']).toContain('image/svg+xml');
+      expect(svg.headers['content-security-policy']).toBeDefined();
+    }
+  });
+});

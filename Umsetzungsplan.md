@@ -64,7 +64,8 @@ easyvzp/
 │  ├─ signs/             SVG-Dateien (normalisiert)
 │  ├─ catalog.json       Metadaten je Zeichen (ID, Name, Kategorie, Größe, Varianten, Vorlage-Felder, Lizenz, Quelle)
 │  ├─ LICENSES.md        Lizenz/Urheber je Datei (aus Wikimedia übernommen)
-│  └─ scripts/           Import/Normalisierung aus Wikimedia Commons
+│  ├─ selection.json     Auswahl der Zeichennummern (Eingabe für den Import)
+│  └─ scripts/           import.mjs (+ Test): Commons-Liste, neueste StVO-Fassung, Lizenzen, Bereinigung
 ├─ Dockerfile           multi-stage, Nicht-Root
 ├─ compose.yaml         app + db (+ später compose.traefik.example.yaml)
 ├─ .github/workflows/    ci.yml, release.yml
@@ -288,7 +289,7 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | **M1** ✅ (Chromium; Firefox/Safari offen, Research.md §0.5 U1) | **Prototyp Karte + Export** (Go/No-Go) | Kachel-Proxy + Cache für basemap.de, OSM und 2 DOP-Länder (NI, BY), DOP-Länderzuordnung, Karte im Browser, ein hart codiertes Schild + Linie, PDF-Export eines Bereichs in A4 und **A0** mit Teilbildern und Vektor-Schriftfeld | PDF A4 und A0 in Chrome, Firefox, Safari erzeugbar; Maßstab nachgemessen korrekt; Browser lädt nichts von fremden Hosts (Netzwerk-Tab) |
 | **M2** ✅ | Konten & Sicherheit | DB-Schema + Migrationen, erster Admin, Login/Logout, Sessions, CSRF, Rate-Limit, Nutzerverwaltung, Profil + Unterschrift, Einstellungen (Firmendaten, Logo) | Sicherheits-Checkliste §12 (Konten-Teil) erfüllt, API-Tests grün |
 | **M3** ✅ | Projekte & Pläne | Projektdialog (Suche, Archiv, Papierkorb, Menüs), Plan anlegen (Karte/weiß), umbenennen, kopieren, verschieben, löschen/wiederherstellen; Sperre mit Heartbeat + Nur-Lesen; Autosave mit Versionskonflikt; Admin-Projektübersicht + Bereinigung | Zwei Browser: zweiter sieht Nur-Lesen; Admin übernimmt Sperre; Änderungen überleben Neuladen |
-| **M4** | Katalog v1 | Import-Skript Wikimedia, ca. 100 Zeichen normalisiert, `catalog.json`, `LICENSES.md`, Seitenleiste (Kategorien, Suche nach Name/Nummer, Kompakt-Modus) | Alle Zeichen mit Lizenzangabe; Suche „605“ findet Leitbaken |
+| **M4** ✅ | Katalog v1 | Import-Skript Wikimedia, ca. 100 Zeichen normalisiert, `catalog.json`, `LICENSES.md`, Seitenleiste (Kategorien, Suche nach Name/Nummer, Kompakt-Modus) | Alle Zeichen mit Lizenzangabe; Suche „605“ findet Leitbaken |
 | **M5** | Editor-Kern | Schilder platzieren/auswählen/drehen/skalieren/spiegeln/durchstreichen/beschriften, **Zusatzzeichen-Panel**, Zeichen-Controller (15°, Winkel sperren, Einrasten, Winkel/Länge), Linie, Absperrung, Pfeil, Maßband, Fläche, Rechteck (mit Maß), Arbeitsbereich, Schraffur, Seitenlängen/Fläche, Text, Kartendrehung, Undo/Redo, Adresssuche, Hintergrundwahl inkl. DOP aller verfügbaren Länder | E2E-Szenario „Vollsperrung“ in allen drei Browsern |
 | **M6** | Schilder entlang einer Linie | `placeAlongLine` + Tests, Auswahl-Dialog, Panel (Größe, Abstand, Drehung, Linie anzeigen, Fortsetzen) | Leitbaken alle 10 m um eine Ecke korrekt ausgerichtet |
 | **M7** | Export komplett | Zwei-Stufen-Dialog, mehrere Bereiche, Schriftfeld mit allen Feldern + Revisionen + UTM 32, Legende (auto, abwählbar), Schilderübersicht-Seite, Plan-JSON im PDF, Export-Datensatz speichern | Behördentauglicher Beispielplan A3 1:500; Text im PDF durchsuchbar |

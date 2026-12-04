@@ -39,6 +39,8 @@ import { createBackground, type Basemap } from '../map/layers';
 import { featureStyle } from '../map/features';
 import { exportPdf } from '../export/exportPdf';
 import { usePlanSession, type SaveState } from './usePlanSession';
+import { CatalogSidebar, SIGN_DRAG_TYPE } from './CatalogSidebar';
+import { DEFAULT_SIGN_SIZE_M, loadCatalog } from '../catalog';
 import '../map/proj';
 
 interface PlanContent {
@@ -127,6 +129,12 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     plan.version,
     content,
   );
+  // Klick-Platzierung (Alternative zum Ziehen): gewähltes Schild per Klick auf die Karte setzen
+  const [selectedSign, setSelectedSign] = useState<string | null>(null);
+  const selectedRef = useRef(selectedSign);
+  useEffect(() => {
+    selectedRef.current = selectedSign;
+  }, [selectedSign]);
   const editableRef = useRef(editable);
   useEffect(() => {
     editableRef.current = editable;
@@ -168,6 +176,13 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     }
     translate.current.on('translateend', () => schedule());
     map.on('moveend', () => editableRef.current && schedule());
+    map.on('singleclick', (e) => {
+      if (!selectedRef.current || !editableRef.current) return;
+      addSign(source.current, selectedRef.current, e.coordinate);
+      schedule();
+    });
+    // Katalog laden; danach Schilder neu zeichnen (Stil braucht Größe und Datei aus dem Katalog)
+    void loadCatalog().then(() => featureLayer.changed());
     mapRef.current = map;
     return () => map.setTarget(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Karte nur einmal je Plan aufbauen
@@ -201,14 +216,6 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     map.on('moveend', update);
     return () => map.un('moveend', update);
   }, [paper, landscape, scale, dpi]);
-
-  // shortcut: provisorisches Einfügen eines Z 250 in der Kartenmitte, bis der Katalog-Editor (M5) kommt
-  const addSign = () => {
-    const f = new Feature({ geometry: new Point(mapRef.current!.getView().getCenter()!) });
-    f.setProperties({ kind: 'sign', signId: '250', sizeM: 6 });
-    source.current.addFeature(f);
-    schedule();
-  };
 
   const runExport = async () => {
     setError(null);
@@ -265,9 +272,6 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             ]}
           />
         )}
-        <Button size="xs" variant="default" disabled={!editable} onClick={addSign}>
-          {t('editor.addSign')}
-        </Button>
         <Select
           aria-label={t('prototype.paper')}
           w={80}
@@ -352,13 +356,37 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           </Group>
         </Alert>
       )}
-      <div
-        ref={mapEl}
-        style={{ flex: 1, background: plan.background === 'blank' ? '#e9ecef' : undefined }}
-        data-testid="map"
-      />
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <CatalogSidebar selected={selectedSign} onSelect={setSelectedSign} disabled={!editable} />
+        <div
+          ref={mapEl}
+          style={{
+            flex: 1,
+            background: plan.background === 'blank' ? '#e9ecef' : undefined,
+            cursor: selectedSign && editable ? 'copy' : undefined,
+          }}
+          data-testid="map"
+          onKeyDown={(e) => e.key === 'Escape' && setSelectedSign(null)}
+          onDragOver={(e) =>
+            editable && e.dataTransfer.types.includes(SIGN_DRAG_TYPE) && e.preventDefault()
+          }
+          onDrop={(e) => {
+            const id = e.dataTransfer.getData(SIGN_DRAG_TYPE);
+            if (!id || !editable) return;
+            e.preventDefault();
+            addSign(source.current, id, mapRef.current!.getEventCoordinate(e.nativeEvent));
+            schedule();
+          }}
+        />
+      </div>
     </div>
   );
+}
+
+function addSign(source: VectorSource, signId: string, coordinate: number[]) {
+  const f = new Feature({ geometry: new Point(coordinate) });
+  f.setProperties({ kind: 'sign', signId, sizeM: DEFAULT_SIGN_SIZE_M });
+  source.addFeature(f);
 }
 
 /** Weißer Hintergrund: maßstäbliches Blatt (Breite × Länge in Metern) um die Planmitte. */

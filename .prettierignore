@@ -2,3 +2,5 @@ dist
 LICENSE
 *.md
 package-lock.json
+catalog/catalog.json
+catalog/signs

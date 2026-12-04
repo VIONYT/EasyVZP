@@ -19,6 +19,7 @@ import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
 export interface AppOptions {
   db: Db;
   webRoot?: string;
+  catalogDir?: string;
   trustProxy?: boolean;
   logLevel?: string;
   tiles?: TileRouteOptions;
@@ -35,6 +36,7 @@ const ALLOWED_WITH_TEMP_PASSWORD = new Set([
 export function buildApp({
   db,
   webRoot,
+  catalogDir,
   trustProxy = false,
   logLevel = 'info',
   tiles,
@@ -100,11 +102,22 @@ export function buildApp({
   app.register(adminRoutes, { db });
   if (tiles) app.register(tileRoutes, tiles);
 
+  // Schilderkatalog (gemeinfreie Grafiken): nur catalog.json und signs/*.svg, nichts anderes aus dem Ordner
+  if (catalogDir && existsSync(catalogDir)) {
+    app.register(fastifyStatic, {
+      root: catalogDir,
+      prefix: '/catalog/',
+      decorateReply: false,
+      allowedPath: (path) => path === '/catalog.json' || /^\/signs\/[\w.-]+\.svg$/.test(path),
+      maxAge: '1d',
+    });
+  }
+
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot });
     // SPA: unbekannte Pfade außerhalb der API liefern die App aus.
     app.setNotFoundHandler((req, reply) =>
-      /^\/(api|tiles|fonts)\//.test(req.url)
+      /^\/(api|tiles|fonts|catalog)\//.test(req.url)
         ? reply.code(404).send({ error: 'not_found' })
         : reply.sendFile('index.html'),
     );

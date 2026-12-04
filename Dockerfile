@@ -16,6 +16,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/server/package.json ./apps/server/
 COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/apps/server/data ./apps/server/data
+COPY --from=build /app/catalog/catalog.json ./catalog/catalog.json
+COPY --from=build /app/catalog/signs ./catalog/signs
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 # Kachel-Cache (Volume); Besitzer node, damit das benannte Volume beschreibbar ist
 RUN mkdir -p /data/tilecache && chown node:node /data/tilecache

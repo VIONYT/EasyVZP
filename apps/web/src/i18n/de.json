@@ -101,7 +101,6 @@
   "editor": {
     "loadError": "Plan konnte nicht geladen werden.",
     "noPlan": "Kein Plan geöffnet.",
-    "addSign": "Z 250 einfügen (vorläufig)",
     "lockedBy": "Nur lesen: {{name}} bearbeitet diesen Plan gerade.",
     "readOnly": "Nur lesen: Der Plan ist frei.",
     "edit": "Bearbeiten",
@@ -170,6 +169,25 @@
       "active": "aktiv",
       "archived": "archiviert",
       "deleted": "Papierkorb"
+    }
+  },
+  "catalog": {
+    "search": "Zeichen suchen (Nummer oder Name)",
+    "category": "Kategorie",
+    "compact": "Kompakt",
+    "sign": "Zeichen",
+    "readOnly": "Nur lesen – Schilder können nicht gesetzt werden.",
+    "placeHint": "In die Karte klicken, um das gewählte Zeichen zu setzen (Esc: abbrechen).",
+    "none": "Keine Zeichen gefunden.",
+    "categories": {
+      "gefahr": "Gefahrzeichen",
+      "vorfahrt": "Vorfahrtzeichen",
+      "vorschrift": "Vorschriftzeichen",
+      "richt": "Richtzeichen",
+      "umleitung": "Umleitung",
+      "ueberleitung": "Überleitungs- und Einengungstafeln",
+      "einrichtung": "Verkehrseinrichtungen",
+      "zusatz": "Zusatzzeichen"
     }
   }
 }
