@@ -4,11 +4,16 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['apps/server/**/*.ts', 'catalog/scripts/**/*.mjs'],
+    files: [
+      'apps/server/**/*.ts',
+      'catalog/scripts/**/*.mjs',
+      'e2e/**/*.{ts,mjs}',
+      'playwright.config.ts',
+    ],
     languageOptions: { globals: globals.node },
   },
   {

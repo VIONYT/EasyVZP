@@ -163,6 +163,17 @@ npm run dev --workspace @easyvzp/web
 Image lokal bauen: `docker build -t ghcr.io/vionyt/easyvzp:dev .` (in `.env` dann `EASYVZP_VERSION=dev`).
 Releases: Tag `vX.Y.Z` (passend zu `package.json`) → Workflow „Release“ pusht das Image nach GHCR.
 
+Browsertests (Playwright; Chromium, Firefox, WebKit) laufen gegen den gebauten Server auf einer
+eigenen, bei jedem Lauf geleerten Datenbank:
+
+```bash
+docker exec easyvzp-dev-db psql -U easyvzp -c "create database easyvzp_e2e"
+```
+
+```bash
+npm run build && E2E_DATABASE_URL=postgres://easyvzp:dev@127.0.0.1:5432/easyvzp_e2e npm run e2e -- --project=chromium
+```
+
 Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Die API-Tests brauchen eine
 Test-Datenbank (`TEST_DATABASE_URL`, Standard `postgres://easyvzp:dev@127.0.0.1:5432/easyvzp_test`):
 

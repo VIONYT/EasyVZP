@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
 
 permissions:
@@ -54,3 +54,35 @@ jobs:
           test "$code" = 200
       - if: failure()
         run: docker compose logs
+
+  # Browsertests in Chromium, Firefox und WebKit (Safari-Engine) gegen den gebauten Server
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: easyvzp
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: easyvzp_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U easyvzp" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://easyvzp:dev@localhost:5432/easyvzp_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
