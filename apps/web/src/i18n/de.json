@@ -14,5 +14,83 @@
     "export": "PDF erzeugen",
     "progress": "Fortschritt",
     "noArea": "Kein gültiger Exportbereich (Maßstab prüfen)."
+  },
+  "nav": {
+    "map": "Karte",
+    "profile": "Profil",
+    "settings": "Firmendaten",
+    "users": "Nutzer"
+  },
+  "common": {
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "remove": "Entfernen"
+  },
+  "auth": {
+    "email": "E-Mail",
+    "password": "Passwort",
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort",
+    "repeatPassword": "Neues Passwort wiederholen",
+    "passwordRule": "Mindestens 12 Zeichen",
+    "mismatch": "Die Passwörter stimmen nicht überein",
+    "changePassword": "Passwort ändern",
+    "passwordChanged": "Passwort geändert",
+    "mustChangeTitle": "Neues Passwort festlegen",
+    "mustChangeText": "Sie haben sich mit einem Startpasswort angemeldet. Bitte legen Sie jetzt ein eigenes Passwort fest."
+  },
+  "profile": {
+    "title": "Profil",
+    "name": "Name",
+    "signature": "Unterschrift",
+    "signatureHint": "Erscheint im Schriftfeld, wenn Sie als verantwortliche Person eines Plans eingetragen sind.",
+    "signaturePad": "Unterschrift hier zeichnen",
+    "clear": "Leeren",
+    "saveSignature": "Unterschrift speichern",
+    "uploadSignature": "Unterschrift als Bild hochladen"
+  },
+  "settings": {
+    "title": "Firmendaten",
+    "companyName": "Firmenname",
+    "vatId": "USt-IdNr.",
+    "approvalNumber": "Zulassungsnummer",
+    "email": "Firmen-E-Mail (im Export)",
+    "startAddress": "Standard-Startadresse",
+    "defaultDescription": "Standardbeschreibung für Exporte",
+    "logo": "Logo für Exporte",
+    "uploadLogo": "Logo hochladen (PNG/JPEG, max. 512 KB)"
+  },
+  "users": {
+    "title": "Nutzer",
+    "role": "Rolle",
+    "roleUser": "Nutzer",
+    "roleAdmin": "Admin",
+    "active": "Aktiv",
+    "create": "Nutzer anlegen",
+    "resetPassword": "Passwort zurücksetzen",
+    "initialPassword": "Startpasswort für {{email}} (wird nur jetzt angezeigt, beim ersten Login muss es geändert werden):",
+    "mvasHint": "Hinweis: Verkehrszeichenpläne sollen nur von Personen mit MVAS-99-Schulung erstellt und bearbeitet werden."
+  },
+  "errors": {
+    "internal": "Unerwarteter Fehler. Bitte erneut versuchen.",
+    "network": "Server nicht erreichbar.",
+    "invalid": "Eingaben unvollständig oder ungültig.",
+    "invalid_credentials": "E-Mail oder Passwort falsch.",
+    "too_many_attempts": "Zu viele Versuche. Bitte einige Minuten warten.",
+    "unauthenticated": "Bitte erneut anmelden.",
+    "forbidden": "Keine Berechtigung.",
+    "csrf": "Sicherheitsprüfung fehlgeschlagen. Bitte Seite neu laden.",
+    "password_change_required": "Bitte zuerst ein neues Passwort festlegen.",
+    "wrong_password": "Aktuelles Passwort ist falsch.",
+    "same_password": "Das neue Passwort muss sich vom alten unterscheiden.",
+    "email_taken": "Diese E-Mail ist bereits vergeben.",
+    "self_lockout": "Sie können sich nicht selbst sperren oder die Admin-Rolle entziehen.",
+    "last_admin": "Es muss mindestens ein aktiver Admin bleiben.",
+    "image_type": "Nur PNG- oder JPEG-Bilder sind erlaubt.",
+    "image_too_large": "Bild zu groß (max. 512 KB).",
+    "image_invalid": "Bild nicht lesbar.",
+    "not_found": "Nicht gefunden."
   }
 }

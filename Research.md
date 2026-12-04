@@ -85,6 +85,10 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U7 | PDF-Schrift ist Helvetica (Standard, Umlaute ok) | 💤 (M7) | Noto Sans einbetten für einheitliches Schriftbild |
 | U8 | Web-Bundle ~1,6 MB (OpenLayers, jsPDF) | 💤 (M8) | Export-Bibliotheken erst beim Export nachladen |
 | U9 | Quellenvermerk der Ländergrenzen (© BKG dl-de/by-2-0) und der Schriften muss in der App sichtbar sein | ⚠️ | „Über/Impressum“-Dialog mit allen Quellen (README hat sie bereits) |
+| U11 | Login-Drosselung liegt im Prozessspeicher (M2) | 💤 | reicht für einen App-Container; bei mehreren Instanzen in die DB verlegen |
+| U12 | Fehlgeschlagene Logins stehen nur im Server-Log, nicht im Audit-Log (M2) | 💤 | bei Bedarf Admin-Ansicht „Anmeldeversuche“ |
+| U13 | Nutzer können nur deaktiviert, nicht gelöscht werden (M2, bewusst: Pläne behalten ihren Ersteller) | 💤 | Löschen mit Übertragung der Pläne, falls gewünscht |
+| U14 | Erster Admin nur per `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD`; ohne diese Variablen kein Login möglich (Warnung im Log) | 💤 | optional Einrichtungsseite beim ersten Aufruf |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

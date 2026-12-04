@@ -11,6 +11,8 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TILE_UPSTREAM_CONCURRENCY: ${TILE_UPSTREAM_CONCURRENCY:-4}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
     ports:
       - '${PORT:-3000}:3000'
     read_only: true

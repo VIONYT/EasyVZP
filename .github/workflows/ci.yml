@@ -11,6 +11,18 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: easyvzp
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: easyvzp_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U easyvzp" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://easyvzp:dev@localhost:5432/easyvzp_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

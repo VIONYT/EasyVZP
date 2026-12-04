@@ -1,15 +1,14 @@
 import { fileURLToPath } from 'node:url';
-import pg from 'pg';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
+import { createDb, migrate } from './db/index.js';
+import { ensureAdmin } from './auth/bootstrap.js';
 
 const config = loadConfig();
-const pool = new pg.Pool({ connectionString: config.DATABASE_URL });
+const db = createDb(config.DATABASE_URL);
 
 const app = buildApp({
-  checkDb: async () => {
-    await pool.query('SELECT 1');
-  },
+  db,
   webRoot: config.WEB_ROOT ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
   trustProxy: config.TRUST_PROXY,
   logLevel: config.LOG_LEVEL,
@@ -20,9 +19,14 @@ const app = buildApp({
   },
 });
 
+const applied = await migrate(db);
+for (const m of applied)
+  app.log.info({ migration: m.migrationName, status: m.status }, 'Migration');
+await ensureAdmin(db, app.log, config.ADMIN_EMAIL, config.ADMIN_INITIAL_PASSWORD);
+
 const shutdown = async () => {
   await app.close();
-  await pool.end();
+  await db.destroy();
   process.exit(0);
 };
 process.on('SIGTERM', shutdown);

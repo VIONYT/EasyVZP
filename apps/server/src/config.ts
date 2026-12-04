@@ -7,6 +7,8 @@ const schema = z.object({
   WEB_ROOT: z.string().optional(),
   TILE_CACHE_DIR: z.string().default('.tilecache'),
   TILE_UPSTREAM_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
+  ADMIN_EMAIL: z.email().optional(),
+  ADMIN_INITIAL_PASSWORD: z.string().min(12).max(200).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 

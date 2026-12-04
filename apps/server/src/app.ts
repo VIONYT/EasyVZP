@@ -1,18 +1,36 @@
 import { existsSync } from 'node:fs';
-import Fastify from 'fastify';
+import Fastify, { type FastifyError } from 'fastify';
 import fastifyStatic from '@fastify/static';
+import fastifyCookie from '@fastify/cookie';
+import fastifyHelmet from '@fastify/helmet';
+import { sql } from 'kysely';
+import type { Db } from './db/index.js';
+import { HttpError } from './http.js';
+import { csrfValid, loadSession } from './auth/session.js';
+import { authRoutes } from './routes/auth.js';
+import { userRoutes } from './routes/users.js';
+import { meRoutes } from './routes/me.js';
+import { settingsRoutes } from './routes/settings.js';
 import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
 
 export interface AppOptions {
-  checkDb: () => Promise<void>;
+  db: Db;
   webRoot?: string;
   trustProxy?: boolean;
   logLevel?: string;
   tiles?: TileRouteOptions;
 }
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+// Diese Routen bleiben erreichbar, solange ein Startpasswort geändert werden muss.
+const ALLOWED_WITH_TEMP_PASSWORD = new Set([
+  '/api/auth/me',
+  '/api/auth/password',
+  '/api/auth/logout',
+]);
+
 export function buildApp({
-  checkDb,
+  db,
   webRoot,
   trustProxy = false,
   logLevel = 'info',
@@ -20,9 +38,49 @@ export function buildApp({
 }: AppOptions) {
   const app = Fastify({ trustProxy, logger: { level: logLevel } });
 
+  app.register(fastifyCookie);
+  app.register(fastifyHelmet, {
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        styleSrc: ["'self'", "'unsafe-inline'"], // Mantine setzt Inline-Styles
+        fontSrc: ["'self'", 'data:'],
+        workerSrc: ["'self'", 'blob:'],
+        connectSrc: ["'self'"],
+        frameAncestors: ["'none'"],
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: null, // TLS entscheidet der Reverse-Proxy
+      },
+    },
+    hsts: false, // setzt der Reverse-Proxy, der HTTPS terminiert
+  });
+
+  app.setErrorHandler((err: FastifyError | HttpError, req, reply) => {
+    if (err instanceof HttpError) {
+      return reply
+        .code(err.status)
+        .send({ error: err.code, ...(err.details ? { details: err.details } : {}) });
+    }
+    const status = err.statusCode ?? 500;
+    if (status >= 500) req.log.error({ err }, 'Unerwarteter Fehler');
+    return reply.code(status).send({ error: status >= 500 ? 'internal' : 'bad_request' });
+  });
+
+  app.addHook('onRequest', async (req) => {
+    if (!req.url.startsWith('/api/')) return;
+    await loadSession(db, req);
+    if (!req.user) return;
+    if (!SAFE_METHODS.has(req.method) && !csrfValid(req)) throw new HttpError(403, 'csrf');
+    const path = req.url.split('?')[0]!;
+    if (req.user.must_change_password && !ALLOWED_WITH_TEMP_PASSWORD.has(path)) {
+      throw new HttpError(403, 'password_change_required');
+    }
+  });
+
   app.get('/healthz', async (_req, reply) => {
     try {
-      await checkDb();
+      await sql`select 1`.execute(db);
       return { status: 'ok' };
     } catch (err) {
       app.log.error({ err }, 'Datenbank nicht erreichbar');
@@ -30,13 +88,17 @@ export function buildApp({
     }
   });
 
+  app.register(authRoutes, { db });
+  app.register(userRoutes, { db });
+  app.register(meRoutes, { db });
+  app.register(settingsRoutes, { db });
   if (tiles) app.register(tileRoutes, tiles);
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot });
     // SPA: unbekannte Pfade außerhalb der API liefern die App aus.
     app.setNotFoundHandler((req, reply) =>
-      req.url.startsWith('/api/')
+      /^\/(api|tiles|fonts)\//.test(req.url)
         ? reply.code(404).send({ error: 'not_found' })
         : reply.sendFile('index.html'),
     );

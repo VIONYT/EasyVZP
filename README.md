@@ -2,7 +2,7 @@
 
 Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
 
-> Status: frühe Entwicklung (Meilenstein M1 – Prototyp Karte und PDF-Export). Siehe `Umsetzungsplan.md`.
+> Status: frühe Entwicklung (Meilenstein M2 – Konten und Sicherheit). Siehe `Umsetzungsplan.md`.
 
 ## Installation (Docker)
 
@@ -12,7 +12,9 @@ Voraussetzungen: Docker mit Compose-Plugin.
 cp .env.example .env
 ```
 
-In `.env` ein Datenbank-Passwort eintragen (nur Buchstaben/Ziffern), z. B. erzeugt mit:
+In `.env` ein Datenbank-Passwort (nur Buchstaben/Ziffern) sowie `ADMIN_EMAIL` und `ADMIN_INITIAL_PASSWORD`
+für das erste Admin-Konto eintragen. Das Startpasswort muss beim ersten Login geändert werden; danach
+legt der Admin unter „Nutzer“ weitere Konten an. Passwort erzeugen z. B. mit:
 
 ```bash
 openssl rand -hex 24
@@ -46,14 +48,19 @@ npm install
 ```
 
 ```bash
-DATABASE_URL=postgres://easyvzp:dev@localhost:5432/easyvzp npm run dev --workspace @easyvzp/server
+DATABASE_URL=postgres://easyvzp:dev@localhost:5432/easyvzp ADMIN_EMAIL=admin@example.org ADMIN_INITIAL_PASSWORD=start-passwort-123 npm run dev --workspace @easyvzp/server
 ```
 
 ```bash
 npm run dev --workspace @easyvzp/web
 ```
 
-Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Die API-Tests brauchen eine
+Test-Datenbank (`TEST_DATABASE_URL`, Standard `postgres://easyvzp:dev@127.0.0.1:5432/easyvzp_test`):
+
+```bash
+docker exec easyvzp-dev-db psql -U easyvzp -c "create database easyvzp_test"
+```
 
 ## Datenquellen
 

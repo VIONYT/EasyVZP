@@ -74,7 +74,7 @@ easyvzp/
 └─ Umsetzungsplan.md
 ```
 
-Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig). `packages/shared` entsteht erst mit dem ersten geteilten Code (M1), nicht leer im Voraus.
+Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig). Kleine Bilder (Logo, Unterschriften, max. 512 KB) liegen als `bytea` in PostgreSQL statt im Upload-Volume: ein Backup (`pg_dump`) enthält damit alles. `packages/shared` entsteht erst mit dem ersten geteilten Code (M1), nicht leer im Voraus.
 
 ## 4. Betrieb (Docker)
 
@@ -89,7 +89,6 @@ Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig). `packages/shar
 | Variable | Zweck | Standard |
 |---|---|---|
 | `DATABASE_URL` / `POSTGRES_PASSWORD` | DB-Zugang (nur per Env/Secret) | — (Pflicht) |
-| `SESSION_SECRET` | Signatur von Cookies/CSRF | — (Pflicht, ≥ 32 Byte) |
 | `PUBLIC_URL` | z. B. `https://vzp.firma.de` (für Cookies, Links) | — |
 | `TRUST_PROXY` | hinter Traefik/Nginx `true` | `false` |
 | `PORT` | HTTP-Port | `3000` |
@@ -110,9 +109,10 @@ Monorepo mit **npm workspaces** (kein zusätzliches Tool nötig). `packages/shar
 
 | Tabelle | Wichtige Spalten | Zweck |
 |---|---|---|
-| `users` | `id`, `email` (unique, lower), `name`, `role` (`user`/`admin`), `password_hash`, `signature_path`, `active`, `created_at` | Konten |
-| `sessions` | `id` (Hash des Tokens), `user_id`, `expires_at`, `last_seen_at`, `ip`, `user_agent` | serverseitige Sessions |
-| `settings` | eine Zeile `jsonb`: Firmendaten (Name, Logo, USt-IdNr., Zulassungsnr., E-Mail), Standard-Startadresse, Export-Standards | Instanz-Einstellungen |
+| `users` | `id`, `email` (unique, lower), `name`, `role` (`user`/`admin`), `password_hash`, `must_change_password`, `signature` (`bytea`), `active`, `created_at`, `updated_at` | Konten |
+| `sessions` | `id` (SHA-256 des Tokens), `user_id`, `csrf` (Synchronizer-Token), `created_at`, `last_seen_at` | serverseitige Sessions (12 h inaktiv, max. 30 Tage) |
+| `settings` | eine Zeile: `data` (`jsonb`: Firmenname, USt-IdNr., Zulassungsnr., E-Mail, Startadresse, Standardbeschreibung), `logo` (`bytea`) | Instanz-Einstellungen |
+| `audit_log` | `id`, `at`, `actor_id`, `action`, `details` (`jsonb`) | Protokoll von Logins und Admin-Aktionen |
 | `projects` | `id`, `name`, `created_by`, `status` (`active`/`archived`/`deleted`), `deleted_at`, `updated_at` | Projekte |
 | `plans` | `id`, `project_id`, `name`, `background` (`map`/`image`/`blank`), `content` (`jsonb`), `version` (int), `responsible_user_id`, `status`, `deleted_at`, `locked_by`, `lock_expires_at`, `created_by`, `updated_at` | Pläne |
 | `plan_files` | `id`, `plan_id`, `kind` (`background`), `path`, `mime`, `size` | PDF/Bild-Hintergründe |
@@ -256,18 +256,18 @@ Eingabe: Linie in Metern (projizierte Koordinaten), `sizeM`, `gapM`. Ablauf: Lin
 
 ## 12. Sicherheit (Checkliste)
 
-- [ ] Passwörter: **Argon2id** (Salt je Hash automatisch), Parameter m = 64 MiB, t = 3, p = 1; Mindestlänge 12 Zeichen; Rehash bei Parameteränderung.
-- [ ] Sessions: 32 Byte Zufallstoken, in DB **nur als SHA-256-Hash**; Cookie `httpOnly`, `Secure` (bei HTTPS), `SameSite=Lax`; Ablauf (z. B. 12 h inaktiv, 30 Tage max.); Logout löscht serverseitig; neue Session nach Login (Session-Fixation).
-- [ ] **CSRF:** Double-Submit-Token für alle schreibenden Anfragen.
-- [ ] **Rate-Limit:** Login (z. B. 5/min je IP + je Konto), Geocoding, Uploads.
-- [ ] **Security-Header** (`@fastify/helmet`): CSP (nur eigene Herkunft), `frame-ancestors 'none'`, `X-Content-Type-Options`.
-- [ ] **Validierung** aller Eingaben mit zod; Plan-Inhalt gegen Schema + Größenlimit (z. B. 5 MB).
+- [x] Passwörter: **Argon2id** (Salt je Hash automatisch), Parameter m = 64 MiB, t = 3, p = 1; Mindestlänge 12 Zeichen; Rehash bei Parameteränderung.
+- [x] Sessions: 32 Byte Zufallstoken, in DB **nur als SHA-256-Hash**; Cookie `httpOnly`, `Secure` (bei HTTPS), `SameSite=Lax`; Ablauf (z. B. 12 h inaktiv, 30 Tage max.); Logout löscht serverseitig; neue Session nach Login (Session-Fixation).
+- [x] **CSRF:** Synchronizer-Token je Session (Cookie lesbar, Header `x-csrf-token` muss passen) für alle schreibenden Anfragen; zusätzlich `SameSite=Lax`.
+- [x] **Rate-Limit:** Login (z. B. 5/min je IP + je Konto), Geocoding, Uploads.
+- [x] **Security-Header** (`@fastify/helmet`): CSP (nur eigene Herkunft), `frame-ancestors 'none'`, `X-Content-Type-Options`.
+- [x] **Validierung** aller Eingaben mit zod; Plan-Inhalt gegen Schema + Größenlimit (z. B. 5 MB).
 - [ ] **Uploads:** Typ per Magic Bytes (PDF, PNG, JPEG), Größenlimit, zufällige Dateinamen, Auslieferung mit `Content-Disposition` und korrektem Typ; SVG-Uploads (eigene Schilder, P1) nur nach Bereinigung.
-- [ ] **Rechte:** jede Route prüft Rolle; Admin-Routen getrennt; Sperre wird serverseitig erzwungen (Speichern ohne gültige Sperre → 423).
-- [ ] **Kein offener Proxy** (feste Quellenliste), Timeouts, Größenlimits für Upstream-Antworten.
-- [ ] **Geheimnisse** nur per Env/Docker-Secret; nichts im Image/Repo; `.env` in `.gitignore`.
-- [ ] Datenbank nur im internen Docker-Netz, nicht nach außen veröffentlicht.
-- [ ] Logging ohne Passwörter/Tokens; Audit-Log für Admin-Aktionen (Nutzer, Bereinigung, Sperre übernehmen).
+- [x] **Rechte:** jede Route prüft Rolle; Admin-Routen getrennt; Sperre wird serverseitig erzwungen (Speichern ohne gültige Sperre → 423).
+- [x] **Kein offener Proxy** (feste Quellenliste), Timeouts, Größenlimits für Upstream-Antworten.
+- [x] **Geheimnisse** nur per Env/Docker-Secret; nichts im Image/Repo; `.env` in `.gitignore`.
+- [x] Datenbank nur im internen Docker-Netz, nicht nach außen veröffentlicht.
+- [x] Logging ohne Passwörter/Tokens; Audit-Log für Admin-Aktionen (Nutzer, Bereinigung, Sperre übernehmen).
 - [ ] Abhängigkeiten: `npm audit` in CI, Dependabot.
 
 ## 13. Tests & CI
@@ -286,7 +286,7 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 |---|---|---|---|
 | **M0** ✅ | Gerüst | Monorepo, TypeScript, ESLint/Prettier, Vitest, Fastify-Hello, Vite-App, Dockerfile, compose (app + db), CI, `LICENSE` (AGPL-3.0), README-Grundgerüst, i18n-Grundlage | `docker compose up` zeigt die leere App; CI grün |
 | **M1** ✅ (Chromium; Firefox/Safari offen, Research.md §0.5 U1) | **Prototyp Karte + Export** (Go/No-Go) | Kachel-Proxy + Cache für basemap.de, OSM und 2 DOP-Länder (NI, BY), DOP-Länderzuordnung, Karte im Browser, ein hart codiertes Schild + Linie, PDF-Export eines Bereichs in A4 und **A0** mit Teilbildern und Vektor-Schriftfeld | PDF A4 und A0 in Chrome, Firefox, Safari erzeugbar; Maßstab nachgemessen korrekt; Browser lädt nichts von fremden Hosts (Netzwerk-Tab) |
-| **M2** | Konten & Sicherheit | DB-Schema + Migrationen, erster Admin, Login/Logout, Sessions, CSRF, Rate-Limit, Nutzerverwaltung, Profil + Unterschrift, Einstellungen (Firmendaten, Logo) | Sicherheits-Checkliste §12 (Konten-Teil) erfüllt, API-Tests grün |
+| **M2** ✅ | Konten & Sicherheit | DB-Schema + Migrationen, erster Admin, Login/Logout, Sessions, CSRF, Rate-Limit, Nutzerverwaltung, Profil + Unterschrift, Einstellungen (Firmendaten, Logo) | Sicherheits-Checkliste §12 (Konten-Teil) erfüllt, API-Tests grün |
 | **M3** | Projekte & Pläne | Projektdialog (Suche, Archiv, Papierkorb, Menüs), Plan anlegen (Karte/weiß), umbenennen, kopieren, verschieben, löschen/wiederherstellen; Sperre mit Heartbeat + Nur-Lesen; Autosave mit Versionskonflikt; Admin-Projektübersicht + Bereinigung | Zwei Browser: zweiter sieht Nur-Lesen; Admin übernimmt Sperre; Änderungen überleben Neuladen |
 | **M4** | Katalog v1 | Import-Skript Wikimedia, ca. 100 Zeichen normalisiert, `catalog.json`, `LICENSES.md`, Seitenleiste (Kategorien, Suche nach Name/Nummer, Kompakt-Modus) | Alle Zeichen mit Lizenzangabe; Suche „605“ findet Leitbaken |
 | **M5** | Editor-Kern | Schilder platzieren/auswählen/drehen/skalieren/spiegeln/durchstreichen/beschriften, **Zusatzzeichen-Panel**, Zeichen-Controller (15°, Winkel sperren, Einrasten, Winkel/Länge), Linie, Absperrung, Pfeil, Maßband, Fläche, Rechteck (mit Maß), Arbeitsbereich, Schraffur, Seitenlängen/Fläche, Text, Kartendrehung, Undo/Redo, Adresssuche, Hintergrundwahl inkl. DOP aller verfügbaren Länder | E2E-Szenario „Vollsperrung“ in allen drei Browsern |
