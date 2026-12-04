@@ -94,7 +94,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U17 | Ungespeicherte Änderungen bei Netzfehler: Wiederholung alle 5 s + Warnung beim Schließen, aber keine Wiederherstellung nach Absturz (M3) | 💤 | bei Bedarf lokale Sicherung (`localStorage`) mit Wiederherstellungsdialog |
 | U18 | Feld „Verantwortliche Person“ am Plan noch nicht in der Oberfläche (Spalte existiert) | ⚠️ (M7) | mit dem Schriftfeld-Export |
 | U19 | Navigation hat „Pläne“ (Dialog) und „Plan“ (Editor) nebeneinander – evtl. verwirrend | 💤 | später „Plan“ → aktueller Planname |
-| U20 | **Wikimedia drosselt Original-Downloads** von geteilten Cloud-IPs („429, Retry-After 600 s“); die Metadaten-API funktioniert (M4) | 💤 | Import-Skript ist fortsetzbar (überspringt Vorhandenes, bricht bei Drosselung sauber ab); im Zweifel lokal ausführen: `npm run catalog:import` |
+| U20 | **Wikimedia drosselt Original-Downloads** von geteilten Cloud-IPs („429, Retry-After 600 s“); die Metadaten-API funktioniert (M4) | ✅ gelöst | Import läuft per GitHub Actions (`.github/workflows/catalog.yml`, startet bei Änderung von `catalog/selection.json`) und committet Katalog + `LICENSES.md`; lokal: `npm run catalog:import` (fortsetzbar) |
 | U21 | Darstellungsgröße neuer Schilder fest 6 m (längere Seite), unabhängig vom Zeichentyp (M4) | ⚠️ (M5) | im Schild-Panel änderbar; globaler Faktor „Standard-Schildergröße“ |
 | U22 | Wikimedia-SVGs uneinheitlich (Ränder/Proportionen); Zusatzzeichen-Breite passt nicht automatisch zum Hauptschild (M4) | ⚠️ (M5) | beim Stapeln Breite des Zusatzzeichens auf Breite des Hauptschilds setzen |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |

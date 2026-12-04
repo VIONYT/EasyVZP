@@ -2,7 +2,7 @@
 
 Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
 
-> Status: frühe Entwicklung (Meilenstein M3 – Projekte, Pläne, Bearbeitungssperre, Autosave). Siehe `Umsetzungsplan.md`.
+> Status: frühe Entwicklung (Meilenstein M4 – Schilderkatalog). Siehe `Umsetzungsplan.md`.
 
 ## Installation (Docker)
 
@@ -70,6 +70,8 @@ Die App lädt Karten ausschließlich über den eigenen Server (Proxy mit Cache):
 - Luftbilder (DOP20): Landesvermessungen, z. B. © LGLN (Niedersachsen) CC BY 4.0, © Bayerische Vermessungsverwaltung CC BY 4.0
 - Ländergrenzen zur Auswahl des Luftbild-Dienstes: © BKG (2026) dl-de/by-2-0 (VG2500)
 - Schriften der Grundkarte: Roboto und Noto Sans (SIL Open Font License 1.1, über Fontsource)
+- Verkehrszeichen: Wikimedia Commons, gemeinfrei (amtliche Werke); Einzelnachweise in `catalog/LICENSES.md`.
+  Auswahl erweitern: Nummern in `catalog/selection.json` ergänzen – der Workflow „Katalog-Import“ lädt sie.
 
 ## Lizenz
 
