@@ -238,7 +238,9 @@ export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
       .select([
         'exports.id',
         'exports.created_at',
+        'exports.created_by',
         'exports.params',
+        'exports.pdf_size',
         'users.name as created_by_name',
       ])
       .where('exports.plan_id', '=', id)

@@ -153,6 +153,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     },
   }));
   const [exportOpen, setExportOpen] = useState(false);
+  /** Bereiche eines früheren Exports, zum Vergleich auf der Karte (nicht gespeichert) */
+  const [preview, setPreview] = useState<ExportArea[]>([]);
+  const [exportsRev, setExportsRev] = useState(0);
   const [responsibleId, setResponsibleId] = useState(plan.responsible_user_id);
   const areaTranslate = useRef(new Translate({ layers: [] }));
   const [progress, setProgress] = useState<number | null>(null);
@@ -311,19 +314,29 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       source: areaSource.current,
       style: (f) => [
         new Style({
-          stroke: new Stroke({ color: '#1971c2', width: 2, lineDash: [8, 6] }),
-          fill: new Fill({ color: 'rgba(25,113,194,0.06)' }),
+          stroke: new Stroke({
+            color: f.get('preview') ? '#e8590c' : '#1971c2',
+            width: 2,
+            lineDash: [8, 6],
+          }),
+          fill: new Fill({
+            color: f.get('preview') ? 'rgba(232,89,12,0.06)' : 'rgba(25,113,194,0.06)',
+          }),
           text: new TextStyle({
             text: String(f.get('label')),
             font: 'bold 13px sans-serif',
-            fill: new Fill({ color: '#1971c2' }),
+            fill: new Fill({ color: f.get('preview') ? '#e8590c' : '#1971c2' }),
             backgroundFill: new Fill({ color: 'rgba(255,255,255,0.85)' }),
             padding: [2, 4, 2, 4],
           }),
         }),
       ],
     });
-    areaTranslate.current = new Translate({ layers: [areaLayer], hitTolerance: 4 });
+    areaTranslate.current = new Translate({
+      layers: [areaLayer],
+      hitTolerance: 4,
+      filter: (f) => !f.get('preview'),
+    });
     areaTranslate.current.on('translateend', (e) => {
       // neue Mitte = Mittelpunkt des verschobenen Rechtecks
       const f = e.features.item(0);
@@ -415,7 +428,12 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         // ungültiger Maßstab: Bereich nicht zeichnen
       }
     });
-  }, [doc.exportAreas, exportOpen, t]);
+    preview.forEach((a, i) => {
+      const f = new Feature(new Polygon([areaFrame(a).ring]));
+      f.setProperties({ preview: true, label: t('export.previousSheet', { n: i + 1 }) });
+      areaSource.current.addFeature(f);
+    });
+  }, [doc.exportAreas, exportOpen, preview, t]);
 
   // Zeichen-Controller: Draw + Einrasten (Snap) für das gewählte Werkzeug
   useEffect(() => {
@@ -560,6 +578,12 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       ],
     });
   };
+  const showAreas = (areas: ExportArea[]) => {
+    setPreview(areas);
+    if (!areas.length) return;
+    const all = areas.flatMap((a) => areaFrame(a).ring);
+    mapRef.current!.getView().fit(new Polygon([all]).getExtent(), { padding: [40, 40, 40, 40] });
+  };
   const showArea = (a: ExportArea) => {
     const v = mapRef.current!.getView();
     v.setRotation((a.rotation * Math.PI) / 180);
@@ -575,6 +599,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const openExport = () => {
     if (!exportOpen) prefetch();
     setExportOpen((o) => !o);
+    setPreview([]);
     setTool(null);
     setSelectedSign(null);
     choose(null);
@@ -638,11 +663,17 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       a.download = `${plan.name}.pdf`;
       a.click();
       URL.revokeObjectURL(a.href);
-      // Export-Datensatz (Parameter + Stand) – Fehler hier verhindern den Download nicht
-      void api(`/api/plans/${plan.id}/exports`, 'POST', {
-        params: { areas: doc.exportAreas, settings: s, background: bg },
-        snapshot,
-      }).catch(() => undefined);
+      // Früherer Export: Parameter + Stand + PDF ablegen; der Download ist schon erledigt
+      try {
+        const r = await api<{ export: { id: string } }>(`/api/plans/${plan.id}/exports`, 'POST', {
+          params: { areas: doc.exportAreas, settings: s, background: bg },
+          snapshot,
+        });
+        await api(`/api/exports/${r.export.id}/pdf`, 'PUT', blob);
+        setExportsRev((n) => n + 1);
+      } catch {
+        setError(t('export.saveFailed'));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -936,6 +967,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             legendCandidates={() => legendEntries(source.current.getFeatures())}
             onAddArea={addArea}
             onShowArea={showArea}
+            user={user}
+            planId={plan.id}
+            exportsRev={exportsRev}
+            onShowAreas={showAreas}
             onExport={() => void runExport()}
             progress={progress}
             error={error}

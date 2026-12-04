@@ -63,6 +63,7 @@ export interface DB {
     created_at: Generated<Date>;
     params: Record<string, unknown>;
     snapshot: Record<string, unknown>;
+    pdf_size: number | null;
   };
   audit_log: {
     id: Generated<string>;

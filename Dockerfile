@@ -25,9 +25,9 @@ COPY --from=build /app/catalog/signs ./catalog/signs
 COPY --from=build /app/catalog/LICENSES.md ./catalog/LICENSES.md
 COPY --from=build /app/LICENSE ./LICENSE
 COPY --from=build /app/apps/web/dist ./apps/web/dist
-# Kachel-Cache (Volume); Besitzer node, damit das benannte Volume beschreibbar ist
-RUN mkdir -p /data/tilecache && chown node:node /data/tilecache
-ENV TILE_CACHE_DIR=/data/tilecache
+# Kachel-Cache und Export-PDFs (Volumes); Besitzer node, damit die benannten Volumes beschreibbar sind
+RUN mkdir -p /data/tilecache /data/exports && chown node:node /data/tilecache /data/exports
+ENV TILE_CACHE_DIR=/data/tilecache EXPORT_DIR=/data/exports
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \

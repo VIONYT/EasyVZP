@@ -56,12 +56,13 @@ verantwortet, hinterlegt im Profil ihre Unterschrift.
 | `TRUST_PROXY` | `true` hinter einem Reverse-Proxy | `false` |
 | `TILE_CACHE_MAX_GB` | Obergrenze Kachel-Cache, älteste Kacheln werden gelöscht (`0` = unbegrenzt) | `20` |
 | `TILE_PREFETCH_MAX_TILES` | Obergrenze Vorab-Laden je Plan (Plan-Ausdehnung + 1 km) | `20000` |
+| `EXPORT_MAX_MB` | größte speicherbare Export-PDF („Frühere Exporte“) | `200` |
 | `TILE_UPSTREAM_CONCURRENCY` | gleichzeitige Anfragen je Kartendienst | `4` |
 | `NOMINATIM_URL`, `NOMINATIM_EMAIL` | Adresssuche (eigene Instanz möglich; Kontakt-E-Mail empfohlen) | öffentliche Instanz |
 | `LOG_LEVEL` | Protokoll-Detailgrad | `info` |
 
-Daten liegen in zwei Docker-Volumes: `db-data` (Datenbank: Konten, Projekte, Pläne, Exporte) und
-`tilecache` (zwischengespeicherte Karten, jederzeit löschbar). Der Browser spricht nur mit diesem
+Daten liegen in drei Docker-Volumes: `db-data` (Datenbank: Konten, Projekte, Pläne, Export-Datensätze),
+`exports` (PDF-Dateien früherer Exporte) und `tilecache` (zwischengespeicherte Karten, jederzeit löschbar). Der Browser spricht nur mit diesem
 Server; Karten, Luftbilder und Adresssuche holt der Server bei Bedarf.
 
 ### Hinter einem Reverse-Proxy (z. B. Traefik)
@@ -98,14 +99,20 @@ fester Version `EASYVZP_VERSION` in `.env` erhöhen.
 
 ### Sicherung und Wiederherstellung
 
-Wichtig ist nur die Datenbank (der Kachel-Cache füllt sich von selbst neu). Sicherung im laufenden
-Betrieb:
+Wichtig sind die Datenbank und die Export-PDFs (der Kachel-Cache füllt sich von selbst neu).
+Sicherung im laufenden Betrieb:
 
 ```bash
 docker compose exec -T db pg_dump -U easyvzp -Fc easyvzp > easyvzp-$(date +%F).dump
 ```
 
-Wiederherstellen (überschreibt den aktuellen Stand):
+Export-PDFs (Volume `exports`, Name mit Projektpräfix, z. B. `easyvzp_exports`) als Archiv sichern:
+
+```bash
+docker run --rm -v easyvzp_exports:/data:ro -v "$PWD":/backup alpine tar czf /backup/exports-$(date +%F).tgz -C /data .
+```
+
+Wiederherstellen der Datenbank (überschreibt den aktuellen Stand):
 
 ```bash
 docker compose stop app

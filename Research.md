@@ -105,7 +105,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U28 | Schilder entlang einer Linie: Schild genau auf einer Ecke übernimmt die Richtung des ankommenden Segments; Ausrichtung „Linie nach Osten = Schild aufrecht“, andere Seite per 180°-Knopf (M6) | 💤 | bei Bedarf Winkelhalbierende an Ecken, Seite links/rechts als eigene Option |
 | U29 | „Fortsetzen“ verlängert nur am Linienende, nicht am Anfang (M6) | 💤 | Richtung umkehren als Panel-Knopf |
 | U30 | Export: keine Rastervorschau des Blatts; die Rahmen auf der Karte sind die Vorschau (M7) | 💤 | Vorschau-Bild der ersten Seite in niedriger Auflösung |
-| U31 | Export-Datensatz speichert Parameter + Plan-Stand, aber **nicht das PDF**; Liste „frühere Exporte“ fehlt in der Oberfläche (M7) | 💤 (P1) | PDF im Volume ablegen + Liste mit „erneut öffnen“ |
+| U31 | Frühere Exporte | ✅ (M10) | gelöst: PDF im Volume `exports`, Liste/Download/Karte/Übernehmen/Löschen im Export-Panel |
 | U32 | Legende: zu viele Einträge werden gekürzt („x von y“), Position fest über dem Schriftfeld; Schriftfeld nur als Box unten rechts (M7) | 💤 | weitere Layouts (klassische Fußzeile) |
 | U33 | Schriftfeld-Angaben (Bauherr, Zeitraum, …) liegen im Plan-Inhalt und werden nur grob geprüft (Größe, Struktur); Texte nur im PDF/React ausgegeben | 💤 | genaueres zod-Schema für `meta` |
 | U34 | **Release noch nicht veröffentlicht:** `release.yml` pusht erst bei Tag `v0.1.0`; das GHCR-Paket ist danach ggf. privat (Sichtbarkeit in den Paket-Einstellungen auf GitHub ändern) (M8) | ⚠️ | Tag setzen, sobald der Branch nach `main` übernommen ist; dann `docker compose pull` auf einem echten Server prüfen |
@@ -115,6 +115,9 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U38 | Kreis wird als 64-Eck gespeichert; Eckpunkt ziehen verformt ihn (wie U23 beim Rechteck) (M9) | 💤 | Radius-Eingabe im Panel bzw. eigene Kreis-Geometrie |
 | U39 | „Häufig verwendet“ zählt nur je Browser (localStorage), Favoriten dagegen am Konto (M9) | 💤 | Zähler bei Bedarf ebenfalls am Konto speichern |
 | U40 | Mehrfachauswahl: keine gemeinsame Eigenschaftenänderung (z. B. Größe aller Schilder), kein Drehen der Gruppe (M9) | 💤 | bei Bedarf gemeinsame Felder im Mehrfach-Panel |
+| U41 | Export-PDF wird beim Hochladen im Speicher gepuffert (Grenze `EXPORT_MAX_MB`, Standard 200) (M10) | 💤 | bei sehr großen A0-Exporten auf Streaming umstellen |
+| U42 | „Plan aus früherem Export wiederherstellen“ (Schnappschuss als neuen Plan öffnen) fehlt; nur Bereiche werden übernommen (M10) | 💤 | Kopie des Plans aus dem Schnappschuss anlegen |
+| U43 | Download-Dateiname ohne Umlaute (ä → ae …): Chromium verwirft UTF-8-Namen (`filename*`) teils ganz (M10) | 💤 | — |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

@@ -122,4 +122,10 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  // Frühere Exporte: Größe der gespeicherten PDF-Datei (null = kein PDF hochgeladen)
+  '006_export_pdf': {
+    async up(db: Kysely<unknown>) {
+      await db.schema.alterTable('exports').addColumn('pdf_size', 'integer').execute();
+    },
+  },
 };

@@ -1,0 +1,117 @@
+import type { FastifyInstance } from 'fastify';
+import { createReadStream } from 'node:fs';
+import { mkdir, readdir, rename, unlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { audit, type Db } from '../db/index.js';
+import { HttpError, parse, requireUser } from '../http.js';
+import { idParam } from './projects.js';
+
+export interface ExportOptions {
+  dir: string;
+  maxBytes: number;
+}
+
+const file = (dir: string, id: string) => join(dir, `${id}.pdf`);
+
+// Chromium verwirft den Namen bei `filename*` (UTF-8) teils ganz → ASCII-Namen ohne Sonderzeichen senden
+const UMLAUTS: Record<string, string> = {
+  ä: 'ae',
+  ö: 'oe',
+  ü: 'ue',
+  Ä: 'Ae',
+  Ö: 'Oe',
+  Ü: 'Ue',
+  ß: 'ss',
+};
+export const asciiName = (name: string) =>
+  name
+    .replace(/[äöüÄÖÜß]/g, (c) => UMLAUTS[c]!)
+    .replace(/[^\w .-]+/g, '_')
+    .trim()
+    .slice(0, 100) || 'export';
+
+/** Löscht PDF-Dateien ohne Export-Datensatz (z. B. nach dem Leeren des Papierkorbs). */
+export async function sweepExportFiles(db: Db, dir: string): Promise<number> {
+  const names = await readdir(dir).catch(() => [] as string[]);
+  const ids = names.filter((n) => /^[0-9a-f-]{36}\.pdf$/.test(n)).map((n) => n.slice(0, 36));
+  if (!ids.length) return 0;
+  const known = new Set(
+    (await db.selectFrom('exports').select('id').where('id', 'in', ids).execute()).map((r) => r.id),
+  );
+  const orphans = ids.filter((id) => !known.has(id));
+  await Promise.all(orphans.map((id) => unlink(file(dir, id)).catch(() => undefined)));
+  return orphans.length;
+}
+
+export async function exportRoutes(
+  app: FastifyInstance,
+  { db, ...opts }: ExportOptions & { db: Db },
+) {
+  await mkdir(opts.dir, { recursive: true });
+  // shortcut: PDF wird im Speicher gepuffert (bis EXPORT_MAX_MB); bei sehr großen Formaten auf Streaming umstellen
+  app.addContentTypeParser(
+    'application/pdf',
+    { parseAs: 'buffer', bodyLimit: opts.maxBytes },
+    (_req, body, done) => done(null, body),
+  );
+
+  const load = async (id: string) => {
+    const row = await db
+      .selectFrom('exports')
+      .innerJoin('plans', 'plans.id', 'exports.plan_id')
+      .select([
+        'exports.id',
+        'exports.created_by',
+        'exports.created_at',
+        'exports.pdf_size',
+        'plans.name',
+      ])
+      .where('exports.id', '=', id)
+      .executeTakeFirst();
+    if (!row) throw new HttpError(404, 'not_found');
+    return row;
+  };
+
+  // PDF zum Export-Datensatz hochladen (einmalig, nur wer exportiert hat)
+  app.put('/api/exports/:id/pdf', async (req) => {
+    const user = requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const row = await load(id);
+    if (row.created_by !== user.id) throw new HttpError(403, 'forbidden');
+    if (row.pdf_size !== null) throw new HttpError(409, 'exists');
+    const body = req.body;
+    if (!Buffer.isBuffer(body) || body.subarray(0, 5).toString('latin1') !== '%PDF-')
+      throw new HttpError(400, 'invalid_pdf');
+    const tmp = join(opts.dir, `.${randomUUID()}.tmp`);
+    await writeFile(tmp, body);
+    await rename(tmp, file(opts.dir, id));
+    await db.updateTable('exports').set({ pdf_size: body.length }).where('id', '=', id).execute();
+    return { size: body.length };
+  });
+
+  app.get('/api/exports/:id/pdf', async (req, reply) => {
+    requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const row = await load(id);
+    if (row.pdf_size === null) throw new HttpError(404, 'not_found');
+    const date = row.created_at.toISOString().slice(0, 10);
+    return reply
+      .type('application/pdf')
+      .header('Cache-Control', 'private, no-cache')
+      .header('Content-Disposition', `attachment; filename="${asciiName(row.name)}-${date}.pdf"`)
+      .send(createReadStream(file(opts.dir, id)));
+  });
+
+  // Löschen: wer exportiert hat oder ein Admin
+  app.delete('/api/exports/:id', async (req) => {
+    const user = requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const row = await load(id);
+    if (row.created_by !== user.id && user.role !== 'admin') throw new HttpError(403, 'forbidden');
+    await db.deleteFrom('exports').where('id', '=', id).execute();
+    await unlink(file(opts.dir, id)).catch(() => undefined);
+    await audit(db, user.id, 'export_deleted', { exportId: id });
+    return { ok: true };
+  });
+}

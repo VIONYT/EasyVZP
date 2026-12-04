@@ -4,6 +4,7 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createDb, migrate } from './db/index.js';
 import { ensureAdmin } from './auth/bootstrap.js';
+import { sweepExportFiles } from './routes/exports.js';
 
 const config = loadConfig();
 const { version } = JSON.parse(
@@ -25,6 +26,7 @@ const app = buildApp({
     maxBytes: config.TILE_CACHE_MAX_GB * 1024 ** 3,
     prefetchMaxTiles: config.TILE_PREFETCH_MAX_TILES,
   },
+  exports: { dir: config.EXPORT_DIR, maxBytes: config.EXPORT_MAX_MB * 1024 ** 2 },
   geocode: { url: config.NOMINATIM_URL, userAgent: USER_AGENT, email: config.NOMINATIM_EMAIL },
 });
 
@@ -32,6 +34,7 @@ const applied = await migrate(db);
 for (const m of applied)
   app.log.info({ migration: m.migrationName, status: m.status }, 'Migration');
 await ensureAdmin(db, app.log, config.ADMIN_EMAIL, config.ADMIN_INITIAL_PASSWORD);
+await sweepExportFiles(db, config.EXPORT_DIR);
 
 const shutdown = async () => {
   await app.close();

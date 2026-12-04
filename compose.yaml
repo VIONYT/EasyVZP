@@ -11,6 +11,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TILE_UPSTREAM_CONCURRENCY: ${TILE_UPSTREAM_CONCURRENCY:-4}
       TILE_CACHE_MAX_GB: ${TILE_CACHE_MAX_GB:-20}
+      EXPORT_MAX_MB: ${EXPORT_MAX_MB:-200}
       TILE_PREFETCH_MAX_TILES: ${TILE_PREFETCH_MAX_TILES:-20000}
       NOMINATIM_URL: ${NOMINATIM_URL:-https://nominatim.openstreetmap.org}
       NOMINATIM_EMAIL: ${NOMINATIM_EMAIL:-}
@@ -23,6 +24,7 @@ services:
       - /tmp
     volumes:
       - tilecache:/data/tilecache
+      - exports:/data/exports
 
   db:
     image: postgres:17-alpine
@@ -42,3 +44,4 @@ services:
 volumes:
   db-data:
   tilecache:
+  exports:

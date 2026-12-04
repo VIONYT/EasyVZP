@@ -18,7 +18,7 @@ import {
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { PAPER_SIZES_MM, defaultDpi, type Paper } from '@easyvzp/shared';
-import { api } from '../api';
+import { api, type User } from '../api';
 import type {
   ExportArea,
   ExportSettings,
@@ -57,6 +57,10 @@ export function ExportPanel({
   onExport,
   progress,
   error,
+  user,
+  planId,
+  exportsRev,
+  onShowAreas,
 }: {
   doc: ExportDoc;
   update: (patch: Partial<ExportDoc>) => void;
@@ -71,6 +75,11 @@ export function ExportPanel({
   onExport: () => void;
   progress: number | null;
   error: string | null;
+  user: User;
+  planId: string;
+  /** steigt nach jedem gespeicherten Export → Liste neu laden */
+  exportsRev: number;
+  onShowAreas: (areas: ExportArea[]) => void;
 }) {
   const { t } = useTranslation();
   const [users, setUsers] = useState<UserName[]>([]);
@@ -113,7 +122,21 @@ export function ExportPanel({
         <Tabs.List grow>
           <Tabs.Tab value="areas">{t('export.stepAreas')}</Tabs.Tab>
           <Tabs.Tab value="block">{t('export.stepBlock')}</Tabs.Tab>
+          <Tabs.Tab value="history">{t('export.history')}</Tabs.Tab>
         </Tabs.List>
+
+        <Tabs.Panel value="history" pt="xs">
+          <ExportHistory
+            planId={planId}
+            user={user}
+            rev={exportsRev}
+            editable={editable}
+            onShowAreas={onShowAreas}
+            onTakeAreas={(areas) =>
+              update({ exportAreas: areas.map((a) => ({ ...a, id: crypto.randomUUID() })) })
+            }
+          />
+        </Tabs.Panel>
 
         <Tabs.Panel value="areas" pt="xs">
           <Stack gap="xs">
@@ -391,3 +414,125 @@ export function ExportPanel({
     </Stack>
   );
 }
+
+interface PastExport {
+  id: string;
+  created_at: string;
+  created_by: string | null;
+  created_by_name: string | null;
+  pdf_size: number | null;
+  params: { areas?: ExportArea[] };
+}
+
+/** Frühere Exporte des Plans: PDF erneut laden, Blätter auf der Karte zeigen oder übernehmen. */
+function ExportHistory({
+  planId,
+  user,
+  rev,
+  editable,
+  onShowAreas,
+  onTakeAreas,
+}: {
+  planId: string;
+  user: User;
+  rev: number;
+  editable: boolean;
+  onShowAreas: (areas: ExportArea[]) => void;
+  onTakeAreas: (areas: ExportArea[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [list, setList] = useState<PastExport[] | null>(null);
+  const [error, setError] = useState(false);
+  const [deleted, setDeleted] = useState(0);
+  useEffect(() => {
+    api<{ exports: PastExport[] }>(`/api/plans/${planId}/exports`).then(
+      (r) => setList(r.exports),
+      () => setError(true),
+    );
+  }, [planId, rev, deleted]);
+
+  if (error)
+    return (
+      <Text size="sm" c="red">
+        {t('export.historyError')}
+      </Text>
+    );
+  if (!list) return null;
+  if (!list.length)
+    return (
+      <Text size="sm" c="dimmed">
+        {t('export.historyEmpty')}
+      </Text>
+    );
+  return (
+    <Stack gap="xs" data-testid="export-history">
+      {list.map((x) => {
+        const areas = x.params.areas ?? [];
+        const when = new Date(x.created_at).toLocaleString('de-DE', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        });
+        return (
+          <Card key={x.id} withBorder p="xs">
+            <Text size="sm" fw={600}>
+              {when}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {x.created_by_name ?? '–'} ·{' '}
+              {areas.map((a) => `${a.paper} 1:${a.scale.toLocaleString('de-DE')}`).join(', ') ||
+                '–'}
+              {x.pdf_size !== null && ` · ${fileSize(x.pdf_size)}`}
+            </Text>
+            <Group gap={4} mt={4}>
+              {x.pdf_size !== null ? (
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  component="a"
+                  download
+                  href={`/api/exports/${x.id}/pdf`}
+                >
+                  {t('export.download')}
+                </Button>
+              ) : (
+                <Text size="xs" c="dimmed">
+                  {t('export.noPdf')}
+                </Text>
+              )}
+              {areas.length > 0 && (
+                <Button size="compact-xs" variant="default" onClick={() => onShowAreas(areas)}>
+                  {t('export.showOnMap')}
+                </Button>
+              )}
+              {areas.length > 0 && editable && (
+                <Button size="compact-xs" variant="default" onClick={() => onTakeAreas(areas)}>
+                  {t('export.takeAreas')}
+                </Button>
+              )}
+              {(x.created_by === user.id || user.role === 'admin') && (
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  color="red"
+                  onClick={() =>
+                    void api(`/api/exports/${x.id}`, 'DELETE').then(
+                      () => setDeleted((n) => n + 1),
+                      () => setError(true),
+                    )
+                  }
+                >
+                  {t('common.delete')}
+                </Button>
+              )}
+            </Group>
+          </Card>
+        );
+      })}
+    </Stack>
+  );
+}
+
+const fileSize = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;

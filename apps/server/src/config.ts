@@ -14,6 +14,8 @@ const schema = z.object({
   NOMINATIM_EMAIL: opt(z.email()),
   TILE_CACHE_DIR: z.string().default('.tilecache'),
   TILE_UPSTREAM_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
+  EXPORT_DIR: z.string().default('.exports'),
+  EXPORT_MAX_MB: z.coerce.number().int().min(1).max(2000).default(200),
   TILE_CACHE_MAX_GB: z.coerce.number().min(0).default(20),
   TILE_PREFETCH_MAX_TILES: z.coerce.number().int().min(0).max(500_000).default(20_000),
   ADMIN_EMAIL: opt(z.email()),

@@ -16,6 +16,7 @@ import { planRoutes } from './routes/plans.js';
 import { adminRoutes } from './routes/admin.js';
 import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
 import { geocodeRoutes, type GeocodeOptions } from './routes/geocode.js';
+import { exportRoutes, type ExportOptions } from './routes/exports.js';
 
 export interface AppOptions {
   db: Db;
@@ -25,6 +26,8 @@ export interface AppOptions {
   logLevel?: string;
   tiles?: TileRouteOptions;
   geocode?: GeocodeOptions;
+  /** Ablage früherer Export-PDFs (Volume) */
+  exports?: ExportOptions;
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -43,6 +46,7 @@ export function buildApp({
   logLevel = 'info',
   tiles,
   geocode,
+  exports,
 }: AppOptions) {
   const app = Fastify({ trustProxy, logger: { level: logLevel } });
 
@@ -103,7 +107,8 @@ export function buildApp({
   app.register(settingsRoutes, { db });
   app.register(projectRoutes, { db });
   app.register(planRoutes, { db });
-  app.register(adminRoutes, { db });
+  app.register(adminRoutes, { db, exportDir: exports?.dir });
+  if (exports) app.register(exportRoutes, { ...exports, db });
   if (tiles) app.register(tileRoutes, { ...tiles, db });
   if (geocode) app.register(geocodeRoutes, geocode);
 

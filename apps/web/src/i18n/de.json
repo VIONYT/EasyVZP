@@ -294,7 +294,7 @@
   "export": {
     "open": "Export …",
     "stepAreas": "1 · Bereiche",
-    "stepBlock": "2 · Schriftfeld & Inhalt",
+    "stepBlock": "2 · Schriftfeld",
     "areasHint": "Jeder Bereich wird eine PDF-Seite. Rahmen auf der Karte verschieben; Drehung übernimmt beim Hinzufügen die Kartendrehung.",
     "sheet": "Blatt {{n}}",
     "show": "Zeigen",
@@ -327,6 +327,15 @@
     "legend": "Legende (abwählen / umbenennen)",
     "legendName": "Bezeichnung in der Legende",
     "create_one": "PDF erzeugen ({{count}} Blatt)",
-    "create_other": "PDF erzeugen ({{count}} Blätter)"
+    "create_other": "PDF erzeugen ({{count}} Blätter)",
+    "history": "Frühere",
+    "historyEmpty": "Noch keine Exporte gespeichert.",
+    "historyError": "Frühere Exporte konnten nicht geladen werden.",
+    "download": "PDF",
+    "noPdf": "kein PDF gespeichert",
+    "showOnMap": "Auf Karte",
+    "takeAreas": "Bereiche übernehmen",
+    "previousSheet": "Früher {{n}}",
+    "saveFailed": "PDF wurde erzeugt, aber nicht unter „Frühere“ gespeichert."
   }
 }

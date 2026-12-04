@@ -1,3 +1,4 @@
+import { sweepExportFiles } from './exports.js';
 import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -5,7 +6,10 @@ import { audit, type Db } from '../db/index.js';
 import { parse, requireAdmin } from '../http.js';
 import { statusFields } from './projects.js';
 
-export async function adminRoutes(app: FastifyInstance, { db }: { db: Db }) {
+export async function adminRoutes(
+  app: FastifyInstance,
+  { db, exportDir }: { db: Db; exportDir?: string },
+) {
   // Alle Projekte mit letzter Aktivität (Projekt oder einer seiner Pläne) für die Bereinigung.
   app.get('/api/admin/projects', async (req) => {
     requireAdmin(req);
@@ -67,6 +71,8 @@ export async function adminRoutes(app: FastifyInstance, { db }: { db: Db }) {
       return { plans: Number(plans.numDeletedRows), projects: Number(projects.numDeletedRows) };
     });
     await audit(db, admin.id, 'trash_emptied', result);
+    // Export-PDFs der gelöschten Pläne (Datensätze sind per Fremdschlüssel mitgelöscht)
+    if (exportDir) await sweepExportFiles(db, exportDir);
     return result;
   });
 }

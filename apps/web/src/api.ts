@@ -9,15 +9,16 @@ export class ApiError extends Error {
 
 const csrfToken = () => document.cookie.match(/(?:^|; )easyvzp_csrf=([^;]*)/)?.[1] ?? '';
 
-/** JSON-Aufruf der eigenen API; schreibende Anfragen tragen das CSRF-Token. */
+/** Aufruf der eigenen API (JSON oder Datei als Blob); schreibende Anfragen tragen das CSRF-Token. */
 export async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const blob = body instanceof Blob;
   const res = await fetch(path, {
     method,
     headers: {
-      ...(body !== undefined && { 'content-type': 'application/json' }),
+      ...(body !== undefined && { 'content-type': blob ? body.type : 'application/json' }),
       ...(method !== 'GET' && { 'x-csrf-token': csrfToken() }),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : blob ? body : JSON.stringify(body),
   });
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : undefined;
   if (!res.ok) throw new ApiError(res.status, data?.error ?? 'internal');
