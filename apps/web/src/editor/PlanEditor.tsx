@@ -11,6 +11,7 @@ import {
   Paper as Card,
   SegmentedControl,
   Select,
+  Stack,
   Switch,
   Text,
 } from '@mantine/core';
@@ -29,6 +30,8 @@ import Modify from 'ol/interaction/Modify';
 import Snap from 'ol/interaction/Snap';
 import type Draw from 'ol/interaction/Draw';
 import Collection from 'ol/Collection';
+import DragBox from 'ol/interaction/DragBox';
+import { platformModifierKeyOnly } from 'ol/events/condition';
 import Polygon, { fromExtent } from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
 import { Fill, Stroke, Style, Text as TextStyle } from 'ol/style';
@@ -54,6 +57,7 @@ import { CatalogSidebar, SIGN_DRAG_TYPE } from './CatalogSidebar';
 import { DEFAULT_SIGN_SIZE_M, loadCatalog, type SignEntry } from '../catalog';
 import '../map/proj';
 import { History } from './history';
+import { recordUse } from './usage';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
 import {
@@ -131,6 +135,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const history = useRef<History | null>(null);
   const select = useRef(new SelectInteraction());
   const modifyFeatures = useRef(new Collection<Feature>());
+  const dragBox = useRef(new DragBox());
+  const syncSelectionRef = useRef<() => void>(() => undefined);
   const translate = useRef(new Translate({ layers: [] }));
   const areaSource = useRef(new VectorSource());
   const control = useRef<DrawControl>({ shift: false, lockedAngle: null });
@@ -151,7 +157,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const areaTranslate = useRef(new Translate({ layers: [] }));
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Feature | null>(null);
+  const [selection, setSelection] = useState<Feature[]>([]);
+  const selected = selection.length === 1 ? selection[0]! : null;
   const [tool, setTool] = useState<DrawTool | null>(null);
   const [multi, setMulti] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -212,8 +219,24 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     docRef.current = doc;
   });
 
+  /** Auswahl aus der Select-Interaktion übernehmen; Eckpunkte nur bei genau einem, nicht gesperrten Element. */
+  const syncSelection = () => {
+    const all = [...select.current.getFeatures().getArray()];
+    modifyFeatures.current.clear();
+    const one = all.length === 1 ? all[0]! : null;
+    if (one && !(one.getGeometry() instanceof Point) && !one.get('locked'))
+      modifyFeatures.current.push(one);
+    setSelection(all);
+  };
+  const choose = (f: Feature | Feature[] | null) => {
+    select.current.getFeatures().clear();
+    for (const x of f ? [f].flat() : []) select.current.getFeatures().push(x);
+    syncSelection();
+  };
+
   /** Nach jeder abgeschlossenen Aktion: Schnappschuss für Rückgängig + Autosave. */
   const commit = () => {
+    syncSelection(); // z. B. nach Sperren/Entsperren
     history.current?.push(serialize());
     syncHistory();
     schedule();
@@ -221,15 +244,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const commitRef = useRef(commit);
   useEffect(() => {
     commitRef.current = commit;
+    syncSelectionRef.current = syncSelection;
   });
-
-  const choose = (f: Feature | null) => {
-    select.current.getFeatures().clear();
-    if (f) select.current.getFeatures().push(f);
-    modifyFeatures.current.clear();
-    if (f && !(f.getGeometry() instanceof Point)) modifyFeatures.current.push(f);
-    setSelected(f);
-  };
 
   const restore = (state: string | null) => {
     if (state === null) return;
@@ -242,17 +258,28 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const undo = () => editable && restore(history.current!.undo());
   const redo = () => editable && restore(history.current!.redo());
 
-  const remove = (f: Feature) => {
+  /** Löscht die ausgewählten Elemente; gesperrte bleiben stehen. */
+  const remove = (fs: Feature[]) => {
+    const deletable = fs.filter((f) => !f.get('locked'));
+    if (!deletable.length) return;
     choose(null);
-    source.current.removeFeature(f);
+    deletable.forEach((f) => source.current.removeFeature(f));
     commit();
   };
-  const duplicate = (f: Feature) => {
-    const copy = f.clone();
+  const duplicate = (fs: Feature[]) => {
     const d = 20 * mapRef.current!.getView().getResolution()!;
-    copy.getGeometry()!.translate(d, -d);
-    source.current.addFeature(copy);
-    choose(copy);
+    const copies = fs.map((f) => {
+      const copy = f.clone();
+      copy.unset('locked');
+      copy.getGeometry()!.translate(d, -d);
+      return copy;
+    });
+    source.current.addFeatures(copies);
+    choose(copies);
+    commit();
+  };
+  const setLockedAll = (fs: Feature[], locked: boolean) => {
+    fs.forEach((f) => (locked ? f.set('locked', true) : f.unset('locked')));
     commit();
   };
 
@@ -264,7 +291,21 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       style: selectedStyle,
       hitTolerance: 6,
     });
-    translate.current = new Translate({ layers: [featureLayer], hitTolerance: 6 });
+    translate.current = new Translate({
+      layers: [featureLayer],
+      hitTolerance: 6,
+      filter: (f) => !f.get('locked'),
+    });
+    // Rahmenauswahl mit Strg/Cmd + Ziehen; ergänzt die Auswahl (Shift+Klick schaltet einzelne um)
+    dragBox.current = new DragBox({ condition: platformModifierKeyOnly });
+    dragBox.current.on('boxend', () => {
+      const box = dragBox.current.getGeometry();
+      const sel = select.current.getFeatures();
+      source.current.forEachFeatureIntersectingExtent(box.getExtent(), (f) => {
+        if (!sel.getArray().includes(f)) sel.push(f);
+      });
+      syncSelectionRef.current();
+    });
     const modify = new Modify({ features: modifyFeatures.current, pixelTolerance: 8 });
     const areaLayer = new VectorLayer({
       source: areaSource.current,
@@ -311,15 +352,27 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     // Reihenfolge: zuletzt hinzugefügte Interaktion bekommt Ereignisse zuerst (Eckpunkte vor Verschieben)
     map.addInteraction(select.current);
     map.addInteraction(translate.current);
+    map.addInteraction(dragBox.current);
     map.addInteraction(modify);
     map.addInteraction(areaTranslate.current);
     // Neuer Plan mit weißem Hintergrund: Blatt einpassen statt Deutschland-Übersicht
     if (plan.background === 'blank' && plan.version === 1) {
       view.fit(sheetExtent(center, plan.content.blankSize!), { padding: [40, 40, 40, 40] });
     }
-    select.current.on('select', () => {
-      const f = select.current.getFeatures().item(0) ?? null;
-      choose(f);
+    select.current.on('select', () => syncSelectionRef.current());
+    // Mehrere ausgewählte Elemente gemeinsam verschieben: die übrigen um denselben Versatz mitziehen
+    let group: Feature[] = [];
+    let last: number[] = [];
+    translate.current.on('translatestart', (e) => {
+      const hit = e.features.item(0);
+      const sel = select.current.getFeatures().getArray();
+      group = sel.includes(hit) ? sel.filter((f) => f !== hit && !f.get('locked')) : [];
+      last = e.coordinate;
+    });
+    translate.current.on('translating', (e) => {
+      const [dx, dy] = [e.coordinate[0]! - last[0]!, e.coordinate[1]! - last[1]!];
+      group.forEach((f) => f.getGeometry()!.translate(dx, dy));
+      last = e.coordinate;
     });
     translate.current.on('translateend', () => commitRef.current());
     modify.on('modifyend', () => commitRef.current());
@@ -327,7 +380,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     map.on('moveend', () => editableRef.current && schedule());
     map.on('singleclick', (e) => {
       if (!selectedRef.current || !editableRef.current || toolRef.current) return;
-      choose(addSign(source.current, selectedRef.current, e.coordinate));
+      choose(addSign(source.current, selectedRef.current, e.coordinate, user.id));
       commitRef.current();
     });
     // Katalog laden; danach Schilder neu zeichnen (Stil braucht Größe und Datei aus dem Katalog)
@@ -343,6 +396,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   // Auswahl/Verschieben nur ohne aktives Zeichenwerkzeug; Verschieben nur mit Sperre
   useEffect(() => {
     select.current.setActive(!tool && !selectedSign && !exportOpen);
+    dragBox.current.setActive(!tool && !selectedSign && !exportOpen);
     translate.current.setActive(editable && !tool && !selectedSign && !exportOpen);
     areaTranslate.current.setActive(exportOpen);
   }, [editable, tool, selectedSign, exportOpen]);
@@ -467,9 +521,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       } else if (e.key === 'Backspace' && sketch.current) {
         e.preventDefault();
         draw.current?.removeLastPoint();
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected && editable) {
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selection.length && editable) {
         e.preventDefault();
-        remove(selected);
+        remove(selection);
       } else if (e.shiftKey && !mod && editable && TOOL_KEYS[e.key.toUpperCase()]) {
         setSelectedSign(null);
         setTool(TOOL_KEYS[e.key.toUpperCase()]!);
@@ -762,6 +816,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
         <CatalogSidebar
           selected={selectedSign}
+          userId={user.id}
           onSelect={(id) => {
             setTool(null);
             setSelectedSign(id);
@@ -786,7 +841,12 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               if (!id || !editable) return;
               e.preventDefault();
               choose(
-                addSign(source.current, id, mapRef.current!.getEventCoordinate(e.nativeEvent)),
+                addSign(
+                  source.current,
+                  id,
+                  mapRef.current!.getEventCoordinate(e.nativeEvent),
+                  user.id,
+                ),
               );
               commit();
             }}
@@ -891,16 +951,55 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             feature={selected}
             editable={editable}
             onChange={commit}
-            onDuplicate={() => duplicate(selected)}
-            onDelete={() => remove(selected)}
+            onDuplicate={() => duplicate([selected])}
+            onDelete={() => remove([selected])}
           />
+        )}
+        {selection.length > 1 && !exportOpen && (
+          <Stack
+            gap="xs"
+            p="xs"
+            w={260}
+            style={{ borderLeft: '1px solid #dee2e6' }}
+            data-testid="properties"
+          >
+            <Text fw={600}>{t('props.multi', { count: selection.length })}</Text>
+            <Text size="xs" c="dimmed">
+              {t('props.multiHint')}
+            </Text>
+            {editable && (
+              <Group gap="xs">
+                <Button size="compact-xs" variant="default" onClick={() => duplicate(selection)}>
+                  {t('props.duplicate')}
+                </Button>
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  onClick={() => setLockedAll(selection, !selection.every((f) => f.get('locked')))}
+                >
+                  {selection.every((f) => f.get('locked'))
+                    ? t('props.unlockAll')
+                    : t('props.lockAll')}
+                </Button>
+                <Button
+                  size="compact-xs"
+                  color="red"
+                  variant="light"
+                  onClick={() => remove(selection)}
+                >
+                  {t('common.delete')}
+                </Button>
+              </Group>
+            )}
+          </Stack>
         )}
       </div>
     </div>
   );
 }
 
-function addSign(source: VectorSource, signId: string, coordinate: number[]) {
+function addSign(source: VectorSource, signId: string, coordinate: number[], userId: string) {
+  recordUse(userId, signId);
   const f = new Feature({ geometry: new Point(coordinate) });
   f.setProperties({ kind: 'sign', signId, sizeM: DEFAULT_SIGN_SIZE_M });
   source.addFeature(f);

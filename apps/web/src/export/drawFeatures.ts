@@ -13,6 +13,8 @@ import {
   type LineProps,
   type SignProps,
   type TextProps,
+  type PointProps,
+  dashMeters,
 } from '../map/style';
 
 export interface Frame {
@@ -59,8 +61,14 @@ function drawLine(pdf: jsPDF, p: LineProps, coords: number[][], f: Frame) {
     path(pdf, pts, false, 'S');
   } else {
     pdf.setDrawColor(color);
-    if (p.dashed) pdf.setLineDashPattern([dash, dash], 0);
+    if (p.dashed) pdf.setLineDashPattern(dashMeters(p.style).map(f.mm), 0);
     path(pdf, pts, false, 'S');
+    if (p.style === 'guardrail') {
+      pdf.setLineDashPattern([], 0);
+      pdf.setDrawColor('#ffffff');
+      pdf.setLineWidth(w / 3);
+      path(pdf, pts, false, 'S');
+    }
   }
   pdf.setLineDashPattern([], 0);
   const n = pts.length;
@@ -290,6 +298,16 @@ export async function drawFeatures(pdf: jsPDF, features: Feature[], f: Frame) {
       pdf.setLineDashPattern([], 0);
     }
     for (const s of signLineSigns(p, coords)) await drawSign(pdf, s.props, s.center, f);
+  }
+  for (const x of of('point')) {
+    const p = x.getProperties() as PointProps;
+    const c = f.toPaper((x.getGeometry() as Point).getCoordinates());
+    const r = Math.max(0.6, f.mm((p.sizeM ?? 0.8) / 2));
+    pdf.setFillColor(p.color ?? '#d32f2f');
+    pdf.setDrawColor('#ffffff');
+    pdf.setLineWidth(0.2);
+    pdf.circle(c[0], c[1], r, 'FD');
+    if (p.label) label(pdf, p.label, [c[0], c[1] + r + 2]);
   }
   for (const x of of('sign'))
     await drawSign(

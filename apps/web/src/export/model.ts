@@ -90,10 +90,13 @@ export interface LegendEntry {
   signId?: string;
   line?: { style: string; color: string };
   area?: { fill: string; color: string };
+  point?: { color: string };
 }
 
 const LINE_LABEL: Record<string, string> = {
   barrier: 'Absperrung',
+  guardrail: 'Schutzplanke',
+  roadMarking: 'Fahrbahnmarkierung (gelb)',
   line: 'Linie',
   arrow: 'Pfeil',
   ruler: 'Maßband',
@@ -102,6 +105,7 @@ const AREA_LABEL: Record<string, string> = {
   workArea: 'Arbeitsbereich',
   area: 'Fläche',
   rectangle: 'Rechteck',
+  circle: 'Kreis',
 };
 
 /** Verwendete Schilder (inkl. Zusatzzeichen und Schilderlinien), Linien- und Flächenarten. */
@@ -134,6 +138,10 @@ export function legendEntries(features: Feature[]): LegendEntry[] {
           label: AREA_LABEL[p.style] ?? p.style,
           area: { fill: p.fill ?? 'none', color: p.color ?? '#1c1c1c' },
         });
+    } else if (p.kind === 'point') {
+      const key = `point:${p.color ?? ''}`;
+      if (!out.has(key))
+        out.set(key, { key, label: 'Punkt', point: { color: p.color ?? '#d32f2f' } });
     }
   }
   return [...out.values()].sort(

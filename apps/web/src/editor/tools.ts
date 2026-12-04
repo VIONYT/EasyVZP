@@ -1,4 +1,4 @@
-import Draw, { createBox } from 'ol/interaction/Draw';
+import Draw, { createBox, createRegularPolygon } from 'ol/interaction/Draw';
 import type { GeometryFunction } from 'ol/interaction/Draw';
 import LineString from 'ol/geom/LineString';
 import Polygon from 'ol/geom/Polygon';
@@ -11,11 +11,15 @@ import { bearing, pointAt, segmentLength, snapToAngle } from '@easyvzp/shared';
 export const DRAW_TOOLS = [
   'line',
   'barrier',
+  'guardrail',
+  'roadMarking',
   'arrow',
   'ruler',
   'area',
   'workArea',
   'rectangle',
+  'circle',
+  'point',
   'text',
   'signLine',
 ] as const;
@@ -25,6 +29,10 @@ export type DrawTool = (typeof DRAW_TOOLS)[number];
 export const TOOL_KEYS: Record<string, DrawTool> = {
   L: 'line',
   B: 'barrier',
+  G: 'guardrail',
+  Y: 'roadMarking',
+  K: 'circle',
+  O: 'point',
   P: 'arrow',
   M: 'ruler',
   F: 'area',
@@ -44,6 +52,15 @@ export function newProps(
       return { kind: 'line', style: 'line', color: '#1c1c1c', widthM: 0.3 };
     case 'barrier':
       return { kind: 'line', style: 'barrier', widthM: 0.8 };
+    case 'guardrail':
+      return { kind: 'line', style: 'guardrail', color: '#5c6670', widthM: 0.5 };
+    case 'roadMarking':
+      // gelbe Baustellenmarkierung, Leitlinie 3 m Strich / 6 m Lücke
+      return { kind: 'line', style: 'roadMarking', color: '#f2c200', widthM: 0.15, dashed: true };
+    case 'circle':
+      return { kind: 'area', style: 'circle', color: '#1c1c1c', fill: 'none', widthM: 0.15 };
+    case 'point':
+      return { kind: 'point', color: '#d32f2f', sizeM: 0.8 };
     case 'arrow':
       return { kind: 'line', style: 'arrow', color: '#1c1c1c', widthM: 0.3 };
     case 'ruler':
@@ -106,7 +123,9 @@ export function createDraw(tool: DrawTool, source: VectorSource, c: DrawControl)
     !e.originalEvent.ctrlKey &&
     !e.originalEvent.metaKey;
   const common = { source, condition, freehandCondition: never, stopClick: true };
-  if (tool === 'text') return new Draw({ ...common, type: 'Point' });
+  if (tool === 'text' || tool === 'point') return new Draw({ ...common, type: 'Point' });
+  if (tool === 'circle')
+    return new Draw({ ...common, type: 'Circle', geometryFunction: createRegularPolygon(64) });
   if (tool === 'rectangle')
     return new Draw({ ...common, type: 'Circle', geometryFunction: createBox() });
   const isArea = tool === 'area' || tool === 'workArea';

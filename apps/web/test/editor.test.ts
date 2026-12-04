@@ -39,3 +39,19 @@ describe('Rückgängig/Wiederholen', () => {
     expect(h.undo()).toBe('1');
   });
 });
+
+describe('Häufig verwendet', () => {
+  it('zählt je Nutzer und sortiert nach Häufigkeit', async () => {
+    const store = new Map<string, string>();
+    globalThis.localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    } as Storage;
+    const { recordUse, topUsed } = await import('../src/editor/usage');
+    ['250', '605-10', '605-10', '123', '605-10', '250'].forEach((id) => recordUse('anna', id));
+    recordUse('ben', '101');
+    expect(topUsed('anna')).toEqual(['605-10', '250', '123']);
+    expect(topUsed('anna', 1)).toEqual(['605-10']);
+    expect(topUsed('ben')).toEqual(['101']);
+  });
+});

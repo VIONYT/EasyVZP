@@ -35,6 +35,33 @@ export async function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return { ok: true };
   });
 
+  // Favoriten im Schilderkatalog (nur Zeichen-Nummern, z. B. „605-10“)
+  app.get('/api/me/favorites', async (req) => {
+    const user = requireUser(req);
+    const row = await db
+      .selectFrom('users')
+      .select('favorites')
+      .where('id', '=', user.id)
+      .executeTakeFirstOrThrow();
+    return { favorites: row.favorites };
+  });
+
+  app.put('/api/me/favorites', async (req) => {
+    const user = requireUser(req);
+    const { favorites } = parse(
+      z.object({ favorites: z.array(z.string().regex(/^[\w.-]{1,40}$/)).max(300) }),
+      req.body,
+    );
+    const unique = [...new Set(favorites)];
+    await db
+      .updateTable('users')
+      // pg würde ein JS-Array als Postgres-Array senden → für jsonb als Text übergeben
+      .set({ favorites: JSON.stringify(unique) as unknown as string[] })
+      .where('id', '=', user.id)
+      .execute();
+    return { favorites: unique };
+  });
+
   app.get('/api/me', async (req) => {
     const user = requireUser(req);
     const row = await db

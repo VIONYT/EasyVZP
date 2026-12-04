@@ -411,8 +411,17 @@ async function drawLegend(pdf: jsPDF, entries: LegendEntry[], tb: Box, f: Box) {
         pdf.setDrawColor('#d32f2f');
         pdf.setLineDashPattern([1, 1], 0);
       } else pdf.setDrawColor(e.line.color);
+      if (e.line.style === 'roadMarking') pdf.setLineDashPattern([2, 1.5], 0);
       pdf.line(sym.x, my, sym.x + sym.w, my);
       pdf.setLineDashPattern([], 0);
+      if (e.line.style === 'guardrail') {
+        pdf.setLineWidth(0.3);
+        pdf.setDrawColor('#ffffff');
+        pdf.line(sym.x, my, sym.x + sym.w, my);
+      }
+    } else if (e.point) {
+      pdf.setFillColor(e.point.color);
+      pdf.circle(sym.x + sym.w / 2, sym.y + sym.h / 2, 1.4, 'F');
     } else if (e.area) {
       pdf.setLineWidth(0.3);
       pdf.setDrawColor(e.area.color);

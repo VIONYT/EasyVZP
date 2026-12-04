@@ -54,6 +54,8 @@ export function PropertiesPanel({
     return () => feature.un('change', k);
   }, [feature]);
   const p = feature.getProperties();
+  // Gesperrte Elemente: nur Entsperren und Duplizieren möglich
+  const canEdit = editable && !p.locked;
   const set = (key: string, value: unknown) => {
     feature.set(key, value);
     onChange();
@@ -67,7 +69,7 @@ export function PropertiesPanel({
     <NumberInput
       size="xs"
       label={label}
-      disabled={!editable}
+      disabled={!canEdit}
       min={opts.min}
       max={opts.max}
       step={opts.step}
@@ -81,7 +83,7 @@ export function PropertiesPanel({
     <Switch
       size="xs"
       label={label}
-      disabled={!editable}
+      disabled={!canEdit}
       checked={(p[key] as boolean | undefined) ?? fallback}
       onChange={(e) => set(key, e.currentTarget.checked)}
     />
@@ -90,7 +92,7 @@ export function PropertiesPanel({
     <ColorInput
       size="xs"
       label={t('props.color')}
-      disabled={!editable}
+      disabled={!canEdit}
       format="hex"
       swatches={SWATCHES}
       value={(p[key] as string | undefined) ?? fallback}
@@ -109,7 +111,7 @@ export function PropertiesPanel({
           <NumberInput
             size="xs"
             label={t('props.rotation')}
-            disabled={!editable}
+            disabled={!canEdit}
             suffix="°"
             step={1}
             value={(p.rotation as number | undefined) ?? 0}
@@ -121,7 +123,7 @@ export function PropertiesPanel({
               key={d}
               variant="default"
               size="input-xs"
-              disabled={!editable}
+              disabled={!canEdit}
               aria-label={t(d < 0 ? 'props.rotateLeft' : 'props.rotateRight')}
               onClick={() =>
                 set(
@@ -139,14 +141,14 @@ export function PropertiesPanel({
         <TextInput
           size="xs"
           label={t('props.label')}
-          disabled={!editable}
+          disabled={!canEdit}
           maxLength={200}
           value={(p.label as string | undefined) ?? ''}
           onChange={(e) => set('label', e.currentTarget.value || undefined)}
         />
         <SubSigns
           ids={(p.subSigns as string[] | undefined) ?? []}
-          editable={editable}
+          editable={canEdit}
           onChange={(v) => set('subSigns', v.length ? v : undefined)}
         />
       </>
@@ -158,13 +160,15 @@ export function PropertiesPanel({
         <Select
           size="xs"
           label={t('props.style')}
-          disabled={!editable}
+          disabled={!canEdit}
           allowDeselect={false}
           value={p.style as string}
-          data={(['line', 'barrier', 'arrow', 'ruler'] as const).map((v) => ({
-            value: v,
-            label: t(`tools.${v}`),
-          }))}
+          data={(['line', 'barrier', 'guardrail', 'roadMarking', 'arrow', 'ruler'] as const).map(
+            (v) => ({
+              value: v,
+              label: t(`tools.${v}`),
+            }),
+          )}
           onChange={(v) => v && set('style', v)}
         />
         {p.style !== 'barrier' && color('color', '#1c1c1c')}
@@ -184,7 +188,7 @@ export function PropertiesPanel({
         {color('color', '#1c1c1c')}
         <SegmentedControl
           size="xs"
-          disabled={!editable}
+          disabled={!canEdit}
           value={(p.fill as string | undefined) ?? 'none'}
           onChange={(v) => set('fill', v)}
           data={(['none', 'solid', 'hatch'] as const).map((v) => ({
@@ -198,6 +202,11 @@ export function PropertiesPanel({
         <Text size="sm">
           {t('props.area')}: {formatArea(groundArea(ring.slice(0, -1)))}
         </Text>
+        {p.style === 'circle' && (
+          <Text size="sm">
+            {t('props.radius')}: {formatMeters(Math.sqrt(groundArea(ring.slice(0, -1)) / Math.PI))}
+          </Text>
+        )}
         {p.style === 'rectangle' && sides.length === 4 && (
           <Text size="sm">
             {formatMeters(sides[0]!)} × {formatMeters(sides[1]!)}
@@ -212,7 +221,7 @@ export function PropertiesPanel({
       <>
         <SignSelect
           label={t('tools.lineSign')}
-          editable={editable}
+          editable={canEdit}
           value={p.signId as string}
           onChange={(v) => set('signId', v)}
         />
@@ -222,7 +231,7 @@ export function PropertiesPanel({
           <NumberInput
             size="xs"
             label={t('props.signRotation')}
-            disabled={!editable}
+            disabled={!canEdit}
             suffix="°"
             value={(p.signRotation as number | undefined) ?? 0}
             onChange={(v) => typeof v === 'number' && set('signRotation', ((v % 360) + 360) % 360)}
@@ -231,7 +240,7 @@ export function PropertiesPanel({
           <ActionIcon
             variant="default"
             size="input-xs"
-            disabled={!editable}
+            disabled={!canEdit}
             aria-label={t('props.flip')}
             onClick={() =>
               set('signRotation', (((p.signRotation as number | undefined) ?? 0) + 180) % 360)
@@ -245,11 +254,26 @@ export function PropertiesPanel({
         <Text size="sm">
           {t('props.signCount', { count: n })} · {formatMeters(groundLength(coords))}
         </Text>
-        {editable && (
+        {canEdit && (
           <Button size="compact-xs" variant="default" w="fit-content" onClick={onContinue}>
             {t('props.continue')}
           </Button>
         )}
+      </>
+    );
+  } else if (p.kind === 'point') {
+    body = (
+      <>
+        {color('color', '#d32f2f')}
+        {num('sizeM', t('props.pointSize'), { min: 0.1, max: 20, step: 0.1, suffix: ' m' }, 0.8)}
+        <TextInput
+          size="xs"
+          label={t('props.label')}
+          disabled={!canEdit}
+          maxLength={200}
+          value={(p.label as string | undefined) ?? ''}
+          onChange={(e) => set('label', e.currentTarget.value || undefined)}
+        />
       </>
     );
   } else if (p.kind === 'text') {
@@ -258,7 +282,7 @@ export function PropertiesPanel({
         <Textarea
           size="xs"
           label={t('props.text')}
-          disabled={!editable}
+          disabled={!canEdit}
           autosize
           minRows={2}
           maxLength={1000}
@@ -288,14 +312,25 @@ export function PropertiesPanel({
       <Title order={5}>{t(`props.kind.${p.kind as string}`)}</Title>
       {body}
       {editable && (
-        <Group gap="xs" mt="xs">
-          <Button size="compact-xs" variant="default" onClick={onDuplicate}>
-            {t('props.duplicate')}
-          </Button>
-          <Button size="compact-xs" color="red" variant="light" onClick={onDelete}>
-            {t('common.delete')}
-          </Button>
-        </Group>
+        <>
+          <Switch
+            size="xs"
+            mt="xs"
+            label={t('props.locked')}
+            checked={!!p.locked}
+            onChange={(e) => set('locked', e.currentTarget.checked || undefined)}
+          />
+          <Group gap="xs">
+            <Button size="compact-xs" variant="default" onClick={onDuplicate}>
+              {t('props.duplicate')}
+            </Button>
+            {canEdit && (
+              <Button size="compact-xs" color="red" variant="light" onClick={onDelete}>
+                {t('common.delete')}
+              </Button>
+            )}
+          </Group>
+        </>
       )}
     </Stack>
   );

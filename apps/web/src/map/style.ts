@@ -3,7 +3,7 @@ import type { FeatureLike } from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import LineString from 'ol/geom/LineString';
 import type Polygon from 'ol/geom/Polygon';
-import { Fill, Icon, RegularShape, Stroke, Style, Text } from 'ol/style';
+import { Circle as CircleStyle, Fill, Icon, RegularShape, Stroke, Style, Text } from 'ol/style';
 import {
   formatArea,
   formatMeters,
@@ -54,7 +54,7 @@ export function signLineSigns(
   }));
 }
 
-export type LineStyleName = 'line' | 'barrier' | 'arrow' | 'ruler';
+export type LineStyleName = 'line' | 'barrier' | 'guardrail' | 'roadMarking' | 'arrow' | 'ruler';
 export interface LineProps {
   kind: 'line';
   style: LineStyleName;
@@ -65,13 +65,23 @@ export interface LineProps {
 }
 export interface AreaProps {
   kind: 'area';
-  style: 'area' | 'workArea' | 'rectangle';
+  style: 'area' | 'workArea' | 'rectangle' | 'circle';
   color?: string;
   fill?: 'none' | 'solid' | 'hatch';
   widthM?: number;
   showSideLengths?: boolean;
   showArea?: boolean;
 }
+export interface PointProps {
+  kind: 'point';
+  color?: string;
+  sizeM?: number;
+  label?: string;
+}
+/** Strich/Lücke gestrichelter Linien in Metern (Fahrbahnmarkierung als Leitlinie 3/6 m). */
+export const dashMeters = (style?: string): [number, number] =>
+  style === 'roadMarking' ? [3, 6] : [1.5, 1.5];
+
 export interface TextProps {
   kind: 'text';
   text: string;
@@ -218,12 +228,22 @@ function lineStyles(p: LineProps, g: LineString, resolution: number): Style[] {
       }),
     );
   } else {
-    const dash = px(1.5, lat, resolution);
+    const dash = dashMeters(p.style).map((m) => px(m, lat, resolution));
     styles.push(
       new Style({
-        stroke: new Stroke({ color, width, lineDash: p.dashed ? [dash, dash] : undefined }),
+        stroke: new Stroke({
+          color,
+          width,
+          lineDash: p.dashed ? dash : undefined,
+          lineCap: 'butt',
+        }),
       }),
     );
+    // Schutzplanke: heller Mittelstreifen, damit sie sich von einer Linie unterscheidet
+    if (p.style === 'guardrail')
+      styles.push(
+        new Style({ stroke: new Stroke({ color: '#ffffff', width: Math.max(1, width / 3) }) }),
+      );
   }
   if (p.style === 'arrow' && coords.length > 1) {
     const [a, b] = [coords[coords.length - 2]!, coords[coords.length - 1]!];
@@ -340,6 +360,21 @@ export function featureStyle(f: FeatureLike, resolution: number): Style[] {
       return areaStyles(p as AreaProps, g as Polygon, resolution);
     case 'text':
       return textStyles(p as TextProps, g as Point, resolution);
+    case 'point': {
+      const pp = p as PointProps;
+      const c = (g as Point).getCoordinates();
+      const r = Math.max(4, px((pp.sizeM ?? 0.8) / 2, latFromY(c[1]!), resolution));
+      return [
+        new Style({
+          image: new CircleStyle({
+            radius: r,
+            fill: new Fill({ color: pp.color ?? '#d32f2f' }),
+            stroke: new Stroke({ color: '#ffffff', width: 1.5 }),
+          }),
+          text: pp.label ? label(pp.label, { offsetY: r + 10 }) : undefined,
+        }),
+      ];
+    }
     case 'signLine': {
       const sl = p as SignLineProps;
       const coords = (g as LineString).getCoordinates();

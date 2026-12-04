@@ -112,6 +112,9 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U35 | Image nur für amd64 (kein arm64, z. B. Raspberry Pi) (M8) | 💤 | `platforms: linux/amd64,linux/arm64` im Release, argon2-Build für arm64 prüfen |
 | U36 | Vorab-Laden: Luftbild bis z19, Grundkarte bis z15; läuft nur im Prozess (Neustart bricht ab), Fortschritt nicht in der Oberfläche (M8) | 💤 | Fortschrittsanzeige/Abbruch, falls gewünscht |
 | U37 | Leere Variablen aus compose (`ADMIN_EMAIL=` nach dem ersten Start) ließen den Start scheitern (M8) | ✅ (M8) | gelöst: leere Werte gelten als nicht gesetzt |
+| U38 | Kreis wird als 64-Eck gespeichert; Eckpunkt ziehen verformt ihn (wie U23 beim Rechteck) (M9) | 💤 | Radius-Eingabe im Panel bzw. eigene Kreis-Geometrie |
+| U39 | „Häufig verwendet“ zählt nur je Browser (localStorage), Favoriten dagegen am Konto (M9) | 💤 | Zähler bei Bedarf ebenfalls am Konto speichern |
+| U40 | Mehrfachauswahl: keine gemeinsame Eigenschaftenänderung (z. B. Größe aller Schilder), kein Drehen der Gruppe (M9) | 💤 | bei Bedarf gemeinsame Felder im Mehrfach-Panel |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

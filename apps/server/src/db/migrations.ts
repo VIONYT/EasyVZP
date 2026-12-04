@@ -113,4 +113,13 @@ export const migrations: Record<string, Migration> = {
       await db.schema.createIndex('exports_plan_id').on('exports').column('plan_id').execute();
     },
   },
+  // Favoriten im Schilderkatalog je Nutzer (Liste von Zeichen-Nummern)
+  '005_favorites': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .alterTable('users')
+        .addColumn('favorites', 'jsonb', (c) => c.notNull().defaultTo(sql`'[]'::jsonb`))
+        .execute();
+    },
+  },
 };

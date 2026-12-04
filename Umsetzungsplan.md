@@ -295,8 +295,9 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | **M6** ✅ | Schilder entlang einer Linie | `placeAlongLine` + Tests, Auswahl-Dialog, Panel (Größe, Abstand, Drehung, Linie anzeigen, Fortsetzen) | Leitbaken alle 10 m um eine Ecke korrekt ausgerichtet |
 | **M7** ✅ | Export komplett | Zwei-Stufen-Dialog, mehrere Bereiche, Schriftfeld mit allen Feldern + Revisionen + UTM 32, Legende (auto, abwählbar), Schilderübersicht-Seite, Plan-JSON im PDF, Export-Datensatz speichern | Behördentauglicher Beispielplan A3 1:500; Text im PDF durchsuchbar |
 | **M8** ✅ (Tag/GHCR-Veröffentlichung offen → Research.md U34) | Härtung & Release v0.1.0 | Restliche Sicherheits-Checkliste, Vorab-Laden, LRU-Bereinigung, Fehlerseiten, README (Installation, Traefik, Backup mit `pg_dump`), Release-Workflow GHCR | `docker compose pull && up` mit GHCR-Image auf frischem Server funktioniert |
+| **M9** ✅ | Arbeitsfluss (aus P1) | Mehrfachauswahl (Strg/Cmd + Rahmen, Shift + Klick; gemeinsam verschieben, duplizieren, löschen, sperren), Favoriten (am Konto) + „Häufig verwendet“ (je Browser), Element sperren, Kreis, Punkt, Schutzplanke, Fahrbahnmarkierung (gelb, 3/6 m) – in Karte, Legende, Übersicht und PDF | Browsertest „Arbeitsfluss“ (Chromium) |
 
-**Danach (P1, Reihenfolge nach Bedarf):** Ebenen, Mehrfachauswahl + „Auswahl als Vorlage“, Favoriten + Häufig verwendet, Schilderkombinationen, Regelplan-Pakete, eigene Schilder (leere Vorlagen + Text), PDF/Bild-Hintergrund + Kalibrierung, Lese-Links, frühere Exporte (Liste, auf Karte zeigen, erneut öffnen), Element sperren, Textvorlagen, Excel-Export der Schilderübersicht, Kreis/Punkt/Schutzplanke/Fahrbahnmarkierung.
+**Danach (P1, Reihenfolge nach Bedarf):** Ebenen, „Auswahl als Vorlage“, Schilderkombinationen, Regelplan-Pakete, eigene Schilder (leere Vorlagen + Text), PDF/Bild-Hintergrund + Kalibrierung, Lese-Links, frühere Exporte (Liste, auf Karte zeigen, erneut öffnen), Textvorlagen, Excel-Export der Schilderübersicht.
 **P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.
 
 ## 15. Risiken und Gegenmaßnahmen

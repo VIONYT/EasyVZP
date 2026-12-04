@@ -199,7 +199,13 @@
       "ueberleitung": "Überleitungs- und Einengungstafeln",
       "einrichtung": "Verkehrseinrichtungen",
       "zusatz": "Zusatzzeichen"
-    }
+    },
+    "favorites": "Favoriten",
+    "frequent": "Häufig verwendet",
+    "favorite": "Zeichen {{id}} zu den Favoriten",
+    "unfavorite": "Zeichen {{id}} aus den Favoriten entfernen",
+    "noFavorites": "Noch keine Favoriten – Stern ☆ an einem Zeichen anklicken.",
+    "noFrequent": "Noch nichts gesetzt."
   },
   "tools": {
     "title": "Zeichnen",
@@ -222,7 +228,11 @@
     "lockAngle": "Winkel sperren",
     "signLine": "Schilder entlang Linie",
     "lineSign": "Schild",
-    "hintSignLine": "Linie zeichnen: alle paar Meter wird das Schild gesetzt und an der Linie ausgerichtet. Enter/Doppelklick = fertig, Esc = abbrechen."
+    "hintSignLine": "Linie zeichnen: alle paar Meter wird das Schild gesetzt und an der Linie ausgerichtet. Enter/Doppelklick = fertig, Esc = abbrechen.",
+    "guardrail": "Schutzplanke",
+    "roadMarking": "Markierung",
+    "circle": "Kreis",
+    "point": "Punkt"
   },
   "props": {
     "kind": {
@@ -230,7 +240,8 @@
       "line": "Linie",
       "area": "Fläche",
       "text": "Text",
-      "signLine": "Schilder entlang Linie"
+      "signLine": "Schilder entlang Linie",
+      "point": "Punkt"
     },
     "color": "Farbe",
     "sizeM": "Größe (längere Seite)",
@@ -270,7 +281,15 @@
     "showLine": "Linie anzeigen",
     "signCount_one": "{{count}} Schild",
     "signCount_other": "{{count}} Schilder",
-    "continue": "Fortsetzen"
+    "continue": "Fortsetzen",
+    "radius": "Radius",
+    "pointSize": "Durchmesser",
+    "locked": "Gesperrt (nicht verschieben/ändern/löschen)",
+    "multi_one": "{{count}} Element ausgewählt",
+    "multi_other": "{{count}} Elemente ausgewählt",
+    "multiHint": "Gemeinsam verschieben: an einem ausgewählten Element ziehen. Strg/Cmd + Rahmen ziehen ergänzt die Auswahl, Shift + Klick schaltet einzelne Elemente um.",
+    "lockAll": "Alle sperren",
+    "unlockAll": "Alle entsperren"
   },
   "export": {
     "open": "Export …",

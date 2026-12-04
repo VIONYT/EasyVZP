@@ -15,6 +15,7 @@ export interface DB {
     signature: Buffer | null;
     created_at: Generated<Date>;
     updated_at: Generated<Date>;
+    favorites: Generated<string[]>;
   };
   sessions: {
     id: string; // SHA-256 des Tokens, nie das Token selbst

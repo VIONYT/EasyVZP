@@ -343,3 +343,31 @@ describe('Notfall-Zugang (reset-admin)', () => {
     await expect(resetAdmin(db, 'niemand@firma.de')).rejects.toThrow(/Kein Konto/);
   });
 });
+
+describe('Favoriten', () => {
+  it('speichert je Nutzer eine bereinigte Liste und prüft die Nummern', async () => {
+    const { db, app } = await setup();
+    await createUser(db, 'anna@firma.de');
+    await createUser(db, 'ben@firma.de');
+    const anna = await login(app, 'anna@firma.de');
+    const ben = await login(app, 'ben@firma.de');
+    const put = (s: typeof anna, favorites: unknown) =>
+      app.inject({
+        method: 'PUT',
+        url: '/api/me/favorites',
+        headers: authed(s),
+        payload: { favorites },
+      });
+    expect((await put(anna, ['605-10', '250', '605-10'])).json().favorites).toEqual([
+      '605-10',
+      '250',
+    ]);
+    expect((await put(anna, ['<script>'])).statusCode).toBe(400);
+    const get = (s: typeof anna) =>
+      app
+        .inject({ method: 'GET', url: '/api/me/favorites', headers: authed(s) })
+        .then((r) => r.json().favorites);
+    expect(await get(anna)).toEqual(['605-10', '250']);
+    expect(await get(ben)).toEqual([]);
+  });
+});
