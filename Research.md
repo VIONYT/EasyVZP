@@ -76,7 +76,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 
 | Nr. | Punkt | Dringlichkeit | Vorschlag |
 |---|---|---|---|
-| U1 | **Export und Editor in Firefox und Safari ungetestet** – in dieser Sitzung ist nur Chromium vorhanden (M1- und M5-Abnahme verlangen alle drei) | ⚠️ | Playwright-E2E in GitHub Actions mit Firefox + WebKit und **Test-Kacheln** (keine echten Landesdienste im CI); bis dahin manueller Test durch dich |
+| U1 | Firefox und Safari | ✅ (M13) | gelöst: Playwright-Browsertests (Zeichnen, Rückgängig, Neuladen, PDF-Export, Lese-Link) laufen in der CI in Chromium, Firefox und WebKit (Safari-Engine) – 7/7 grün; echtes Safari auf macOS/iOS weiterhin von Hand prüfen, Luftbild-/Kartenexport nur in Chromium getestet |
 | U2 | Docker-Image | ✅ (M8) | gelöst: Image 0.1.0 gebaut (fehlendes `packages/shared` vor `npm ci` ergänzt), mit compose auf leerem Stand gestartet, Neustart behält Daten; CI startet den Stack bei jedem Lauf |
 | U3 | **Luftbild NI langsam** (~1–2 s je Kachel): A0 ohne Cache ~2 min, mit Cache ~6 s | ⚠️ | Vorab-Laden früher umsetzen (statt M8); **Metakacheln** prüfen (ein WMS-Bild 1024 px für 4×4 Kacheln → 16× weniger Anfragen) |
 | U4 | Ländergrenzen aus VG2500 sind grob: Kacheln nahe einer Landesgrenze können dem Nachbarland zugeordnet werden (Luftbild fehlt dort) | 💤 | VG250 (genauer) oder an Grenzen beide Dienste abfragen und kombinieren |
