@@ -269,5 +269,43 @@
     "signCount_one": "{{count}} Schild",
     "signCount_other": "{{count}} Schilder",
     "continue": "Fortsetzen"
+  },
+  "export": {
+    "open": "Export …",
+    "stepAreas": "1 · Bereiche",
+    "stepBlock": "2 · Schriftfeld & Inhalt",
+    "areasHint": "Jeder Bereich wird eine PDF-Seite. Rahmen auf der Karte verschieben; Drehung übernimmt beim Hinzufügen die Kartendrehung.",
+    "sheet": "Blatt {{n}}",
+    "show": "Zeigen",
+    "removeArea": "Blatt {{n}} entfernen",
+    "rotation": "Drehung",
+    "addArea": "Bereich in Kartenmitte hinzufügen",
+    "client": "Bauherr",
+    "address": "Ort / Adresse",
+    "periodFrom": "Maßnahme von",
+    "periodTo": "bis",
+    "description": "Beschreibung",
+    "drawingDate": "Zeichnungsdatum",
+    "version": "Version",
+    "responsible": "Verantwortliche Person (unterschreibt)",
+    "responsibleNone": "– keine –",
+    "noSignature": "Für diese Person ist keine Unterschrift hinterlegt (Profil).",
+    "revisions": "Revisionen",
+    "revIndex": "Index",
+    "revDate": "Datum",
+    "revText": "Änderung",
+    "addRevision": "Revision hinzufügen",
+    "contents": "Inhalt",
+    "opt": {
+      "logo": "Logo",
+      "signature": "Unterschrift",
+      "legend": "Legende",
+      "overview": "Schilderübersicht"
+    },
+    "dpiDefault": "nach Format (z. B. {{dpi}})",
+    "legend": "Legende (abwählen / umbenennen)",
+    "legendName": "Bezeichnung in der Legende",
+    "create_one": "PDF erzeugen ({{count}} Blatt)",
+    "create_other": "PDF erzeugen ({{count}} Blätter)"
   }
 }

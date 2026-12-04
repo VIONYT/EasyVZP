@@ -9,7 +9,6 @@ import {
   Loader,
   NumberInput,
   Paper as Card,
-  Progress,
   SegmentedControl,
   Select,
   Switch,
@@ -30,24 +29,26 @@ import Modify from 'ol/interaction/Modify';
 import Snap from 'ol/interaction/Snap';
 import type Draw from 'ol/interaction/Draw';
 import Collection from 'ol/Collection';
-import { fromExtent } from 'ol/geom/Polygon';
+import Polygon, { fromExtent } from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
-import { Fill, Stroke, Style } from 'ol/style';
+import { Fill, Stroke, Style, Text as TextStyle } from 'ol/style';
 import 'ol/ol.css';
-import {
-  PAPER_SIZES_MM,
-  defaultDpi,
-  exportPage,
-  mercatorScaleX,
-  mercatorScaleY,
-  bearing,
-  pointAt,
-  type Paper,
-} from '@easyvzp/shared';
+import { mercatorScaleX, mercatorScaleY, bearing, pointAt } from '@easyvzp/shared';
 import { api, type User } from '../api';
 import { createBackground, type Basemap } from '../map/layers';
 import { featureStyle, selectedStyle } from '../map/style';
-import { exportPdf } from '../export/exportPdf';
+import { exportPdf, type Company } from '../export/exportPdf';
+import {
+  DEFAULT_SETTINGS,
+  areaFrame,
+  legendEntries,
+  signOverview,
+  type ExportArea,
+  type ExportSettings,
+  type LegendOverrides,
+  type PlanMeta,
+} from '../export/model';
+import { ExportPanel, type ExportDoc } from './ExportPanel';
 import { usePlanSession, type SaveState } from './usePlanSession';
 import { CatalogSidebar, SIGN_DRAG_TYPE } from './CatalogSidebar';
 import { DEFAULT_SIGN_SIZE_M, loadCatalog, type SignEntry } from '../catalog';
@@ -80,6 +81,7 @@ interface LoadedPlan {
   background: 'map' | 'blank';
   status: string;
   version: number;
+  responsible_user_id: string | null;
   content: PlanContent;
 }
 
@@ -135,10 +137,18 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const draw = useRef<Draw | null>(null);
   const sketch = useRef<Feature | null>(null);
   const [background, setBackground] = useState<Basemap>('basemap');
-  const [paper, setPaper] = useState<Paper>('A4');
-  const [landscape, setLandscape] = useState(true);
-  const [scale, setScale] = useState<number>(500);
-  const [dpi, setDpi] = useState<number>(defaultDpi('A4'));
+  const [doc, setDoc] = useState<ExportDoc>(() => ({
+    exportAreas: (plan.content.exportAreas as ExportArea[] | undefined) ?? [],
+    meta: (plan.content.meta as PlanMeta | undefined) ?? {},
+    legend: (plan.content.legend as LegendOverrides | undefined) ?? {},
+    exportSettings: {
+      ...DEFAULT_SETTINGS,
+      ...(plan.content.exportSettings as Partial<ExportSettings> | undefined),
+    },
+  }));
+  const [exportOpen, setExportOpen] = useState(false);
+  const [responsibleId, setResponsibleId] = useState(plan.responsible_user_id);
+  const areaTranslate = useRef(new Translate({ layers: [] }));
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Feature | null>(null);
@@ -167,6 +177,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         zoom: view.getZoom()!,
         rotation: view.getRotation(),
       },
+      ...doc,
       features: geojson.writeFeaturesObject(source.current.getFeatures()),
     };
   };
@@ -188,6 +199,18 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     multiRef.current = multi;
     lineSignRef.current = lineSign;
   }, [selectedSign, editable, tool, multi, lineSign]);
+
+  /** Exportbereiche/Schriftfeld ändern; nur mit Sperre wird gespeichert (sonst nur lokal für den Export). */
+  const updateDoc = (patch: Partial<ExportDoc>) => {
+    setDoc((d) => ({ ...d, ...patch }));
+    if (editable) schedule();
+  };
+  const updateDocRef = useRef(updateDoc);
+  const docRef = useRef(doc);
+  useEffect(() => {
+    updateDocRef.current = updateDoc;
+    docRef.current = doc;
+  });
 
   /** Nach jeder abgeschlossenen Aktion: Schnappschuss für Rückgängig + Autosave. */
   const commit = () => {
@@ -243,19 +266,40 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     });
     translate.current = new Translate({ layers: [featureLayer], hitTolerance: 6 });
     const modify = new Modify({ features: modifyFeatures.current, pixelTolerance: 8 });
+    const areaLayer = new VectorLayer({
+      source: areaSource.current,
+      style: (f) => [
+        new Style({
+          stroke: new Stroke({ color: '#1971c2', width: 2, lineDash: [8, 6] }),
+          fill: new Fill({ color: 'rgba(25,113,194,0.06)' }),
+          text: new TextStyle({
+            text: String(f.get('label')),
+            font: 'bold 13px sans-serif',
+            fill: new Fill({ color: '#1971c2' }),
+            backgroundFill: new Fill({ color: 'rgba(255,255,255,0.85)' }),
+            padding: [2, 4, 2, 4],
+          }),
+        }),
+      ],
+    });
+    areaTranslate.current = new Translate({ layers: [areaLayer], hitTolerance: 4 });
+    areaTranslate.current.on('translateend', (e) => {
+      // neue Mitte = Mittelpunkt des verschobenen Rechtecks
+      const f = e.features.item(0);
+      const ring = (f.getGeometry() as Polygon).getCoordinates()[0]!;
+      const c = [(ring[0]![0]! + ring[2]![0]!) / 2, (ring[0]![1]! + ring[2]![1]!) / 2];
+      const areas = docRef.current.exportAreas.map((a) =>
+        a.id === f.getId() ? { ...a, center: toLonLat(c) as [number, number] } : a,
+      );
+      updateDocRef.current({ exportAreas: areas });
+    });
     const center = fromLonLat(plan.content.view.center);
     const layers = [
       ...(plan.background === 'map'
         ? [createBackground('basemap')]
         : [blankSheet(center, plan.content.blankSize!)]),
       featureLayer,
-      new VectorLayer({
-        source: areaSource.current,
-        style: new Style({
-          stroke: new Stroke({ color: '#1971c2', width: 2, lineDash: [8, 6] }),
-          fill: new Fill({ color: 'rgba(25,113,194,0.06)' }),
-        }),
-      }),
+      areaLayer,
     ];
     const view = new View({
       center,
@@ -268,6 +312,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     map.addInteraction(select.current);
     map.addInteraction(translate.current);
     map.addInteraction(modify);
+    map.addInteraction(areaTranslate.current);
     // Neuer Plan mit weißem Hintergrund: Blatt einpassen statt Deutschland-Übersicht
     if (plan.background === 'blank' && plan.version === 1) {
       view.fit(sheetExtent(center, plan.content.blankSize!), { padding: [40, 40, 40, 40] });
@@ -297,9 +342,26 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 
   // Auswahl/Verschieben nur ohne aktives Zeichenwerkzeug; Verschieben nur mit Sperre
   useEffect(() => {
-    select.current.setActive(!tool && !selectedSign);
-    translate.current.setActive(editable && !tool && !selectedSign);
-  }, [editable, tool, selectedSign]);
+    select.current.setActive(!tool && !selectedSign && !exportOpen);
+    translate.current.setActive(editable && !tool && !selectedSign && !exportOpen);
+    areaTranslate.current.setActive(exportOpen);
+  }, [editable, tool, selectedSign, exportOpen]);
+
+  // Exportbereiche (nur bei offenem Export-Panel) als gedrehte Rechtecke auf der Karte
+  useEffect(() => {
+    areaSource.current.clear();
+    if (!exportOpen) return;
+    doc.exportAreas.forEach((a, i) => {
+      try {
+        const f = new Feature(new Polygon([areaFrame(a).ring]));
+        f.setId(a.id);
+        f.set('label', t('export.sheet', { n: i + 1 }));
+        areaSource.current.addFeature(f);
+      } catch {
+        // ungültiger Maßstab: Bereich nicht zeichnen
+      }
+    });
+  }, [doc.exportAreas, exportOpen, t]);
 
   // Zeichen-Controller: Draw + Einrasten (Snap) für das gewählte Werkzeug
   useEffect(() => {
@@ -427,56 +489,98 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       mapRef.current?.getLayers().setAt(0, createBackground(background));
   }, [background, plan.background]);
 
-  // Exportbereich als Rechteck um die Kartenmitte anzeigen
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const update = () => {
-      const c = map.getView().getCenter() as [number, number];
-      try {
-        const p = exportPage({ paper, landscape, scale, dpi, centerLat: toLonLat(c)[1]! });
-        const [w, h] = p.frame3857;
-        areaSource.current.clear();
-        areaSource.current.addFeature(
-          new Feature(fromExtent([c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2])),
-        );
-      } catch {
-        areaSource.current.clear();
-      }
-    };
-    update();
-    map.on('moveend', update);
-    return () => map.un('moveend', update);
-  }, [paper, landscape, scale, dpi]);
+  const addArea = () => {
+    const v = mapRef.current!.getView();
+    const last = doc.exportAreas.at(-1);
+    updateDoc({
+      exportAreas: [
+        ...doc.exportAreas,
+        {
+          id: crypto.randomUUID(),
+          center: toLonLat(v.getCenter()!) as [number, number],
+          paper: last?.paper ?? 'A3',
+          landscape: last?.landscape ?? true,
+          scale: last?.scale ?? 500,
+          rotation: Math.round((v.getRotation() * 180) / Math.PI),
+        },
+      ],
+    });
+  };
+  const showArea = (a: ExportArea) => {
+    const v = mapRef.current!.getView();
+    v.setRotation((a.rotation * Math.PI) / 180);
+    v.fit(new Polygon([areaFrame(a).ring]), { padding: [40, 40, 40, 40] });
+  };
+  const openExport = () => {
+    setExportOpen((o) => !o);
+    setTool(null);
+    setSelectedSign(null);
+    choose(null);
+    if (!exportOpen && doc.exportAreas.length === 0) addArea();
+  };
+
+  const legendFor = (features: Feature[]) => {
+    const names = doc.legend.names ?? {};
+    return legendEntries(features)
+      .filter((e) => !doc.legend.hidden?.includes(e.key))
+      .map((e) => ({ ...e, label: names[e.key]?.trim() || e.label }));
+  };
 
   const runExport = async () => {
     setError(null);
     setProgress(0);
     try {
-      const map = mapRef.current!;
-      const center = map.getView().getCenter() as [number, number];
-      const area = areaSource.current.getFeatures()[0]?.getGeometry()?.getExtent();
-      if (!area) throw new Error(t('prototype.noArea'));
-      const bbox = [...toLonLat(area.slice(0, 2)), ...toLonLat(area.slice(2))].join(',');
-      const attr = await api<{ basemap: string; dop: string[] }>(`/tiles/attribution?bbox=${bbox}`);
+      const features = source.current.getFeatures();
       const bg = plan.background === 'blank' ? 'blank' : background;
+      const s = doc.exportSettings;
+      const settings = await api<{ settings: Company; hasLogo: boolean }>('/api/settings');
+      const logo = s.logo && settings.hasLogo ? await dataUrl('/api/settings/logo') : undefined;
+      const signature =
+        s.signature && responsibleId
+          ? await dataUrl(`/api/users/${responsibleId}/signature`)
+          : undefined;
+      const names = await api<{ users: { id: string; name: string }[] }>('/api/users/names');
+      const snapshot = content();
       const blob = await exportPdf({
-        center,
-        paper,
-        landscape,
-        scale,
-        dpi,
+        areas: doc.exportAreas,
         background: bg,
-        attribution: bg === 'dop' ? attr.dop.join(' · ') : bg === 'basemap' ? attr.basemap : '',
-        title: plan.name,
-        features: source.current.getFeatures(),
+        features,
+        settings: s,
+        planName: plan.name,
+        projectName: plan.project_name,
+        meta: doc.meta,
+        responsibleName: names.users.find((u) => u.id === responsibleId)?.name,
+        company: settings.settings,
+        logo,
+        signature,
+        legend: legendFor(features),
+        overview: signOverview(features),
+        attribution: async (a) => {
+          if (bg === 'blank') return '';
+          const ring = areaFrame(a).ring.map((c) => toLonLat(c));
+          const xs = ring.map((c) => c[0]!);
+          const ys = ring.map((c) => c[1]!);
+          const bbox = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].join(
+            ',',
+          );
+          const attr = await api<{ basemap: string; dop: string[] }>(
+            `/tiles/attribution?bbox=${bbox}`,
+          );
+          return bg === 'dop' ? attr.dop.join(' · ') : attr.basemap;
+        },
+        snapshot,
         onProgress: (d, n) => setProgress(Math.round((d / n) * 100)),
       });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${plan.name}-${paper}.pdf`;
+      a.download = `${plan.name}.pdf`;
       a.click();
       URL.revokeObjectURL(a.href);
+      // Export-Datensatz (Parameter + Stand) – Fehler hier verhindern den Download nicht
+      void api(`/api/plans/${plan.id}/exports`, 'POST', {
+        params: { areas: doc.exportAreas, settings: s, background: bg },
+        snapshot,
+      }).catch(() => undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -537,56 +641,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             />
           </>
         )}
-        <Select
-          aria-label={t('prototype.paper')}
-          w={80}
+        <Button
           size="xs"
-          value={paper}
-          allowDeselect={false}
-          data={Object.keys(PAPER_SIZES_MM)}
-          onChange={(v) => {
-            const p = (v ?? 'A4') as Paper;
-            setPaper(p);
-            setDpi(defaultDpi(p));
-          }}
-        />
-        <Switch
-          size="xs"
-          label={t('prototype.landscape')}
-          checked={landscape}
-          onChange={(e) => setLandscape(e.currentTarget.checked)}
-        />
-        <NumberInput
-          size="xs"
-          aria-label={t('prototype.scale')}
-          leftSection="1:"
-          w={100}
-          min={50}
-          max={10000}
-          value={scale}
-          onChange={(v) => setScale(Number(v) || 0)}
-        />
-        <NumberInput
-          size="xs"
-          aria-label={t('prototype.dpi')}
-          rightSection="dpi"
-          w={90}
-          min={72}
-          max={600}
-          value={dpi}
-          onChange={(v) => setDpi(Number(v) || 0)}
-        />
-        <Button size="xs" onClick={runExport} loading={progress !== null}>
-          {t('prototype.export')}
+          variant={exportOpen ? 'filled' : 'default'}
+          aria-pressed={exportOpen}
+          onClick={openExport}
+        >
+          {t('export.open')}
         </Button>
-        {progress !== null && (
-          <Progress value={progress} w={100} aria-label={t('prototype.progress')} />
-        )}
-        {error && (
-          <Text c="red" size="sm" role="alert">
-            {error}
-          </Text>
-        )}
       </Group>
       <Group
         px="xs"
@@ -792,7 +854,26 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             </Card>
           )}
         </div>
-        {selected && (
+        {exportOpen && (
+          <ExportPanel
+            doc={doc}
+            update={updateDoc}
+            editable={editable}
+            userName={user.name}
+            responsibleId={responsibleId}
+            onResponsible={(id) => {
+              setResponsibleId(id);
+              void api(`/api/plans/${plan.id}`, 'PATCH', { responsibleUserId: id });
+            }}
+            legendCandidates={() => legendEntries(source.current.getFeatures())}
+            onAddArea={addArea}
+            onShowArea={showArea}
+            onExport={() => void runExport()}
+            progress={progress}
+            error={error}
+          />
+        )}
+        {selected && !exportOpen && (
           <PropertiesPanel
             onContinue={() => {
               continueRef.current = selected;
@@ -833,5 +914,18 @@ function blankSheet(center: number[], size: { widthM: number; lengthM: number })
       fill: new Fill({ color: '#ffffff' }),
       stroke: new Stroke({ color: '#adb5bd', width: 1 }),
     }),
+  });
+}
+
+/** Bild vom eigenen Server als Data-URL (für jsPDF); fehlt es, wird es ausgelassen. */
+async function dataUrl(url: string): Promise<string | undefined> {
+  const r = await fetch(url);
+  if (!r.ok) return undefined;
+  const blob = await r.blob();
+  return new Promise((resolve) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result as string);
+    fr.onerror = () => resolve(undefined);
+    fr.readAsDataURL(blob);
   });
 }

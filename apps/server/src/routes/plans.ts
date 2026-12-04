@@ -54,6 +54,7 @@ const PLAN_COLUMNS = [
   'background',
   'status',
   'version',
+  'responsible_user_id',
   'updated_at',
 ] as const;
 
@@ -167,9 +168,18 @@ export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
         name: name.optional(),
         projectId: z.uuid().optional(),
         status: z.enum(['active', 'archived', 'deleted']).optional(),
+        responsibleUserId: z.uuid().nullable().optional(),
       }),
       req.body,
     );
+    if (body.responsibleUserId) {
+      const u = await db
+        .selectFrom('users')
+        .select('active')
+        .where('id', '=', body.responsibleUserId)
+        .executeTakeFirst();
+      if (!u?.active) throw new HttpError(400, 'invalid_user');
+    }
     if (body.projectId) {
       const target = await db
         .selectFrom('projects')
@@ -183,6 +193,9 @@ export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
       .set({
         ...(body.name !== undefined && { name: body.name }),
         ...(body.projectId !== undefined && { project_id: body.projectId }),
+        ...(body.responsibleUserId !== undefined && {
+          responsible_user_id: body.responsibleUserId,
+        }),
         ...(body.status !== undefined && statusFields(body.status)),
         // Archivieren/Löschen beendet eine laufende Bearbeitung
         ...(body.status !== undefined &&
@@ -195,6 +208,44 @@ export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
     if (!plan) throw new HttpError(404, 'not_found');
     if (body.status) await audit(db, user.id, 'plan_status', { planId: id, status: body.status });
     return { plan };
+  });
+
+  // Export-Datensatz: Parameter + Schnappschuss des Inhalts (für spätere „frühere Exporte“, P1)
+  app.post('/api/plans/:id/exports', { bodyLimit: MAX_CONTENT_BYTES }, async (req, reply) => {
+    const user = requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const body = parse(
+      z.object({ params: z.record(z.string(), z.unknown()), snapshot: content }),
+      req.body,
+    );
+    if (JSON.stringify(body.params).length > 20_000) throw new HttpError(400, 'invalid');
+    const plan = await db.selectFrom('plans').select('id').where('id', '=', id).executeTakeFirst();
+    if (!plan) throw new HttpError(404, 'not_found');
+    const row = await db
+      .insertInto('exports')
+      .values({ plan_id: id, created_by: user.id, params: body.params, snapshot: body.snapshot })
+      .returning(['id', 'created_at'])
+      .executeTakeFirstOrThrow();
+    return reply.code(201).send({ export: row });
+  });
+
+  app.get('/api/plans/:id/exports', async (req) => {
+    requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const exports = await db
+      .selectFrom('exports')
+      .leftJoin('users', 'users.id', 'exports.created_by')
+      .select([
+        'exports.id',
+        'exports.created_at',
+        'exports.params',
+        'users.name as created_by_name',
+      ])
+      .where('exports.plan_id', '=', id)
+      .orderBy('exports.created_at', 'desc')
+      .limit(100)
+      .execute();
+    return { exports };
   });
 
   app.post('/api/plans/:id/copy', async (req, reply) => {

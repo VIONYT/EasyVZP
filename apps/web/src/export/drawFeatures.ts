@@ -22,6 +22,8 @@ export interface Frame {
   mm: (groundM: number) => number;
   /** EPSG:3857-Länge → Papier-mm */
   mm3857: (d: number) => number;
+  /** Drehung der Seite gegenüber Norden (Grad, Uhrzeigersinn) */
+  rotationDeg: number;
 }
 
 const PT_PER_MM = 72 / 25.4;
@@ -180,7 +182,7 @@ function drawText(pdf: jsPDF, p: TextProps, at: [number, number], f: Frame) {
 /** Schild als Vektor: SVG in ein gedrehtes/gespiegeltes Hüll-SVG einbetten (svg2pdf kennt Transformationen). */
 async function drawSign(pdf: jsPDF, p: SignProps, center: number[], f: Frame) {
   const stack = signStack(p, center);
-  const rot = p.rotation ?? 0;
+  const rot = (p.rotation ?? 0) + f.rotationDeg;
   for (const { sign, center: c, w, h } of stack) {
     const [x, y] = f.toPaper(c);
     const [wm, hm] = [f.mm3857(w), f.mm3857(h)];

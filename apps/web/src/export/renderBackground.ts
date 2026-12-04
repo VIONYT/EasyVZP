@@ -34,7 +34,12 @@ function withTimeout<T>(p: Promise<T>, what: string): Promise<T> {
  * Unsichtbare Karte, die nacheinander Ausschnitte des Hintergrunds in Canvases exakter Pixelgröße rendert.
  * Alle Kacheln kommen vom eigenen Server, daher ist das Canvas nicht „tainted“ und darf exportiert werden.
  */
-export async function createBackgroundRenderer(kind: Basemap, resolution: number, dpi: number) {
+export async function createBackgroundRenderer(
+  kind: Basemap,
+  resolution: number,
+  dpi: number,
+  rotation = 0,
+) {
   // Vektorkarte: Schrift/Linien sind in Bildschirmpixeln definiert → wie bei 96 dpi darstellen.
   const pr = kind === 'basemap' ? dpi / 96 : 1;
   const el = document.createElement('div');
@@ -47,7 +52,7 @@ export async function createBackgroundRenderer(kind: Basemap, resolution: number
   });
   document.body.appendChild(el);
   const layer = createBackground(kind, false) as Layer;
-  const view = new View({ center: [0, 0], resolution: resolution * pr });
+  const view = new View({ center: [0, 0], resolution: resolution * pr, rotation });
   const map = new OlMap({
     target: el,
     pixelRatio: pr,

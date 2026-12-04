@@ -279,3 +279,37 @@ describe('Admin-Bereinigung', () => {
     );
   });
 });
+
+describe('Schriftfeld und Export (M7)', () => {
+  it('verantwortliche Person: Namensliste für alle, nur aktive Nutzer wählbar', async () => {
+    const { app, anna, ben, plan } = await scenario();
+    const names = (await req(app, ben, 'GET', '/api/users/names')).json().users;
+    expect(names.map((u: { name: string }) => u.name).length).toBe(3);
+    expect(names[0]).not.toHaveProperty('email');
+    const target = names[2].id;
+    const r = await req(app, anna, 'PATCH', `/api/plans/${plan.id}`, { responsibleUserId: target });
+    expect(r.json().plan.responsible_user_id).toBe(target);
+    const bad = await req(app, anna, 'PATCH', `/api/plans/${plan.id}`, {
+      responsibleUserId: '00000000-0000-4000-8000-000000000000',
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('Export-Datensatz mit Schnappschuss wird gespeichert und gelistet', async () => {
+    const { app, ben, plan } = await scenario();
+    const r = await req(app, ben, 'POST', `/api/plans/${plan.id}/exports`, {
+      params: { pages: [{ paper: 'A3', scale: 500 }] },
+      snapshot: content(2),
+    });
+    expect(r.statusCode).toBe(201);
+    const list = (await req(app, ben, 'GET', `/api/plans/${plan.id}/exports`)).json().exports;
+    expect(list).toHaveLength(1);
+    expect(list[0].params.pages[0].paper).toBe('A3');
+    expect(list[0]).not.toHaveProperty('snapshot');
+    const bad = await req(app, ben, 'POST', `/api/plans/${plan.id}/exports`, {
+      params: {},
+      snapshot: { schemaVersion: 2 },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+});

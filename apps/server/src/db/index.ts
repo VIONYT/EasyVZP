@@ -55,6 +55,14 @@ export interface DB {
     updated_at: Generated<Date>;
     deleted_at: Date | null;
   };
+  exports: {
+    id: Generated<string>;
+    plan_id: string;
+    created_by: string | null;
+    created_at: Generated<Date>;
+    params: Record<string, unknown>;
+    snapshot: Record<string, unknown>;
+  };
   audit_log: {
     id: Generated<string>;
     at: Generated<Date>;

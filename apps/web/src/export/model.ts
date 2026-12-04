@@ -1,0 +1,194 @@
+import type Feature from 'ol/Feature';
+import type LineString from 'ol/geom/LineString';
+import type Polygon from 'ol/geom/Polygon';
+import { fromLonLat } from 'ol/proj';
+import { exportPage, groundArea, groundLength, placeAlongLine, type Paper } from '@easyvzp/shared';
+import { signById } from '../catalog';
+
+/** Exportbereich = eine PDF-Seite (Umsetzungsplan §5.2 `exportAreas`). */
+export interface ExportArea {
+  id: string;
+  center: [number, number]; // WGS84
+  paper: Paper;
+  landscape: boolean;
+  scale: number;
+  /** Drehung in Grad wie die Kartendrehung (0 = Norden oben) */
+  rotation: number;
+}
+
+export interface Revision {
+  index: string;
+  date: string;
+  text: string;
+  author: string;
+}
+
+/** Angaben für das Schriftfeld (Umsetzungsplan §5.2 `meta`). */
+export interface PlanMeta {
+  client?: string;
+  address?: string;
+  periodFrom?: string;
+  periodTo?: string;
+  description?: string;
+  drawingDate?: string;
+  version?: string;
+  revisions?: Revision[];
+}
+
+export interface ExportSettings {
+  legend: boolean;
+  overview: boolean;
+  logo: boolean;
+  signature: boolean;
+  /** Auflösung; leer = Voreinstellung je Papierformat */
+  dpi?: number;
+}
+export const DEFAULT_SETTINGS: ExportSettings = {
+  legend: true,
+  overview: true,
+  logo: true,
+  signature: true,
+};
+
+/** Legende: abgewählte Einträge und eigene Bezeichnungen, je Schlüssel. */
+export interface LegendOverrides {
+  hidden?: string[];
+  names?: Record<string, string>;
+}
+
+/** Mittelpunkt (EPSG:3857), Größe und Ecken eines Bereichs. */
+export function areaFrame(a: ExportArea) {
+  const center = fromLonLat(a.center) as [number, number];
+  const page = exportPage({
+    paper: a.paper,
+    landscape: a.landscape,
+    scale: a.scale,
+    dpi: 96,
+    centerLat: a.center[1],
+  });
+  const [w, h] = page.frame3857;
+  const r = (a.rotation * Math.PI) / 180;
+  // Bildschirm-x/-y (nach oben) der gedrehten Karte als Weltvektoren (OL: Drehung positiv = Uhrzeigersinn)
+  const ex = [Math.cos(r), Math.sin(r)];
+  const ey = [-Math.sin(r), Math.cos(r)];
+  const corner = (sx: number, sy: number) => [
+    center[0] + ex[0]! * sx * (w / 2) + ey[0]! * sy * (h / 2),
+    center[1] + ex[1]! * sx * (w / 2) + ey[1]! * sy * (h / 2),
+  ];
+  return {
+    center,
+    w,
+    h,
+    rotationRad: r,
+    ring: [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1), corner(-1, -1)],
+  };
+}
+
+export interface LegendEntry {
+  key: string;
+  label: string;
+  signId?: string;
+  line?: { style: string; color: string };
+  area?: { fill: string; color: string };
+}
+
+const LINE_LABEL: Record<string, string> = {
+  barrier: 'Absperrung',
+  line: 'Linie',
+  arrow: 'Pfeil',
+  ruler: 'Maßband',
+};
+const AREA_LABEL: Record<string, string> = {
+  workArea: 'Arbeitsbereich',
+  area: 'Fläche',
+  rectangle: 'Rechteck',
+};
+
+/** Verwendete Schilder (inkl. Zusatzzeichen und Schilderlinien), Linien- und Flächenarten. */
+export function legendEntries(features: Feature[]): LegendEntry[] {
+  const out = new Map<string, LegendEntry>();
+  const sign = (id: string) => {
+    const s = signById(id);
+    if (!out.has(`sign:${id}`))
+      out.set(`sign:${id}`, { key: `sign:${id}`, signId: id, label: s ? `${s.id} ${s.name}` : id });
+  };
+  for (const f of features) {
+    const p = f.getProperties();
+    if (p.kind === 'sign') {
+      sign(p.signId);
+      (p.subSigns as string[] | undefined)?.forEach(sign);
+    } else if (p.kind === 'signLine') sign(p.signId);
+    else if (p.kind === 'line' && p.style !== 'ruler') {
+      const key = `line:${p.style}:${p.color ?? ''}`;
+      if (!out.has(key))
+        out.set(key, {
+          key,
+          label: LINE_LABEL[p.style] ?? p.style,
+          line: { style: p.style, color: p.color ?? '#1c1c1c' },
+        });
+    } else if (p.kind === 'area') {
+      const key = `area:${p.style}:${p.fill ?? 'none'}:${p.color ?? ''}`;
+      if (!out.has(key))
+        out.set(key, {
+          key,
+          label: AREA_LABEL[p.style] ?? p.style,
+          area: { fill: p.fill ?? 'none', color: p.color ?? '#1c1c1c' },
+        });
+    }
+  }
+  return [...out.values()].sort(
+    (a, b) => Number(!a.signId) - Number(!b.signId) || a.label.localeCompare(b.label, 'de'),
+  );
+}
+
+export interface OverviewRow {
+  signId?: string;
+  label: string;
+  quantity: string;
+  count: number;
+}
+
+/** Schilderübersicht: Schilder mit Stückzahl, Linien mit Länge, Flächen mit m². */
+export function signOverview(features: Feature[]): OverviewRow[] {
+  const signs = new Map<string, number>();
+  const add = (id: string, n = 1) => signs.set(id, (signs.get(id) ?? 0) + n);
+  const lengths = new Map<string, number>();
+  const areas = new Map<string, number>();
+  for (const f of features) {
+    const p = f.getProperties();
+    if (p.kind === 'sign') {
+      add(p.signId);
+      (p.subSigns as string[] | undefined)?.forEach((id) => add(id));
+    } else if (p.kind === 'signLine') {
+      add(
+        p.signId,
+        placeAlongLine((f.getGeometry() as LineString).getCoordinates(), p.gapM).length,
+      );
+    } else if (p.kind === 'line' && p.style !== 'ruler' && p.style !== 'arrow') {
+      const l = LINE_LABEL[p.style] ?? p.style;
+      lengths.set(
+        l,
+        (lengths.get(l) ?? 0) + groundLength((f.getGeometry() as LineString).getCoordinates()),
+      );
+    } else if (p.kind === 'area' && p.style === 'workArea') {
+      const ring = (f.getGeometry() as Polygon).getCoordinates()[0]!;
+      areas.set(
+        'Arbeitsbereich',
+        (areas.get('Arbeitsbereich') ?? 0) + groundArea(ring.slice(0, -1)),
+      );
+    }
+  }
+  const de = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  return [
+    ...[...signs]
+      .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }))
+      .map(([id, n]) => ({
+        signId: id,
+        label: signById(id) ? `${id} – ${signById(id)!.name}` : id,
+        quantity: `${n} Stk.`,
+        count: n,
+      })),
+    ...[...lengths].map(([l, m]) => ({ label: l, quantity: `${de(m)} m`, count: 0 })),
+    ...[...areas].map(([l, m]) => ({ label: l, quantity: `${de(m)} m²`, count: 0 })),
+  ];
+}

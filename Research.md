@@ -82,7 +82,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U4 | Ländergrenzen aus VG2500 sind grob: Kacheln nahe einer Landesgrenze können dem Nachbarland zugeordnet werden (Luftbild fehlt dort) | 💤 | VG250 (genauer) oder an Grenzen beide Dienste abfragen und kombinieren |
 | U5 | OSM-Kacheln waren im Plan, sind aber nicht nötig: basemap.de deckt Deutschland ab, die OSM-Kachelrichtlinie ist streng | 💤 | **OSM streichen** (Bestätigung durch dich) |
 | U6 | Schild-Drehung im PDF: `svg2pdf.js` kann nicht drehen | ✅ (M5) | gelöst: SVG in Hüll-SVG mit `rotate`/`scale(-1 1)` eingebettet (Drehen + Spiegeln) |
-| U7 | PDF-Schrift ist Helvetica (Standard, Umlaute ok) | 💤 (M7) | Noto Sans einbetten für einheitliches Schriftbild |
+| U7 | PDF-Schrift ist Helvetica (Standard, Umlaute/–/² ok, Text durchsuchbar) | 💤 | Noto Sans einbetten für einheitliches Schriftbild (Zeichen außerhalb WinAnsi wie „≈“ fehlen sonst) |
 | U8 | Web-Bundle ~1,6 MB (OpenLayers, jsPDF) | 💤 (M8) | Export-Bibliotheken erst beim Export nachladen |
 | U9 | Quellenvermerk der Ländergrenzen (© BKG dl-de/by-2-0) und der Schriften muss in der App sichtbar sein | ⚠️ | „Über/Impressum“-Dialog mit allen Quellen (README hat sie bereits) |
 | U11 | Login-Drosselung liegt im Prozessspeicher (M2) | 💤 | reicht für einen App-Container; bei mehreren Instanzen in die DB verlegen |
@@ -92,18 +92,22 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U15 | Neue Kartenpläne starten in der Deutschland-Übersicht (M3) | ✅ (M5) | gelöst: Startort per Adresssuche im Dialog „Plan erstellen“ (optional); offen: Firmen-Startadresse als Vorgabe |
 | U16 | Luftbild bei kleinem Zoom leer/langsam (Landesdienste bei Deutschland-Zoom) | ✅ (M5) | gelöst: Luftbild ab Zoom 13, darunter automatisch Grundkarte |
 | U17 | Ungespeicherte Änderungen bei Netzfehler: Wiederholung alle 5 s + Warnung beim Schließen, aber keine Wiederherstellung nach Absturz (M3) | 💤 | bei Bedarf lokale Sicherung (`localStorage`) mit Wiederherstellungsdialog |
-| U18 | Feld „Verantwortliche Person“ am Plan noch nicht in der Oberfläche (Spalte existiert) | ⚠️ (M7) | mit dem Schriftfeld-Export |
+| U18 | Feld „Verantwortliche Person“ am Plan | ✅ (M7) | gelöst: Auswahl im Export-Panel (`PATCH /api/plans/:id`), Unterschrift im Schriftfeld |
 | U19 | Navigation hat „Pläne“ (Dialog) und „Plan“ (Editor) nebeneinander – evtl. verwirrend | 💤 | später „Plan“ → aktueller Planname |
 | U20 | **Wikimedia drosselt Original-Downloads** von geteilten Cloud-IPs („429, Retry-After 600 s“); die Metadaten-API funktioniert (M4) | ✅ gelöst | Import läuft per GitHub Actions (`.github/workflows/catalog.yml`, startet bei Änderung von `catalog/selection.json`) und committet Katalog + `LICENSES.md`; lokal: `npm run catalog:import` (fortsetzbar) |
 | U21 | Darstellungsgröße neuer Schilder fest 6 m (längere Seite), unabhängig vom Zeichentyp (M4) | 💤 | im Schild-Panel änderbar (M5); offen: globaler Faktor „Standard-Schildergröße“ |
 | U22 | Wikimedia-SVGs uneinheitlich (Ränder/Proportionen); Zusatzzeichen-Breite passt nicht automatisch zum Hauptschild (M4) | ✅ (M5) | gelöst: Zusatzzeichen werden in Breite des Hauptschilds darunter gestapelt; Ränder der SVGs weiter uneinheitlich |
 | U23 | Rechteck: Eckpunkt ziehen (Modify) macht daraus ein beliebiges Viereck (M5) | 💤 | eigene Griffe für Rechtecke (Breite/Länge-Eingabe im Panel) |
 | U24 | Eigenschaften-Panel: jede Tasteneingabe (Beschriftung, Text) ist ein eigener Rückgängig-Schritt (M5) | 💤 | Schnappschuss erst beim Verlassen des Feldes |
-| U25 | Werkzeugleiste bricht unter ca. 1600 px Breite um (Export-Felder) (M5) | 💤 | mit dem Export-Dialog (M7) wandern Papier/Maßstab/dpi in den Dialog |
-| U26 | Kartendrehung: Exportrahmen bleibt nordausgerichtet (PDF immer Norden oben) (M5) | 💤 (M7) | gedrehte Exportbereiche mit „exportAreas[].rotation“ |
+| U25 | Werkzeugleiste bricht unter ca. 1600 px Breite um (M5) | ✅ (M7) | gelöst: Papier/Maßstab/dpi sind ins Export-Panel gewandert |
+| U26 | Kartendrehung: Exportrahmen bleibt nordausgerichtet (M5) | ✅ (M7) | gelöst: Bereiche mit Drehung (übernimmt die Kartendrehung), Nordpfeil gedreht |
 | U27 | Schilder gestapelt: Auswahlrahmen umfasst nur das Hauptschild-Quadrat, Zusatzzeichen-Treffer zählen nicht als Klick (M5) | 💤 | Trefferfläche über den ganzen Stapel |
 | U28 | Schilder entlang einer Linie: Schild genau auf einer Ecke übernimmt die Richtung des ankommenden Segments; Ausrichtung „Linie nach Osten = Schild aufrecht“, andere Seite per 180°-Knopf (M6) | 💤 | bei Bedarf Winkelhalbierende an Ecken, Seite links/rechts als eigene Option |
 | U29 | „Fortsetzen“ verlängert nur am Linienende, nicht am Anfang (M6) | 💤 | Richtung umkehren als Panel-Knopf |
+| U30 | Export: keine Rastervorschau des Blatts; die Rahmen auf der Karte sind die Vorschau (M7) | 💤 | Vorschau-Bild der ersten Seite in niedriger Auflösung |
+| U31 | Export-Datensatz speichert Parameter + Plan-Stand, aber **nicht das PDF**; Liste „frühere Exporte“ fehlt in der Oberfläche (M7) | 💤 (P1) | PDF im Volume ablegen + Liste mit „erneut öffnen“ |
+| U32 | Legende: zu viele Einträge werden gekürzt („x von y“), Position fest über dem Schriftfeld; Schriftfeld nur als Box unten rechts (M7) | 💤 | weitere Layouts (klassische Fußzeile) |
+| U33 | Schriftfeld-Angaben (Bauherr, Zeitraum, …) liegen im Plan-Inhalt und werden nur grob geprüft (Größe, Struktur); Texte nur im PDF/React ausgegeben | 💤 | genaueres zod-Schema für `meta` |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { audit, type Db } from '../db/index.js';
@@ -119,6 +120,18 @@ export async function userRoutes(app: FastifyInstance, { db }: { db: Db }) {
           ...(tempPassword && { initialPassword: tempPassword }),
         };
       });
+  });
+
+  // Auswahl „Verantwortliche Person“: aktive Nutzer mit Name, ohne E-Mail (für alle Nutzer sichtbar)
+  app.get('/api/users/names', async (req) => {
+    requireUser(req);
+    const users = await db
+      .selectFrom('users')
+      .select(['id', 'name', sql<boolean>`signature is not null`.as('hasSignature')])
+      .where('active', '=', true)
+      .orderBy('name')
+      .execute();
+    return { users };
   });
 
   // Unterschrift eines Nutzers (für das Schriftfeld; jeder angemeldete Nutzer darf sie sehen).

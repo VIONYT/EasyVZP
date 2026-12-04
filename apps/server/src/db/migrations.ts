@@ -98,4 +98,19 @@ export const migrations: Record<string, Migration> = {
       await db.schema.alterTable('plans').addColumn('lock_token', 'text').execute();
     },
   },
+  // Export-Datensätze: Parameter + Plan-Stand zum Zeitpunkt des Exports (PDF selbst wird nicht gespeichert)
+  '004_exports': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('exports')
+        .addColumn('id', 'uuid', (c) => c.primaryKey().defaultTo(sql`gen_random_uuid()`))
+        .addColumn('plan_id', 'uuid', (c) => c.notNull().references('plans.id').onDelete('cascade'))
+        .addColumn('created_by', 'uuid', (c) => c.references('users.id').onDelete('set null'))
+        .addColumn('created_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .addColumn('params', 'jsonb', (c) => c.notNull())
+        .addColumn('snapshot', 'jsonb', (c) => c.notNull())
+        .execute();
+      await db.schema.createIndex('exports_plan_id').on('exports').column('plan_id').execute();
+    },
+  },
 };
