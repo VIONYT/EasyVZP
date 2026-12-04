@@ -6,6 +6,8 @@ const schema = z.object({
   TRUST_PROXY: z.stringbool().default(false),
   WEB_ROOT: z.string().optional(),
   CATALOG_DIR: z.string().optional(),
+  NOMINATIM_URL: z.url().default('https://nominatim.openstreetmap.org'),
+  NOMINATIM_EMAIL: z.email().optional(),
   TILE_CACHE_DIR: z.string().default('.tilecache'),
   TILE_UPSTREAM_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
   ADMIN_EMAIL: z.email().optional(),

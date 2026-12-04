@@ -15,6 +15,7 @@ import { projectRoutes } from './routes/projects.js';
 import { planRoutes } from './routes/plans.js';
 import { adminRoutes } from './routes/admin.js';
 import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
+import { geocodeRoutes, type GeocodeOptions } from './routes/geocode.js';
 
 export interface AppOptions {
   db: Db;
@@ -23,6 +24,7 @@ export interface AppOptions {
   trustProxy?: boolean;
   logLevel?: string;
   tiles?: TileRouteOptions;
+  geocode?: GeocodeOptions;
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -40,6 +42,7 @@ export function buildApp({
   trustProxy = false,
   logLevel = 'info',
   tiles,
+  geocode,
 }: AppOptions) {
   const app = Fastify({ trustProxy, logger: { level: logLevel } });
 
@@ -101,6 +104,7 @@ export function buildApp({
   app.register(planRoutes, { db });
   app.register(adminRoutes, { db });
   if (tiles) app.register(tileRoutes, tiles);
+  if (geocode) app.register(geocodeRoutes, geocode);
 
   // Schilderkatalog (gemeinfreie Grafiken): nur catalog.json und signs/*.svg, nichts anderes aus dem Ordner
   if (catalogDir && existsSync(catalogDir)) {

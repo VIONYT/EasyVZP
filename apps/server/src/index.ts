@@ -5,6 +5,7 @@ import { createDb, migrate } from './db/index.js';
 import { ensureAdmin } from './auth/bootstrap.js';
 
 const config = loadConfig();
+const USER_AGENT = 'EasyVZP/0.0.0 (+https://github.com/vionyt/easyvzp)';
 const db = createDb(config.DATABASE_URL);
 
 const app = buildApp({
@@ -16,8 +17,9 @@ const app = buildApp({
   tiles: {
     cacheDir: config.TILE_CACHE_DIR,
     concurrency: config.TILE_UPSTREAM_CONCURRENCY,
-    userAgent: 'EasyVZP/0.0.0 (+https://github.com/vionyt/easyvzp)',
+    userAgent: USER_AGENT,
   },
+  geocode: { url: config.NOMINATIM_URL, userAgent: USER_AGENT, email: config.NOMINATIM_EMAIL },
 });
 
 const applied = await migrate(db);

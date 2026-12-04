@@ -1,0 +1,65 @@
+import { mercatorScaleX, mercatorScaleY } from './paper.js';
+
+const R = 6378137;
+
+/** Breitengrad zu einer EPSG:3857-Nordkoordinate. */
+export const latFromY = (y: number) =>
+  (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * (180 / Math.PI);
+
+type P = number[];
+
+/** Strecke in echten Metern (Ellipsoid, x/y getrennt korrigiert; genau für Pläne bis einige km). */
+export function segmentLength(a: P, b: P): number {
+  const lat = latFromY((a[1]! + b[1]!) / 2);
+  return Math.hypot((b[0]! - a[0]!) / mercatorScaleX(lat), (b[1]! - a[1]!) / mercatorScaleY(lat));
+}
+
+export function groundLength(coords: P[]): number {
+  let sum = 0;
+  for (let i = 1; i < coords.length; i++) sum += segmentLength(coords[i - 1]!, coords[i]!);
+  return sum;
+}
+
+/** Fläche eines Rings (EPSG:3857) in m² (Gaußsche Trapezformel in lokalen Metern). */
+export function groundArea(ring: P[]): number {
+  const lat = latFromY(ring.reduce((s, p) => s + p[1]!, 0) / ring.length);
+  const [kx, ky] = [mercatorScaleX(lat), mercatorScaleY(lat)];
+  let a = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i]!;
+    const q = ring[(i + 1) % ring.length]!;
+    a += (p[0]! / kx) * (q[1]! / ky) - (q[0]! / kx) * (p[1]! / ky);
+  }
+  return Math.abs(a) / 2;
+}
+
+/** Richtungswinkel von a nach b in Grad (in echten Metern): 0 = Nord, im Uhrzeigersinn. */
+export function bearing(a: P, b: P): number {
+  const lat = latFromY((a[1]! + b[1]!) / 2);
+  const dx = (b[0]! - a[0]!) / mercatorScaleX(lat);
+  const dy = (b[1]! - a[1]!) / mercatorScaleY(lat);
+  const deg = (Math.atan2(dx, dy) * 180) / Math.PI;
+  return (deg + 360) % 360;
+}
+
+/** Punkt in Richtung `bearingDeg` (0 = Nord, Uhrzeigersinn) in `meters` echter Entfernung. */
+export function pointAt(from: P, bearingDeg: number, meters: number): [number, number] {
+  const lat = latFromY(from[1]!);
+  const b = (bearingDeg * Math.PI) / 180;
+  return [
+    from[0]! + Math.sin(b) * meters * mercatorScaleX(lat),
+    from[1]! + Math.cos(b) * meters * mercatorScaleY(lat),
+  ];
+}
+
+/** Endpunkt so drehen, dass die Richtung auf ein Vielfaches von `stepDeg` fällt (Länge bleibt). */
+export function snapToAngle(from: P, to: P, stepDeg = 15): [number, number] {
+  const snapped = Math.round(bearing(from, to) / stepDeg) * stepDeg;
+  return pointAt(from, snapped, segmentLength(from, to));
+}
+
+const de = (v: number, digits: number) =>
+  v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const formatMeters = (m: number) =>
+  m >= 1000 ? `${de(m / 1000, 2)} km` : `${de(m, m < 10 ? 2 : 1)} m`;
+export const formatArea = (m2: number) => `${de(m2, m2 < 100 ? 1 : 0)} m²`;
