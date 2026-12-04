@@ -61,6 +61,7 @@ export function ExportPanel({
   planId,
   exportsRev,
   onShowAreas,
+  onCsv,
 }: {
   doc: ExportDoc;
   update: (patch: Partial<ExportDoc>) => void;
@@ -80,6 +81,7 @@ export function ExportPanel({
   /** steigt nach jedem gespeicherten Export → Liste neu laden */
   exportsRev: number;
   onShowAreas: (areas: ExportArea[]) => void;
+  onCsv: () => void;
 }) {
   const { t } = useTranslation();
   const [users, setUsers] = useState<UserName[]>([]);
@@ -410,6 +412,9 @@ export function ExportPanel({
       {progress !== null && <Progress value={progress} aria-label={t('prototype.progress')} />}
       <Button onClick={onExport} loading={progress !== null} disabled={!doc.exportAreas.length}>
         {t('export.create', { count: doc.exportAreas.length })}
+      </Button>
+      <Button size="xs" variant="default" onClick={onCsv}>
+        {t('export.csv')}
       </Button>
     </Stack>
   );

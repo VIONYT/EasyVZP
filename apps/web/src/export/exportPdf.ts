@@ -14,6 +14,7 @@ import {
 } from './model';
 import { signById, signSvg } from '../catalog';
 import { toUtm32 } from '../map/proj';
+import { overlayLayer, type Overlay } from '../map/overlay';
 import type { Basemap } from '../map/layers';
 
 export interface Company {
@@ -26,6 +27,8 @@ export interface Company {
 export interface ExportJob {
   areas: ExportArea[];
   background: Basemap | 'blank';
+  /** kalibrierter Lageplan (sichtbar), wird mit dem Hintergrund gerastert */
+  overlay?: { overlay: Overlay; img: HTMLImageElement };
   features: Feature[];
   settings: ExportSettings;
   planName: string;
@@ -98,16 +101,17 @@ async function drawMapPage(
 
   // 1) Hintergrund in Teilbildern (Raster), gedreht wie der Bereich
   const [rw, rh] = page.renderPx;
-  const parts = job.background === 'blank' ? [] : chunks(rw, rh);
-  const renderer =
-    job.background === 'blank'
-      ? null
-      : await createBackgroundRenderer(
-          job.background,
-          res,
-          job.settings.dpi ?? defaultDpi(area.paper),
-          r,
-        );
+  const raster = job.background !== 'blank' || !!job.overlay;
+  const parts = raster ? chunks(rw, rh) : [];
+  const renderer = raster
+    ? await createBackgroundRenderer(
+        job.background,
+        res,
+        job.settings.dpi ?? defaultDpi(area.paper),
+        r,
+        job.overlay && overlayLayer(job.overlay.overlay, job.overlay.img),
+      )
+    : null;
   try {
     for (const [i, c] of parts.entries()) {
       progress(i, parts.length);

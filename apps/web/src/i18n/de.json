@@ -27,7 +27,8 @@
     "save": "Speichern",
     "saved": "Gespeichert",
     "remove": "Entfernen",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "cancel": "Abbrechen"
   },
   "auth": {
     "email": "E-Mail",
@@ -348,6 +349,45 @@
     "showOnMap": "Auf Karte",
     "takeAreas": "Bereiche übernehmen",
     "previousSheet": "Früher {{n}}",
-    "saveFailed": "PDF wurde erzeugt, aber nicht unter „Frühere“ gespeichert."
+    "saveFailed": "PDF wurde erzeugt, aber nicht unter „Frühere“ gespeichert.",
+    "csv": "Schilderübersicht als Excel (CSV)"
+  },
+  "overlay": {
+    "open": "Lageplan",
+    "title": "Lageplan als Hintergrund",
+    "hint": "Bild (PNG/JPEG) oder PDF (erste Seite) über die Karte legen und mit zwei Passpunkten einpassen. Wird im PDF-Export mitgedruckt.",
+    "upload": "Bild oder PDF wählen …",
+    "replace": "Anderes Bild/PDF …",
+    "visible": "Anzeigen",
+    "opacity": "Deckkraft",
+    "calibrate": "Mit 2 Punkten einpassen",
+    "step": "Schritt {{n}} von 4",
+    "clickImage": "Punkt {{n}} im Lageplan anklicken (z. B. Gebäudeecke).",
+    "clickMap": "Denselben Punkt {{n}} in der Karte anklicken.",
+    "remove": "Lageplan entfernen",
+    "loadError": "Lageplan konnte nicht geladen werden.",
+    "uploadError": "Hochladen fehlgeschlagen.",
+    "badType": "Nur PNG, JPEG oder PDF.",
+    "tooLarge": "Datei zu groß (max. 20 MB).",
+    "tooClose": "Die Passpunkte liegen zu dicht beieinander."
+  },
+  "share": {
+    "open": "Teilen …",
+    "title": "Lese-Link",
+    "hint": "Wer den Link hat, kann diesen Plan ohne Konto ansehen (nicht bearbeiten) und das neueste gespeicherte Export-PDF laden. Der Link gilt bis zum Ablaufdatum oder bis er widerrufen wird.",
+    "days": "Gültig (Tage)",
+    "create": "Link erzeugen",
+    "once": "Link jetzt kopieren – er wird aus Sicherheitsgründen nur einmal angezeigt:",
+    "link": "Lese-Link",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "active_one": "{{count}} gültiger Link",
+    "active_other": "{{count}} gültige Links",
+    "row": "erstellt {{created}} von {{name}}, gültig bis {{expires}}",
+    "revoke": "Widerrufen",
+    "invalid": "Dieser Link ist ungültig, abgelaufen oder wurde widerrufen.",
+    "readOnly": "Nur Ansicht",
+    "pdf": "PDF (Stand {{date}})",
+    "validUntil": "Link gültig bis {{date}}"
   }
 }

@@ -121,6 +121,9 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U44 | Eigene Tafeln: nur Text, keine Pfeile/Symbole auf der Tafel; Zusatzzeichen mit eigenem Text gibt es nicht (nur Hauptschild) (M11) | 💤 | Pfeil-Bausteine bzw. Text auch für Zusatzzeichen |
 | U45 | Vorlagen: keine Vorschaugrafik, nicht umbenennbar, nicht in Ordner sortierbar (M11) | 💤 | bei vielen Vorlagen Vorschaubild + Umbenennen |
 | U46 | Regelplan-Pakete (RSA-Regelpläne als fertige Vorlagen) fehlen noch – Frage 33 offen (M11) | ⚠️ | mit Frage 33 klären; technisch sind es Vorlagen (M11) |
+| U47 | Lageplan: nur erste PDF-Seite, max. 20 MB bzw. 4800 px Kantenlänge; Bild liegt in der Datenbank (von `pg_dump` erfasst) (M12) | 💤 | Seitenwahl bei mehrseitigen PDFs |
+| U48 | Lese-Link-Ansicht zeigt Planinhalt inkl. Schriftfeld-Angaben (Bauherr, Zeitraum) – gewollt; Kacheln, Schriften und Katalog waren schon immer ohne Anmeldung abrufbar (feste Quellen, kein offener Proxy) (M12) | 💤 | bei Bedarf Kacheln nur mit Sitzung oder gültigem Lese-Link |
+| U49 | Excel-Export als CSV (Semikolon, UTF-8 mit BOM) statt echter .xlsx-Datei – öffnet direkt in Excel, ohne neue Abhängigkeit (M12) | 💤 | .xlsx nur falls Formatierung gewünscht |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

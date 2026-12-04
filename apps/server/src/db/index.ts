@@ -72,6 +72,20 @@ export interface DB {
     created_at: Generated<Date>;
     data: Record<string, unknown>;
   };
+  plan_images: {
+    plan_id: string;
+    data: Buffer;
+    mime: string;
+    updated_at: Generated<Date>;
+  };
+  share_links: {
+    id: Generated<string>;
+    token_hash: string; // SHA-256 des Tokens, das Token selbst wird nicht gespeichert
+    plan_id: string;
+    created_by: string | null;
+    created_at: Generated<Date>;
+    expires_at: Date;
+  };
   audit_log: {
     id: Generated<string>;
     at: Generated<Date>;

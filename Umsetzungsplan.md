@@ -298,8 +298,9 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | **M9** ✅ | Arbeitsfluss (aus P1) | Mehrfachauswahl (Strg/Cmd + Rahmen, Shift + Klick; gemeinsam verschieben, duplizieren, löschen, sperren), Favoriten (am Konto) + „Häufig verwendet“ (je Browser), Element sperren, Kreis, Punkt, Schutzplanke, Fahrbahnmarkierung (gelb, 3/6 m) – in Karte, Legende, Übersicht und PDF | Browsertest „Arbeitsfluss“ (Chromium) |
 | **M10** ✅ | Frühere Exporte (aus P1) | PDF nach jedem Export im Volume `exports` (Name = Export-ID), Reiter „Frühere“ im Export-Panel: PDF erneut laden, Blätter auf der Karte zeigen, Bereiche übernehmen, löschen (Ersteller/Admin); verwaiste Dateien werden nach dem Leeren des Papierkorbs und beim Start entfernt | Browsertest „Frühere Exporte“ (Chromium), API-Tests |
 | **M11** ✅ | Eigene Schilder & Vorlagen (aus P1) | Eigene Tafeln gelb/weiß/blau mit frei wählbarem, mehrzeiligem Text (Katalog „Eigene Tafeln“, Karte, PDF als Vektor mit durchsuchbarem Text, Legende/Übersicht je Text); Vorlagen: Auswahl als Vorlage speichern (firmenweit, Koordinaten als Meter-Versatz), im Katalog „Vorlagen“ per Klick/Ziehen einsetzen, löschen durch Ersteller/Admin – deckt Schilderkombinationen und Textvorlagen ab | Browsertest „Vorlagen“ (Chromium), API-Tests |
+| **M12** ✅ | Hintergrund & Teilen (aus P1) | Lageplan als Hintergrund: PNG/JPEG oder PDF (erste Seite, im Browser mit pdf.js gerendert), Einpassen über 2 Passpunkte (Maßstab, Drehung, Lage), Deckkraft, im PDF-Export mitgerastert, beim Plan-Kopieren mitkopiert; Lese-Links ohne Konto (Token nur als SHA-256 gespeichert, 1–365 Tage, widerrufbar, Nur-Ansicht + neuestes Export-PDF); Schilderübersicht als Excel-CSV | Browsertest „Lageplan & Teilen“ (Chromium), API-Tests |
 
-**Danach (P1, Reihenfolge nach Bedarf):** Ebenen, Regelplan-Pakete, PDF/Bild-Hintergrund + Kalibrierung, Lese-Links, Excel-Export der Schilderübersicht.
+**Danach (P1, Reihenfolge nach Bedarf):** Ebenen, Regelplan-Pakete.
 **P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.
 
 ## 15. Risiken und Gegenmaßnahmen

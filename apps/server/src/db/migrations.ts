@@ -141,4 +141,27 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  // Lageplan als Hintergrundbild je Plan und Lese-Links ohne Konto
+  '008_images_shares': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('plan_images')
+        .addColumn('plan_id', 'uuid', (c) =>
+          c.primaryKey().references('plans.id').onDelete('cascade'),
+        )
+        .addColumn('data', 'bytea', (c) => c.notNull())
+        .addColumn('mime', 'text', (c) => c.notNull())
+        .addColumn('updated_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .execute();
+      await db.schema
+        .createTable('share_links')
+        .addColumn('id', 'uuid', (c) => c.primaryKey().defaultTo(sql`gen_random_uuid()`))
+        .addColumn('token_hash', 'text', (c) => c.notNull().unique())
+        .addColumn('plan_id', 'uuid', (c) => c.notNull().references('plans.id').onDelete('cascade'))
+        .addColumn('created_by', 'uuid', (c) => c.references('users.id').onDelete('set null'))
+        .addColumn('created_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .addColumn('expires_at', 'timestamptz', (c) => c.notNull())
+        .execute();
+    },
+  },
 };

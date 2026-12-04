@@ -34,11 +34,11 @@ import type Draw from 'ol/interaction/Draw';
 import Collection from 'ol/Collection';
 import DragBox from 'ol/interaction/DragBox';
 import { platformModifierKeyOnly } from 'ol/events/condition';
-import Polygon, { fromExtent } from 'ol/geom/Polygon';
+import Polygon from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
 import { Fill, Stroke, Style, Text as TextStyle } from 'ol/style';
 import 'ol/ol.css';
-import { mercatorScaleX, mercatorScaleY, bearing, pointAt } from '@easyvzp/shared';
+import { bearing, pointAt } from '@easyvzp/shared';
 import { api, type User } from '../api';
 import { createBackground, type Basemap } from '../map/layers';
 import { featureStyle, selectedStyle } from '../map/style';
@@ -48,6 +48,7 @@ import {
   areaFrame,
   legendEntries,
   signOverview,
+  overviewCsv,
   type ExportArea,
   type ExportSettings,
   type LegendOverrides,
@@ -58,8 +59,20 @@ import { usePlanSession, type SaveState } from './usePlanSession';
 import { CatalogSidebar, SIGN_DRAG_TYPE } from './CatalogSidebar';
 import { DEFAULT_SIGN_SIZE_M, loadCatalog, signById, type SignEntry } from '../catalog';
 import '../map/proj';
+import { blankSheet, sheetExtent } from '../map/sheet';
 import { History } from './history';
 import { recordUse } from './usage';
+import { OverlayPanel } from './OverlayPanel';
+import { ShareDialog } from './ShareDialog';
+import { fileToImageBlob, loadImage } from './overlayFile';
+import {
+  calibrate,
+  initialOverlay,
+  overlayLayer,
+  worldToPixel,
+  type Overlay,
+} from '../map/overlay';
+import type BaseLayer from 'ol/layer/Base';
 import { placeTemplate, templateById, toTemplateData } from './templates';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
@@ -158,6 +171,21 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [exportOpen, setExportOpen] = useState(false);
   /** Bereiche eines früheren Exports, zum Vergleich auf der Karte (nicht gespeichert) */
   const [preview, setPreview] = useState<ExportArea[]>([]);
+  // Lageplan (Bild/PDF) als Hintergrund
+  const [overlay, setOverlay] = useState(plan.content.overlay as Overlay | undefined);
+  const [overlayImg, setOverlayImg] = useState<HTMLImageElement | null>(null);
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayBusy, setOverlayBusy] = useState(false);
+  const [overlayError, setOverlayError] = useState<string | null>(null);
+  /** Kalibrierung: Schritt 0–3 (Bildpunkt, Kartenpunkt, Bildpunkt, Kartenpunkt) */
+  const [calib, setCalib] = useState<{
+    step: number;
+    pairs: { px?: number[]; world?: number[] }[];
+  } | null>(null);
+  const calibClickRef = useRef<(c: number[]) => void>(() => undefined);
+  const calibRef = useRef(false);
+  const overlayLayerRef = useRef<BaseLayer | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [exportsRev, setExportsRev] = useState(0);
   /** Elemente, die gerade als Vorlage gespeichert werden (Dialog offen) */
   const [saveTemplate, setSaveTemplate] = useState<Feature[] | null>(null);
@@ -194,6 +222,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         rotation: view.getRotation(),
       },
       ...doc,
+      ...(overlay && { overlay }),
       features: geojson.writeFeaturesObject(source.current.getFeatures()),
     };
   };
@@ -398,6 +427,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     view.on('change:rotation', () => setRotation(Math.round((view.getRotation() * 180) / Math.PI)));
     map.on('moveend', () => editableRef.current && schedule());
     map.on('singleclick', (e) => {
+      if (calibRef.current) return calibClickRef.current(e.coordinate);
       if (!selectedRef.current || !editableRef.current || toolRef.current) return;
       const placed = place(source.current, selectedRef.current, e.coordinate, user.id);
       choose(placed);
@@ -415,11 +445,95 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 
   // Auswahl/Verschieben nur ohne aktives Zeichenwerkzeug; Verschieben nur mit Sperre
   useEffect(() => {
-    select.current.setActive(!tool && !selectedSign && !exportOpen);
-    dragBox.current.setActive(!tool && !selectedSign && !exportOpen);
-    translate.current.setActive(editable && !tool && !selectedSign && !exportOpen);
+    const free = !tool && !selectedSign && !exportOpen && !calib;
+    select.current.setActive(free);
+    dragBox.current.setActive(free);
+    translate.current.setActive(editable && free);
     areaTranslate.current.setActive(exportOpen);
-  }, [editable, tool, selectedSign, exportOpen]);
+    calibRef.current = !!calib;
+  }, [editable, tool, selectedSign, exportOpen, calib]);
+
+  // Lageplan-Bild laden (neu bei jedem Hochladen: rev)
+  useEffect(() => {
+    if (!overlay) return;
+    let alive = true;
+    loadImage(`/api/plans/${plan.id}/background-image?v=${overlay.rev}`).then(
+      (img) => alive && setOverlayImg(img),
+      () => alive && setOverlayError(t('overlay.loadError')),
+    );
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei neuem Bild
+  }, [overlay?.rev, plan.id]);
+  // Schicht direkt über dem Hintergrund, bei jeder Änderung (Lage, Deckkraft) neu
+  useEffect(() => {
+    const layers = mapRef.current?.getLayers();
+    if (!layers) return;
+    if (overlayLayerRef.current) layers.remove(overlayLayerRef.current);
+    overlayLayerRef.current = overlay && overlayImg ? overlayLayer(overlay, overlayImg) : null;
+    if (overlayLayerRef.current) layers.insertAt(1, overlayLayerRef.current);
+  }, [overlay, overlayImg]);
+
+  const updateOverlay = (next: Overlay | undefined) => {
+    setOverlay(next);
+    if (editable) schedule();
+  };
+  const uploadOverlay = async (file: File) => {
+    setOverlayError(null);
+    setOverlayBusy(true);
+    try {
+      const blob = await fileToImageBlob(file);
+      await api(`/api/plans/${plan.id}/background-image`, 'PUT', blob);
+      const url = URL.createObjectURL(blob);
+      const img = await loadImage(url);
+      URL.revokeObjectURL(url);
+      const v = mapRef.current!.getView();
+      const ext = v.calculateExtent();
+      updateOverlay(
+        initialOverlay(
+          img.naturalWidth,
+          img.naturalHeight,
+          v.getCenter()!,
+          (ext[2]! - ext[0]!) * 0.7,
+          (overlay?.rev ?? 0) + 1,
+        ),
+      );
+    } catch (e) {
+      const code = e instanceof Error ? e.message : '';
+      setOverlayError(
+        t(
+          code === 'type'
+            ? 'overlay.badType'
+            : code === 'too_large'
+              ? 'overlay.tooLarge'
+              : 'overlay.uploadError',
+        ),
+      );
+    } finally {
+      setOverlayBusy(false);
+    }
+  };
+  const calibClick = (c: number[]) => {
+    if (!calib || !overlay) return;
+    const pairs = [...calib.pairs];
+    const i = Math.floor(calib.step / 2);
+    if (calib.step % 2 === 0) {
+      const px = worldToPixel(overlay, c);
+      if (px[0] < 0 || px[1] < 0 || px[0] > overlay.width || px[1] > overlay.height) return; // nicht auf dem Bild
+      pairs[i] = { px };
+    } else pairs[i] = { ...pairs[i], world: c };
+    if (calib.step < 3) return setCalib({ step: calib.step + 1, pairs });
+    setCalib(null);
+    try {
+      updateOverlay(calibrate(overlay, pairs as { px: number[]; world: number[] }[]));
+    } catch {
+      setOverlayError(t('overlay.tooClose'));
+    }
+  };
+  useEffect(() => {
+    calibClickRef.current = calibClick;
+  });
 
   // Exportbereiche (nur bei offenem Export-Panel) als gedrehte Rechtecke auf der Karte
   useEffect(() => {
@@ -536,7 +650,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         e.preventDefault();
         redo();
       } else if (e.key === 'Escape') {
-        if (sketch.current) draw.current?.abortDrawing();
+        if (calib) setCalib(null);
+        else if (sketch.current) draw.current?.abortDrawing();
         else if (tool) setTool(null);
         else if (selectedSign) setSelectedSign(null);
         else choose(null);
@@ -605,6 +720,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 
   const openExport = () => {
     if (!exportOpen) prefetch();
+    setOverlayOpen(false);
+    setCalib(null);
     setExportOpen((o) => !o);
     setPreview([]);
     setTool(null);
@@ -638,6 +755,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       const blob = await exportPdf({
         areas: doc.exportAreas,
         background: bg,
+        overlay: overlay?.visible && overlayImg ? { overlay, img: overlayImg } : undefined,
         features,
         settings: s,
         planName: plan.name,
@@ -748,6 +866,24 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           onClick={openExport}
         >
           {t('export.open')}
+        </Button>
+        <Button
+          size="xs"
+          variant={overlayOpen ? 'filled' : 'default'}
+          aria-pressed={overlayOpen}
+          onClick={() => {
+            setOverlayOpen((o) => !o);
+            setExportOpen(false);
+            setCalib(null);
+            setTool(null);
+            setSelectedSign(null);
+            choose(null);
+          }}
+        >
+          {t('overlay.open')}
+        </Button>
+        <Button size="xs" variant="default" onClick={() => setShareOpen(true)}>
+          {t('share.open')}
         </Button>
       </Group>
       <Group
@@ -961,6 +1097,28 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             </Card>
           )}
         </div>
+        {overlayOpen && (
+          <OverlayPanel
+            overlay={overlay}
+            editable={editable}
+            busy={overlayBusy}
+            error={overlayError}
+            calibStep={calib?.step ?? null}
+            onUpload={(f) => void uploadOverlay(f)}
+            onChange={(patch) => overlay && updateOverlay({ ...overlay, ...patch })}
+            onCalibrate={() => {
+              setOverlayError(null);
+              setCalib({ step: 0, pairs: [] });
+            }}
+            onCancelCalibrate={() => setCalib(null)}
+            onRemove={() => {
+              void api(`/api/plans/${plan.id}/background-image`, 'DELETE');
+              setOverlayImg(null);
+              setCalib(null);
+              updateOverlay(undefined);
+            }}
+          />
+        )}
         {exportOpen && (
           <ExportPanel
             doc={doc}
@@ -979,12 +1137,23 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             planId={plan.id}
             exportsRev={exportsRev}
             onShowAreas={showAreas}
+            onCsv={() => {
+              const csv = overviewCsv(
+                signOverview(source.current.getFeatures()),
+                `${plan.project_name} – ${plan.name}`,
+              );
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+              a.download = `${plan.name}-Schilderuebersicht.csv`;
+              a.click();
+              URL.revokeObjectURL(a.href);
+            }}
             onExport={() => void runExport()}
             progress={progress}
             error={error}
           />
         )}
-        {selected && !exportOpen && (
+        {selected && !exportOpen && !overlayOpen && (
           <PropertiesPanel
             onContinue={() => {
               continueRef.current = selected;
@@ -999,7 +1168,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             onDelete={() => remove([selected])}
           />
         )}
-        {selection.length > 1 && !exportOpen && (
+        {selection.length > 1 && !exportOpen && !overlayOpen && (
           <Stack
             gap="xs"
             p="xs"
@@ -1045,6 +1214,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           </Stack>
         )}
       </div>
+      {shareOpen && <ShareDialog planId={plan.id} onClose={() => setShareOpen(false)} />}
       {saveTemplate && (
         <SaveTemplateDialog
           features={saveTemplate}
@@ -1076,24 +1246,6 @@ function addSign(source: VectorSource, signId: string, coordinate: number[], use
   if (signById(signId)?.panel) f.set('text', 'Text'); // eigene Tafel
   source.addFeature(f);
   return f;
-}
-
-/** Weißer Hintergrund: maßstäbliches Blatt (Breite × Länge in Metern) um die Planmitte. */
-function sheetExtent(center: number[], size: { widthM: number; lengthM: number }) {
-  const lat = toLonLat(center)[1]!;
-  const w = (size.widthM * mercatorScaleX(lat)) / 2;
-  const h = (size.lengthM * mercatorScaleY(lat)) / 2;
-  return [center[0]! - w, center[1]! - h, center[0]! + w, center[1]! + h];
-}
-
-function blankSheet(center: number[], size: { widthM: number; lengthM: number }) {
-  return new VectorLayer({
-    source: new VectorSource({ features: [new Feature(fromExtent(sheetExtent(center, size)))] }),
-    style: new Style({
-      fill: new Fill({ color: '#ffffff' }),
-      stroke: new Stroke({ color: '#adb5bd', width: 1 }),
-    }),
-  });
 }
 
 /** Bild vom eigenen Server als Data-URL (für jsPDF); fehlt es, wird es ausgelassen. */

@@ -7,7 +7,8 @@ Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
 Funktionen: Pläne auf basemap.de-Karte oder Luftbild (alle Länder) bzw. weißem Blatt, Schilderkatalog
 mit Zusatzzeichen, Absperrungen, Flächen, Maßband, Texte, Schilder entlang einer Linie, maßstäblicher
 PDF-Export (A4–A0) mit Schriftfeld (UTM 32, Revisionen, Unterschrift), Legende und Schilderübersicht.
-Mehrere Nutzer (Rollen Nutzer/Admin), automatisches Speichern, ein Bearbeiter je Plan.
+Lageplan (Bild/PDF) als kalibrierter Hintergrund, Lese-Links für Behörden/Bauherren ohne Konto,
+frühere Exporte, Vorlagen und eigene Tafeln. Mehrere Nutzer (Rollen Nutzer/Admin), automatisches Speichern, ein Bearbeiter je Plan.
 
 ## Installation (Docker)
 

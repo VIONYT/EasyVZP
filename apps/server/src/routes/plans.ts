@@ -268,6 +268,17 @@ export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
       })
       .returning(PLAN_COLUMNS)
       .executeTakeFirstOrThrow();
+    // Lageplan-Bild mitkopieren (Kalibrierung steckt im Inhalt)
+    const image = await db
+      .selectFrom('plan_images')
+      .select(['data', 'mime'])
+      .where('plan_id', '=', id)
+      .executeTakeFirst();
+    if (image)
+      await db
+        .insertInto('plan_images')
+        .values({ plan_id: plan.id, ...image })
+        .execute();
     return reply.code(201).send({ plan });
   });
 

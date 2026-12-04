@@ -70,3 +70,37 @@ describe('Legende und Schilderübersicht', () => {
     expect(keys[3]).toMatch(/^line:barrier/);
   });
 });
+
+describe('Schilderübersicht als CSV', () => {
+  it('Semikolon, Dezimalkomma, BOM, Formeln entschärft, Anführungszeichen maskiert', async () => {
+    const { overviewCsv } = await import('../src/export/model');
+    const csv = overviewCsv(
+      [
+        {
+          signId: '250',
+          label: '250 – Verbot',
+          quantity: '2 Stk.',
+          count: 2,
+          amount: 2,
+          unit: 'Stk.',
+        },
+        { label: 'Absperrung', quantity: '12,5 m', count: 0, amount: 12.5, unit: 'm' },
+        {
+          signId: 'tafel-gelb',
+          label: '=HYPERLINK("x")',
+          quantity: '1 Stk.',
+          count: 1,
+          amount: 1,
+          unit: 'Stk.',
+        },
+      ],
+      'Projekt; Plan',
+    );
+    expect(csv.startsWith('\uFEFF"Projekt; Plan"\r\n')).toBe(true);
+    const lines = csv.slice(1).trim().split('\r\n');
+    expect(lines[1]).toBe('Zeichen;Bezeichnung;Menge;Einheit');
+    expect(lines[2]).toBe('250;250 – Verbot;2;Stk.');
+    expect(lines[3]).toBe(';Absperrung;12,5;m');
+    expect(lines[4]).toBe('tafel-gelb;"\'=HYPERLINK(""x"")";1;Stk.');
+  });
+});

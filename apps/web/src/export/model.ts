@@ -161,6 +161,8 @@ export function legendEntries(features: Feature[]): LegendEntry[] {
 
 export interface OverviewRow {
   signId?: string;
+  amount: number;
+  unit: string;
   text?: string;
   label: string;
   quantity: string;
@@ -211,9 +213,42 @@ export function signOverview(features: Feature[]): OverviewRow[] {
           label: s?.panel ? `${s.name}: ${oneLine(text)}` : s ? `${id} – ${s.name}` : id,
           quantity: `${n} Stk.`,
           count: n,
+          amount: n,
+          unit: 'Stk.',
         };
       }),
-    ...[...lengths].map(([l, m]) => ({ label: l, quantity: `${de(m)} m`, count: 0 })),
-    ...[...areas].map(([l, m]) => ({ label: l, quantity: `${de(m)} m²`, count: 0 })),
+    ...[...lengths].map(([l, m]) => ({
+      label: l,
+      quantity: `${de(m)} m`,
+      count: 0,
+      amount: m,
+      unit: 'm',
+    })),
+    ...[...areas].map(([l, m]) => ({
+      label: l,
+      quantity: `${de(m)} m²`,
+      count: 0,
+      amount: m,
+      unit: 'm²',
+    })),
   ];
+}
+
+/**
+ * Schilderübersicht als CSV für Excel (deutsch): Semikolon, Dezimalkomma, UTF-8 mit BOM.
+ * Zellen, die mit = + - @ beginnen, werden entschärft (keine Formeln aus Planinhalten).
+ */
+export function overviewCsv(rows: OverviewRow[], title: string): string {
+  const cell = (v: string) => {
+    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    return /[;"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const num = (v: number) =>
+    v.toLocaleString('de-DE', { maximumFractionDigits: 1, useGrouping: false });
+  const lines = [
+    [cell(title)],
+    ['Zeichen', 'Bezeichnung', 'Menge', 'Einheit'],
+    ...rows.map((r) => [cell(r.signId ?? ''), cell(r.label), num(r.amount), r.unit]),
+  ];
+  return '\uFEFF' + lines.map((l) => l.join(';')).join('\r\n') + '\r\n';
 }

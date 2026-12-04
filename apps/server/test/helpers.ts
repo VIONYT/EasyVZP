@@ -17,7 +17,7 @@ export async function testDb(): Promise<Db> {
     shared = createDb(TEST_DB_URL);
     await migrate(shared);
   }
-  await sql`truncate users, sessions, audit_log, projects, plans, exports, templates cascade`.execute(
+  await sql`truncate users, sessions, audit_log, projects, plans, exports, templates, plan_images, share_links cascade`.execute(
     shared,
   );
   await sql`update settings set data = '{}'::jsonb, logo = null`.execute(shared);

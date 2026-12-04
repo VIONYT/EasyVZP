@@ -1,6 +1,7 @@
 import OlMap from 'ol/Map';
 import View from 'ol/View';
 import type Layer from 'ol/layer/Layer';
+import type BaseLayer from 'ol/layer/Base';
 import { createBackground, type Basemap } from '../map/layers';
 
 const TIMEOUT_MS = 120_000;
@@ -35,10 +36,12 @@ function withTimeout<T>(p: Promise<T>, what: string): Promise<T> {
  * Alle Kacheln kommen vom eigenen Server, daher ist das Canvas nicht „tainted“ und darf exportiert werden.
  */
 export async function createBackgroundRenderer(
-  kind: Basemap,
+  kind: Basemap | 'blank',
   resolution: number,
   dpi: number,
   rotation = 0,
+  /** zusätzlich gerenderte Schicht, z. B. ein kalibrierter Lageplan */
+  extra?: BaseLayer,
 ) {
   // Vektorkarte: Schrift/Linien sind in Bildschirmpixeln definiert → wie bei 96 dpi darstellen.
   const pr = kind === 'basemap' ? dpi / 96 : 1;
@@ -51,17 +54,17 @@ export async function createBackgroundRenderer(
     height: '1px',
   });
   document.body.appendChild(el);
-  const layer = createBackground(kind, false) as Layer;
+  const layer = kind === 'blank' ? null : (createBackground(kind, false) as Layer);
   const view = new View({ center: [0, 0], resolution: resolution * pr, rotation });
   const map = new OlMap({
     target: el,
     pixelRatio: pr,
     controls: [],
     interactions: [],
-    layers: [layer],
+    layers: [...(layer ? [layer] : []), ...(extra ? [extra] : [])],
     view,
   });
-  await withTimeout(sourceReady(layer), 'Kartenstil');
+  if (layer) await withTimeout(sourceReady(layer), 'Kartenstil');
 
   return {
     async render(center: [number, number], w: number, h: number): Promise<HTMLCanvasElement> {

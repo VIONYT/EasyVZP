@@ -18,6 +18,8 @@ import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
 import { geocodeRoutes, type GeocodeOptions } from './routes/geocode.js';
 import { exportRoutes, type ExportOptions } from './routes/exports.js';
 import { templateRoutes } from './routes/templates.js';
+import { backgroundRoutes } from './routes/background.js';
+import { shareRoutes } from './routes/share.js';
 
 export interface AppOptions {
   db: Db;
@@ -109,6 +111,8 @@ export function buildApp({
   app.register(projectRoutes, { db });
   app.register(planRoutes, { db });
   app.register(templateRoutes, { db });
+  app.register(backgroundRoutes, { db });
+  app.register(shareRoutes, { db, exportDir: exports?.dir });
   app.register(adminRoutes, { db, exportDir: exports?.dir });
   if (exports) app.register(exportRoutes, { ...exports, db });
   if (tiles) app.register(tileRoutes, { ...tiles, db });
