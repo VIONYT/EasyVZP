@@ -191,10 +191,10 @@ function drawText(pdf: jsPDF, p: TextProps, at: [number, number], f: Frame) {
 async function drawSign(pdf: jsPDF, p: SignProps, center: number[], f: Frame) {
   const stack = signStack(p, center);
   const rot = (p.rotation ?? 0) + f.rotationDeg;
-  for (const { sign, center: c, w, h } of stack) {
+  for (const { sign, center: c, w, h, text } of stack) {
     const [x, y] = f.toPaper(c);
     const [wm, hm] = [f.mm3857(w), f.mm3857(h)];
-    await drawSvg(pdf, await signSvg(sign), x, y, wm, hm, rot, !!p.mirrored);
+    await drawSvg(pdf, await signSvg(sign, text), x, y, wm, hm, rot, !!p.mirrored);
   }
   const main = stack[0];
   if (!main) return;

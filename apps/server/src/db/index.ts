@@ -65,6 +65,13 @@ export interface DB {
     snapshot: Record<string, unknown>;
     pdf_size: number | null;
   };
+  templates: {
+    id: Generated<string>;
+    name: string;
+    created_by: string | null;
+    created_at: Generated<Date>;
+    data: Record<string, unknown>;
+  };
   audit_log: {
     id: Generated<string>;
     at: Generated<Date>;

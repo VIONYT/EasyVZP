@@ -88,10 +88,14 @@ export interface LegendEntry {
   key: string;
   label: string;
   signId?: string;
+  /** Text einer eigenen Tafel */
+  text?: string;
   line?: { style: string; color: string };
   area?: { fill: string; color: string };
   point?: { color: string };
 }
+
+const oneLine = (text = '') => text.split('\n').join(' ').trim() || 'Tafel';
 
 const LINE_LABEL: Record<string, string> = {
   barrier: 'Absperrung',
@@ -111,16 +115,22 @@ const AREA_LABEL: Record<string, string> = {
 /** Verwendete Schilder (inkl. Zusatzzeichen und Schilderlinien), Linien- und Flächenarten. */
 export function legendEntries(features: Feature[]): LegendEntry[] {
   const out = new Map<string, LegendEntry>();
-  const sign = (id: string) => {
+  const sign = (id: string, text?: string) => {
     const s = signById(id);
+    // eigene Tafeln: je Text ein Eintrag, Bezeichnung = Text
+    if (s?.panel) {
+      const key = `sign:${id}:${text ?? ''}`;
+      if (!out.has(key)) out.set(key, { key, signId: id, text, label: oneLine(text) });
+      return;
+    }
     if (!out.has(`sign:${id}`))
       out.set(`sign:${id}`, { key: `sign:${id}`, signId: id, label: s ? `${s.id} ${s.name}` : id });
   };
   for (const f of features) {
     const p = f.getProperties();
     if (p.kind === 'sign') {
-      sign(p.signId);
-      (p.subSigns as string[] | undefined)?.forEach(sign);
+      sign(p.signId, p.text);
+      (p.subSigns as string[] | undefined)?.forEach((id) => sign(id));
     } else if (p.kind === 'signLine') sign(p.signId);
     else if (p.kind === 'line' && p.style !== 'ruler') {
       const key = `line:${p.style}:${p.color ?? ''}`;
@@ -151,6 +161,7 @@ export function legendEntries(features: Feature[]): LegendEntry[] {
 
 export interface OverviewRow {
   signId?: string;
+  text?: string;
   label: string;
   quantity: string;
   count: number;
@@ -165,7 +176,8 @@ export function signOverview(features: Feature[]): OverviewRow[] {
   for (const f of features) {
     const p = f.getProperties();
     if (p.kind === 'sign') {
-      add(p.signId);
+      // eigene Tafeln je Text getrennt zählen (Schlüssel „id|Text“; Nummern enthalten kein „|“)
+      add(signById(p.signId)?.panel ? `${p.signId}|${p.text ?? ''}` : p.signId);
       (p.subSigns as string[] | undefined)?.forEach((id) => add(id));
     } else if (p.kind === 'signLine') {
       add(
@@ -190,12 +202,17 @@ export function signOverview(features: Feature[]): OverviewRow[] {
   return [
     ...[...signs]
       .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }))
-      .map(([id, n]) => ({
-        signId: id,
-        label: signById(id) ? `${id} – ${signById(id)!.name}` : id,
-        quantity: `${n} Stk.`,
-        count: n,
-      })),
+      .map(([key, n]) => {
+        const [id, text] = key.split(/\|(.*)/s) as [string, string | undefined];
+        const s = signById(id);
+        return {
+          signId: id,
+          text,
+          label: s?.panel ? `${s.name}: ${oneLine(text)}` : s ? `${id} – ${s.name}` : id,
+          quantity: `${n} Stk.`,
+          count: n,
+        };
+      }),
     ...[...lengths].map(([l, m]) => ({ label: l, quantity: `${de(m)} m`, count: 0 })),
     ...[...areas].map(([l, m]) => ({ label: l, quantity: `${de(m)} m²`, count: 0 })),
   ];

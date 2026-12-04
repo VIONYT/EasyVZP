@@ -128,4 +128,17 @@ export const migrations: Record<string, Migration> = {
       await db.schema.alterTable('exports').addColumn('pdf_size', 'integer').execute();
     },
   },
+  // Vorlagen (Schilderkombinationen, Textvorlagen): firmenweit geteilt
+  '007_templates': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('templates')
+        .addColumn('id', 'uuid', (c) => c.primaryKey().defaultTo(sql`gen_random_uuid()`))
+        .addColumn('name', 'text', (c) => c.notNull())
+        .addColumn('created_by', 'uuid', (c) => c.references('users.id').onDelete('set null'))
+        .addColumn('created_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .addColumn('data', 'jsonb', (c) => c.notNull())
+        .execute();
+    },
+  },
 };

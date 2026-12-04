@@ -25,6 +25,8 @@ export interface SignProps {
   crossedOut?: boolean;
   subSigns?: string[];
   label?: string;
+  /** Text einer eigenen Tafel (Zeilen mit \n) */
+  text?: string;
 }
 /** Schilder entlang einer Linie (M6): ein Schild alle `gapM` Meter, ausgerichtet an der Linie. */
 export interface SignLineProps {
@@ -151,7 +153,7 @@ export function signStack(p: SignProps, center: number[]) {
   const { w, h } = signSize3857(main, p.sizeM, lat);
   const r = ((p.rotation ?? 0) * Math.PI) / 180;
   const down = [-Math.sin(r), -Math.cos(r)]; // „nach unten“ im gedrehten Schild
-  const out = [{ sign: main, center, w, h }];
+  const out = [{ sign: main, center, w, h, text: p.text }];
   let offset = h / 2;
   for (const id of p.subSigns ?? []) {
     const sub = signById(id);
@@ -163,6 +165,7 @@ export function signStack(p: SignProps, center: number[]) {
       center: [center[0]! + down[0]! * d, center[1]! + down[1]! * d],
       w,
       h: sh,
+      text: undefined as string | undefined,
     });
     offset += sh;
   }
@@ -173,12 +176,12 @@ function signStyles(p: SignProps, center: number[], resolution: number): Style[]
   const stack = signStack(p, center);
   if (stack.length === 0) return []; // Katalog noch nicht geladen
   const rotation = ((p.rotation ?? 0) * Math.PI) / 180;
-  const styles = stack.map(({ sign, center: c, w, h }) => {
+  const styles = stack.map(({ sign, center: c, w, h, text }) => {
     const s = Math.max(w, h) / resolution / Math.max(sign.width, sign.height);
     return new Style({
       geometry: new Point(c),
       image: new Icon({
-        src: signUrl(sign),
+        src: signUrl(sign, text),
         scale: [p.mirrored ? -s : s, s],
         rotation,
         rotateWithView: true,

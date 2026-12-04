@@ -395,7 +395,7 @@ async function drawLegend(pdf: jsPDF, entries: LegendEntry[], tb: Box, f: Box) {
       const s = signById(e.signId);
       if (s) {
         const k = Math.min(sym.w / s.width, sym.h / s.height);
-        await pdf.svg(svgElement(await signSvg(s)), {
+        await pdf.svg(svgElement(await signSvg(s, e.text)), {
           x: sym.x + (sym.w - s.width * k) / 2,
           y: sym.y + (sym.h - s.height * k) / 2,
           width: s.width * k,
@@ -483,7 +483,7 @@ async function drawOverview(pdf: jsPDF, job: ExportJob, pages: number) {
     const s = r.signId ? signById(r.signId) : undefined;
     if (s) {
       const k = Math.min(14 / s.width, 10 / s.height);
-      await pdf.svg(svgElement(await signSvg(s)), {
+      await pdf.svg(svgElement(await signSvg(s, r.text)), {
         x: cols[0]! + 1 + (14 - s.width * k) / 2,
         y: y + 1 + (10 - s.height * k) / 2,
         width: s.width * k,

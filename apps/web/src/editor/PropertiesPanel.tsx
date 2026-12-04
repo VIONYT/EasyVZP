@@ -37,11 +37,13 @@ export function PropertiesPanel({
   onDuplicate,
   onDelete,
   onContinue,
+  onSaveTemplate,
 }: {
   feature: Feature;
   editable: boolean;
   onChange: () => void;
   onContinue: () => void;
+  onSaveTemplate: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
@@ -105,7 +107,21 @@ export function PropertiesPanel({
     const sign = signById(p.signId as string);
     body = (
       <>
-        <Text size="sm">{sign ? `${sign.id} – ${sign.name}` : (p.signId as string)}</Text>
+        <Text size="sm">
+          {sign?.panel ? sign.name : sign ? `${sign.id} – ${sign.name}` : (p.signId as string)}
+        </Text>
+        {sign?.panel && (
+          <Textarea
+            size="xs"
+            label={t('props.panelText')}
+            disabled={!canEdit}
+            autosize
+            minRows={2}
+            maxLength={200}
+            value={(p.text as string | undefined) ?? ''}
+            onChange={(e) => set('text', e.currentTarget.value)}
+          />
+        )}
         {num('sizeM', t('props.sizeM'), { min: 0.5, max: 50, step: 0.5, suffix: ' m' })}
         <Group gap={4} align="flex-end" wrap="nowrap">
           <NumberInput
@@ -323,6 +339,9 @@ export function PropertiesPanel({
           <Group gap="xs">
             <Button size="compact-xs" variant="default" onClick={onDuplicate}>
               {t('props.duplicate')}
+            </Button>
+            <Button size="compact-xs" variant="default" onClick={onSaveTemplate}>
+              {t('props.saveTemplate')}
             </Button>
             {canEdit && (
               <Button size="compact-xs" color="red" variant="light" onClick={onDelete}>

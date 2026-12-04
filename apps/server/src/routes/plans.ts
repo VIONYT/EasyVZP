@@ -15,7 +15,7 @@ const blankSize = z.object({
 });
 // Prüfung des Plan-Inhalts: Struktur und bekannte Feature-Arten; Detailwerte stellt der Editor dar
 // (Texte nur im Canvas bzw. von React maskiert, daher kein HTML-Risiko).
-const feature = z.looseObject({
+export const feature = z.looseObject({
   type: z.literal('Feature'),
   geometry: z.looseObject({ type: z.enum(['Point', 'LineString', 'Polygon']) }),
   properties: z.looseObject({

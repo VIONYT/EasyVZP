@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromLonLat } from 'ol/proj';
-import { bearing, segmentLength } from '@easyvzp/shared';
+import { bearing, pointAt, segmentLength } from '@easyvzp/shared';
 import { constrain } from '../src/editor/tools';
 import { History } from '../src/editor/history';
 
@@ -53,5 +53,36 @@ describe('Häufig verwendet', () => {
     expect(topUsed('anna')).toEqual(['605-10', '250', '123']);
     expect(topUsed('anna', 1)).toEqual(['605-10']);
     expect(topUsed('ben')).toEqual(['101']);
+  });
+});
+
+describe('Vorlagen', () => {
+  it('Meter-Versätze: an anderer Breite eingesetzt bleiben Längen in echten Metern gleich', async () => {
+    const { default: Feature } = await import('ol/Feature');
+    const { default: LineString } = await import('ol/geom/LineString');
+    const { default: Point } = await import('ol/geom/Point');
+    const { toTemplateData, placeTemplate } = await import('../src/editor/templates');
+    const a = fromLonLat([9.73, 52.37]);
+    const line = new Feature({
+      geometry: new LineString([a, pointAt(a, 90, 40)]),
+      kind: 'line',
+      style: 'barrier',
+      locked: true,
+    });
+    const sign = new Feature({
+      geometry: new Point(pointAt(a, 0, 10)),
+      kind: 'sign',
+      signId: '250',
+      sizeM: 6,
+    });
+    const data = toTemplateData([line, sign]);
+    expect(data.features).toHaveLength(2);
+    const at = fromLonLat([11.5, 48.1]); // München statt Hannover
+    const [l2, s2] = placeTemplate(data, at);
+    const c = (l2!.getGeometry() as InstanceType<typeof LineString>).getCoordinates();
+    expect(segmentLength(c[0]!, c[1]!)).toBeCloseTo(40, 2);
+    expect(bearing(c[0]!, c[1]!)).toBeCloseTo(90, 3);
+    expect(s2!.get('signId')).toBe('250');
+    expect(l2!.get('locked')).toBeUndefined(); // Sperre wird nicht übernommen
   });
 });

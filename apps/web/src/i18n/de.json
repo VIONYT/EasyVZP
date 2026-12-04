@@ -198,14 +198,21 @@
       "umleitung": "Umleitung",
       "ueberleitung": "Überleitungs- und Einengungstafeln",
       "einrichtung": "Verkehrseinrichtungen",
-      "zusatz": "Zusatzzeichen"
+      "zusatz": "Zusatzzeichen",
+      "eigene": "Eigene Tafeln (Text)"
     },
     "favorites": "Favoriten",
     "frequent": "Häufig verwendet",
     "favorite": "Zeichen {{id}} zu den Favoriten",
     "unfavorite": "Zeichen {{id}} aus den Favoriten entfernen",
     "noFavorites": "Noch keine Favoriten – Stern ☆ an einem Zeichen anklicken.",
-    "noFrequent": "Noch nichts gesetzt."
+    "noFrequent": "Noch nichts gesetzt.",
+    "templates": "Vorlagen",
+    "template": "Vorlage",
+    "noTemplates": "Noch keine Vorlagen. Elemente auswählen und „Als Vorlage speichern“.",
+    "templateInfo_one": "{{count}} Element · {{name}}",
+    "templateInfo_other": "{{count}} Elemente · {{name}}",
+    "deleteTemplate": "Vorlage {{name}} löschen"
   },
   "tools": {
     "title": "Zeichnen",
@@ -289,7 +296,12 @@
     "multi_other": "{{count}} Elemente ausgewählt",
     "multiHint": "Gemeinsam verschieben: an einem ausgewählten Element ziehen. Strg/Cmd + Rahmen ziehen ergänzt die Auswahl, Shift + Klick schaltet einzelne Elemente um.",
     "lockAll": "Alle sperren",
-    "unlockAll": "Alle entsperren"
+    "unlockAll": "Alle entsperren",
+    "panelText": "Text der Tafel (Zeilen mit Enter)",
+    "saveTemplate": "Als Vorlage",
+    "templateName": "Name der Vorlage",
+    "templateHint_one": "{{count}} Element wird gespeichert und steht allen im Katalog unter „Vorlagen“ zur Verfügung.",
+    "templateHint_other": "{{count}} Elemente werden gespeichert und stehen allen im Katalog unter „Vorlagen“ zur Verfügung."
   },
   "export": {
     "open": "Export …",

@@ -7,6 +7,7 @@ import {
   Center,
   Group,
   Loader,
+  Modal,
   NumberInput,
   Paper as Card,
   SegmentedControl,
@@ -14,6 +15,7 @@ import {
   Stack,
   Switch,
   Text,
+  TextInput,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import OlMap from 'ol/Map';
@@ -54,10 +56,11 @@ import {
 import { ExportPanel, type ExportDoc } from './ExportPanel';
 import { usePlanSession, type SaveState } from './usePlanSession';
 import { CatalogSidebar, SIGN_DRAG_TYPE } from './CatalogSidebar';
-import { DEFAULT_SIGN_SIZE_M, loadCatalog, type SignEntry } from '../catalog';
+import { DEFAULT_SIGN_SIZE_M, loadCatalog, signById, type SignEntry } from '../catalog';
 import '../map/proj';
 import { History } from './history';
 import { recordUse } from './usage';
+import { placeTemplate, templateById, toTemplateData } from './templates';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
 import {
@@ -156,6 +159,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   /** Bereiche eines früheren Exports, zum Vergleich auf der Karte (nicht gespeichert) */
   const [preview, setPreview] = useState<ExportArea[]>([]);
   const [exportsRev, setExportsRev] = useState(0);
+  /** Elemente, die gerade als Vorlage gespeichert werden (Dialog offen) */
+  const [saveTemplate, setSaveTemplate] = useState<Feature[] | null>(null);
+  const [templatesRev, setTemplatesRev] = useState(0);
   const [responsibleId, setResponsibleId] = useState(plan.responsible_user_id);
   const areaTranslate = useRef(new Translate({ layers: [] }));
   const [progress, setProgress] = useState<number | null>(null);
@@ -393,8 +399,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     map.on('moveend', () => editableRef.current && schedule());
     map.on('singleclick', (e) => {
       if (!selectedRef.current || !editableRef.current || toolRef.current) return;
-      choose(addSign(source.current, selectedRef.current, e.coordinate, user.id));
-      commitRef.current();
+      const placed = place(source.current, selectedRef.current, e.coordinate, user.id);
+      choose(placed);
+      if (placed.length) commitRef.current();
     });
     // Katalog laden; danach Schilder neu zeichnen (Stil braucht Größe und Datei aus dem Katalog)
     void loadCatalog().then((all) => {
@@ -848,6 +855,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         <CatalogSidebar
           selected={selectedSign}
           userId={user.id}
+          isAdmin={user.role === 'admin'}
+          templatesRev={templatesRev}
           onSelect={(id) => {
             setTool(null);
             setSelectedSign(id);
@@ -871,15 +880,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               const id = e.dataTransfer.getData(SIGN_DRAG_TYPE);
               if (!id || !editable) return;
               e.preventDefault();
-              choose(
-                addSign(
-                  source.current,
-                  id,
-                  mapRef.current!.getEventCoordinate(e.nativeEvent),
-                  user.id,
-                ),
+              const placed = place(
+                source.current,
+                id,
+                mapRef.current!.getEventCoordinate(e.nativeEvent),
+                user.id,
               );
-              commit();
+              choose(placed);
+              if (placed.length) commit();
             }}
           />
           {tool && (
@@ -987,6 +995,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             editable={editable}
             onChange={commit}
             onDuplicate={() => duplicate([selected])}
+            onSaveTemplate={() => setSaveTemplate([selected])}
             onDelete={() => remove([selected])}
           />
         )}
@@ -1004,6 +1013,13 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             </Text>
             {editable && (
               <Group gap="xs">
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  onClick={() => setSaveTemplate(selection)}
+                >
+                  {t('props.saveTemplate')}
+                </Button>
                 <Button size="compact-xs" variant="default" onClick={() => duplicate(selection)}>
                   {t('props.duplicate')}
                 </Button>
@@ -1029,14 +1045,35 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           </Stack>
         )}
       </div>
+      {saveTemplate && (
+        <SaveTemplateDialog
+          features={saveTemplate}
+          onClose={() => setSaveTemplate(null)}
+          onSaved={() => {
+            setSaveTemplate(null);
+            setTemplatesRev((n) => n + 1);
+          }}
+        />
+      )}
     </div>
   );
+}
+
+/** Katalogeintrag setzen: Schild/Tafel oder Vorlage („tpl:<id>“, mehrere Elemente). */
+function place(source: VectorSource, id: string, coordinate: number[], userId: string): Feature[] {
+  if (!id.startsWith('tpl:')) return [addSign(source, id, coordinate, userId)];
+  const tpl = templateById(id.slice(4));
+  if (!tpl) return [];
+  const features = placeTemplate(tpl.data, coordinate);
+  source.addFeatures(features);
+  return features;
 }
 
 function addSign(source: VectorSource, signId: string, coordinate: number[], userId: string) {
   recordUse(userId, signId);
   const f = new Feature({ geometry: new Point(coordinate) });
   f.setProperties({ kind: 'sign', signId, sizeM: DEFAULT_SIGN_SIZE_M });
+  if (signById(signId)?.panel) f.set('text', 'Text'); // eigene Tafel
   source.addFeature(f);
   return f;
 }
@@ -1070,4 +1107,52 @@ async function dataUrl(url: string): Promise<string | undefined> {
     fr.onerror = () => resolve(undefined);
     fr.readAsDataURL(blob);
   });
+}
+
+/** Ausgewählte Elemente unter einem Namen als Vorlage speichern (für alle in der Firma). */
+function SaveTemplateDialog({
+  features,
+  onClose,
+  onSaved,
+}: {
+  features: Feature[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Modal opened onClose={onClose} title={t('props.saveTemplate')}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          api('/api/templates', 'POST', { name: name.trim(), data: toTemplateData(features) }).then(
+            onSaved,
+            () => setError(t('errors.internal')),
+          );
+        }}
+      >
+        <Stack>
+          <Text size="sm">{t('props.templateHint', { count: features.length })}</Text>
+          <TextInput
+            label={t('props.templateName')}
+            required
+            maxLength={100}
+            data-autofocus
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+          {error && (
+            <Text c="red" size="sm" role="alert">
+              {error}
+            </Text>
+          )}
+          <Button type="submit" w="fit-content" disabled={!name.trim()}>
+            {t('common.save')}
+          </Button>
+        </Stack>
+      </form>
+    </Modal>
+  );
 }
