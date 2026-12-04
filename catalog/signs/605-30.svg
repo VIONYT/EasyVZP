@@ -1,0 +1,42 @@
+<svg width="877.46594" height="1316.1411" viewBox="0 0 877.46594 1316.1411"
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+  
+  
+  
+   xml:space="preserve"
+   version="1.1"
+   id="svg12946"><defs
+     id="defs12950"><clipPath
+       id="clipPath12966"
+       clipPathUnits="userSpaceOnUse"><path
+         id="path12968"
+         d="M 0,0 702,0 702,1053 0,1053 0,0 Z" /></clipPath></defs><g
+     transform="matrix(1.25,0,0,-1.25,0,1316.1411)"
+     id="g12954"><g
+       id="g12956" /><g
+       id="g12958"><g
+         transform="translate(0,-0.0871582)"
+         id="g12960"><g
+           id="g12962"><g
+             clip-path="url(#clipPath12966)"
+             id="g12964"><g
+               id="g12970"><path
+                 id="path12972"
+                 style="fill:#ffffff;fill-opacity:1;fill-rule:nonzero;stroke:none"
+                 d="m 56.184,1052.488 c -30.692,0 -55.625,-24.933 -55.625,-55.625 l 0,-940.636 C 0.559,25.531 25.492,0.598 56.184,0.598 l 589.652,0 c 30.644,0 55.625,24.933 55.625,55.629 l 0,940.636 c 0,30.692 -24.981,55.625 -55.625,55.625" /><path
+                 id="path12974"
+                 style="fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+                 d="M 56.184,1.109 C 25.77,1.109 1.066,25.859 1.066,56.227 l 0,940.636 c 0,30.414 24.704,55.114 55.118,55.114 l 589.652,0 c 30.367,0 55.07,-24.7 55.07,-55.114 l 0,-940.636 c 0,-30.368 -24.703,-55.118 -55.07,-55.118 l -589.652,0 z m 589.652,1051.938 -589.652,0 C 25.168,1053.047 0,1027.879 0,996.863 L 0,56.227 C 0,25.207 25.168,0.086 56.184,0.086 l 589.652,0 c 31.016,0 56.137,25.121 56.137,56.141 l 0,940.636 c 0,31.016 -25.121,56.184 -56.137,56.184" /><path
+                 id="path12976"
+                 style="fill:#c1121c;fill-opacity:1;fill-rule:nonzero;stroke:none"
+                 d="m 0,351.074 350.984,350.985 350.989,-350.985 0,-294.847 c 0,-14.907 -5.899,-29.161 -16.438,-39.704 L 350.984,351.074 16.438,16.523 C 5.941,27.066 0,41.32 0,56.227" /><path
+                 id="path12978"
+                 style="fill:#c1121c;fill-opacity:1;fill-rule:nonzero;stroke:none"
+                 d="m 0,702.059 0,294.804 c 0,31.016 25.168,56.184 56.184,56.184 l 294.8,0" /><path
+                 id="path12980"
+                 style="fill:#c1121c;fill-opacity:1;fill-rule:nonzero;stroke:none"
+                 d="m 701.973,702.059 -350.989,350.988 294.852,0 c 31.016,0 56.137,-25.168 56.137,-56.184" /></g></g></g></g></g></g></svg>
