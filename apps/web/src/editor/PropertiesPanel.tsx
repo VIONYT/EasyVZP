@@ -18,7 +18,13 @@ import {
   Title,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { formatArea, formatMeters, groundArea, groundLength } from '@easyvzp/shared';
+import {
+  formatArea,
+  formatMeters,
+  groundArea,
+  groundLength,
+  placeAlongLine,
+} from '@easyvzp/shared';
 import { loadCatalog, signById, type SignEntry } from '../catalog';
 
 const SWATCHES = ['#1c1c1c', '#d32f2f', '#f59f00', '#2f9e44', '#1971c2', '#ffffff'];
@@ -30,10 +36,12 @@ export function PropertiesPanel({
   onChange,
   onDuplicate,
   onDelete,
+  onContinue,
 }: {
   feature: Feature;
   editable: boolean;
   onChange: () => void;
+  onContinue: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
@@ -197,6 +205,53 @@ export function PropertiesPanel({
         )}
       </>
     );
+  } else if (p.kind === 'signLine') {
+    const coords = (feature.getGeometry() as LineString).getCoordinates();
+    const n = placeAlongLine(coords, p.gapM as number).length;
+    body = (
+      <>
+        <SignSelect
+          label={t('tools.lineSign')}
+          editable={editable}
+          value={p.signId as string}
+          onChange={(v) => set('signId', v)}
+        />
+        {num('sizeM', t('props.sizeM'), { min: 0.5, max: 50, step: 0.5, suffix: ' m' })}
+        {num('gapM', t('props.gapM'), { min: 0.5, max: 1000, step: 0.5, suffix: ' m' })}
+        <Group gap={4} align="flex-end" wrap="nowrap">
+          <NumberInput
+            size="xs"
+            label={t('props.signRotation')}
+            disabled={!editable}
+            suffix="°"
+            value={(p.signRotation as number | undefined) ?? 0}
+            onChange={(v) => typeof v === 'number' && set('signRotation', ((v % 360) + 360) % 360)}
+            style={{ flex: 1 }}
+          />
+          <ActionIcon
+            variant="default"
+            size="input-xs"
+            disabled={!editable}
+            aria-label={t('props.flip')}
+            onClick={() =>
+              set('signRotation', (((p.signRotation as number | undefined) ?? 0) + 180) % 360)
+            }
+          >
+            ⇅
+          </ActionIcon>
+        </Group>
+        {sw('showLine', t('props.showLine'))}
+        {p.showLine === true && color('color', '#1c1c1c')}
+        <Text size="sm">
+          {t('props.signCount', { count: n })} · {formatMeters(groundLength(coords))}
+        </Text>
+        {editable && (
+          <Button size="compact-xs" variant="default" w="fit-content" onClick={onContinue}>
+            {t('props.continue')}
+          </Button>
+        )}
+      </>
+    );
   } else if (p.kind === 'text') {
     body = (
       <>
@@ -321,5 +376,35 @@ function SubSigns({
         />
       )}
     </Stack>
+  );
+}
+
+/** Auswahl eines beliebigen Schilds aus dem Katalog (durchsuchbar). */
+function SignSelect({
+  label,
+  value,
+  editable,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  editable: boolean;
+  onChange: (id: string) => void;
+}) {
+  const [all, setAll] = useState<SignEntry[]>([]);
+  useEffect(() => {
+    void loadCatalog().then(setAll);
+  }, []);
+  return (
+    <Select
+      size="xs"
+      label={label}
+      searchable
+      disabled={!editable}
+      allowDeselect={false}
+      value={value}
+      data={all.map((s) => ({ value: s.id, label: `${s.id} ${s.name}` }))}
+      onChange={(v) => v && onChange(v)}
+    />
   );
 }

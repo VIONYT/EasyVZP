@@ -63,3 +63,44 @@ const de = (v: number, digits: number) =>
 export const formatMeters = (m: number) =>
   m >= 1000 ? `${de(m / 1000, 2)} km` : `${de(m, m < 10 ? 2 : 1)} m`;
 export const formatArea = (m2: number) => `${de(m2, m2 < 100 ? 1 : 0)} m²`;
+
+export interface AlongPosition {
+  /** Position in EPSG:3857 */
+  point: [number, number];
+  /** Richtung der Linie an dieser Stelle (0 = Nord, Uhrzeigersinn) */
+  bearing: number;
+}
+
+/**
+ * Positionen im Abstand `gapM` (echte Meter, entlang der Linie gemessen) ab dem Startpunkt.
+ * Ecken werden mitgezählt: der Rest eines Segments geht ins nächste über. Der Endpunkt kommt dazu,
+ * wenn der letzte Abstand mindestens die Hälfte von `gapM` beträgt (sonst stünden zwei Schilder zu dicht).
+ */
+export function placeAlongLine(coords: P[], gapM: number, max = 5000): AlongPosition[] {
+  const out: AlongPosition[] = [];
+  if (coords.length < 2 || !(gapM > 0)) return out;
+  let next = 0; // Abstand bis zur nächsten Position, gemessen ab Segmentanfang
+  let lastBearing = 0;
+  let sinceLast = 0;
+  for (let i = 1; i < coords.length && out.length < max; i++) {
+    const [a, b] = [coords[i - 1]!, coords[i]!];
+    const len = segmentLength(a, b);
+    if (len === 0) continue;
+    lastBearing = bearing(a, b);
+    while (next <= len + 1e-9 && out.length < max) {
+      const t = next / len;
+      out.push({
+        point: [a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t],
+        bearing: lastBearing,
+      });
+      next += gapM;
+    }
+    next -= len;
+    sinceLast = gapM - next;
+  }
+  const end = coords[coords.length - 1]!;
+  if (out.length && out.length < max && sinceLast >= gapM / 2 && sinceLast < gapM - 1e-6) {
+    out.push({ point: [end[0]!, end[1]!], bearing: lastBearing });
+  }
+  return out;
+}

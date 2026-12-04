@@ -102,6 +102,8 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U25 | Werkzeugleiste bricht unter ca. 1600 px Breite um (Export-Felder) (M5) | 💤 | mit dem Export-Dialog (M7) wandern Papier/Maßstab/dpi in den Dialog |
 | U26 | Kartendrehung: Exportrahmen bleibt nordausgerichtet (PDF immer Norden oben) (M5) | 💤 (M7) | gedrehte Exportbereiche mit „exportAreas[].rotation“ |
 | U27 | Schilder gestapelt: Auswahlrahmen umfasst nur das Hauptschild-Quadrat, Zusatzzeichen-Treffer zählen nicht als Klick (M5) | 💤 | Trefferfläche über den ganzen Stapel |
+| U28 | Schilder entlang einer Linie: Schild genau auf einer Ecke übernimmt die Richtung des ankommenden Segments; Ausrichtung „Linie nach Osten = Schild aufrecht“, andere Seite per 180°-Knopf (M6) | 💤 | bei Bedarf Winkelhalbierende an Ecken, Seite links/rechts als eigene Option |
+| U29 | „Fortsetzen“ verlängert nur am Linienende, nicht am Anfang (M6) | 💤 | Richtung umkehren als Panel-Knopf |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

@@ -22,6 +22,7 @@ import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
+import type LineString from 'ol/geom/LineString';
 import GeoJSON from 'ol/format/GeoJSON';
 import Translate from 'ol/interaction/Translate';
 import SelectInteraction from 'ol/interaction/Select';
@@ -49,7 +50,7 @@ import { featureStyle, selectedStyle } from '../map/style';
 import { exportPdf } from '../export/exportPdf';
 import { usePlanSession, type SaveState } from './usePlanSession';
 import { CatalogSidebar, SIGN_DRAG_TYPE } from './CatalogSidebar';
-import { DEFAULT_SIGN_SIZE_M, loadCatalog } from '../catalog';
+import { DEFAULT_SIGN_SIZE_M, loadCatalog, type SignEntry } from '../catalog';
 import '../map/proj';
 import { History } from './history';
 import { AddressSearch } from './AddressSearch';
@@ -145,6 +146,11 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [multi, setMulti] = useState(false);
   const [locked, setLocked] = useState(false);
   const [segment, setSegment] = useState({ lengthM: 10, angle: 0 });
+  const [lineSign, setLineSign] = useState('605-10');
+  const [allSigns, setAllSigns] = useState<SignEntry[]>([]);
+  const lineSignRef = useRef(lineSign);
+  /** Schilderlinie, die beim nächsten Zeichnen fortgesetzt wird („Fortsetzen“) */
+  const continueRef = useRef<Feature | null>(null);
   const [rotation, setRotation] = useState(
     Math.round((plan.content.view.rotation * 180) / Math.PI),
   );
@@ -180,7 +186,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     editableRef.current = editable;
     toolRef.current = tool;
     multiRef.current = multi;
-  }, [selectedSign, editable, tool, multi]);
+    lineSignRef.current = lineSign;
+  }, [selectedSign, editable, tool, multi, lineSign]);
 
   /** Nach jeder abgeschlossenen Aktion: Schnappschuss für Rückgängig + Autosave. */
   const commit = () => {
@@ -279,7 +286,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       commitRef.current();
     });
     // Katalog laden; danach Schilder neu zeichnen (Stil braucht Größe und Datei aus dem Katalog)
-    void loadCatalog().then(() => featureLayer.changed());
+    void loadCatalog().then((all) => {
+      featureLayer.changed();
+      setAllSigns(all);
+    });
     mapRef.current = map;
     return () => map.setTarget(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Karte nur einmal je Plan aufbauen
@@ -299,13 +309,28 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     const c = control.current;
     const d = createDraw(tool, source.current, c);
     const snap = new Snap({ source: source.current });
+    const extending = continueRef.current;
+    continueRef.current = null;
+    const before = (extending?.getGeometry() as LineString | undefined)?.getCoordinates();
     d.on('drawstart', (e) => (sketch.current = e.feature));
-    d.on('drawabort', () => (sketch.current = null));
+    const restore = () => {
+      if (extending && before && !source.current.hasFeature(extending)) {
+        (extending.getGeometry() as LineString).setCoordinates(before);
+        source.current.addFeature(extending);
+      }
+    };
+    d.on('drawabort', () => {
+      sketch.current = null;
+      restore();
+    });
     d.on('drawend', (e) => {
       sketch.current = null;
       c.lockedAngle = null;
       setLocked(false);
-      e.feature.setProperties(newProps(tool, t('tools.textDefault')));
+      if (e.feature !== extending)
+        e.feature.setProperties(
+          newProps(tool, { text: t('tools.textDefault'), signId: lineSignRef.current }),
+        );
       // Das Feature landet direkt nach diesem Ereignis in der Quelle
       queueMicrotask(() => {
         if (isDegenerate(e.feature)) return source.current.removeFeature(e.feature);
@@ -319,9 +344,17 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     map.addInteraction(d);
     map.addInteraction(snap);
     draw.current = d;
+    if (extending && before) {
+      // Draw fügt die Linie beim Abschluss selbst wieder in die Quelle ein
+      source.current.removeFeature(extending);
+      d.extend(extending as Feature<LineString>);
+      // wie beim normalen Zeichnen: letzter Punkt = Mauszeiger (sonst setzt „Punkt setzen“ falsch an)
+      (extending.getGeometry() as LineString).setCoordinates([...before, before.at(-1)!]);
+    }
     return () => {
       map.removeInteraction(d);
       map.removeInteraction(snap);
+      restore(); // Werkzeugwechsel mitten im Fortsetzen
       draw.current = null;
       sketch.current = null;
       c.lockedAngle = null;
@@ -702,9 +735,23 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                     ? 'tools.hintText'
                     : tool === 'rectangle'
                       ? 'tools.hintRect'
-                      : 'tools.hint',
+                      : tool === 'signLine'
+                        ? 'tools.hintSignLine'
+                        : 'tools.hint',
                 )}
               </Text>
+              {tool === 'signLine' && (
+                <Select
+                  size="xs"
+                  mt={6}
+                  label={t('tools.lineSign')}
+                  searchable
+                  allowDeselect={false}
+                  value={lineSign}
+                  data={allSigns.map((x) => ({ value: x.id, label: `${x.id} ${x.name}` }))}
+                  onChange={(v) => v && setLineSign(v)}
+                />
+              )}
               {isLineTool && (
                 <Group gap={4} mt={6} align="flex-end" wrap="nowrap">
                   <NumberInput
@@ -747,6 +794,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         </div>
         {selected && (
           <PropertiesPanel
+            onContinue={() => {
+              continueRef.current = selected;
+              setTool('signLine');
+            }}
             key={(selected as unknown as { ol_uid: string }).ol_uid}
             feature={selected}
             editable={editable}

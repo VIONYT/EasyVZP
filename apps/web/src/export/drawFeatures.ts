@@ -6,7 +6,9 @@ import type Polygon from 'ol/geom/Polygon';
 import { formatArea, formatMeters, groundArea, groundLength } from '@easyvzp/shared';
 import { signSvg } from '../catalog';
 import {
+  signLineSigns,
   signStack,
+  type SignLineProps,
   type AreaProps,
   type LineProps,
   type SignProps,
@@ -275,6 +277,18 @@ export async function drawFeatures(pdf: jsPDF, features: Feature[], f: Frame) {
       (x.getGeometry() as LineString).getCoordinates(),
       f,
     );
+  for (const x of of('signLine')) {
+    const p = x.getProperties() as SignLineProps;
+    const coords = (x.getGeometry() as LineString).getCoordinates();
+    if (p.showLine) {
+      pdf.setDrawColor(p.color ?? '#1c1c1c');
+      pdf.setLineWidth(0.25);
+      pdf.setLineDashPattern([1.5, 1], 0);
+      path(pdf, coords.map(f.toPaper), false, 'S');
+      pdf.setLineDashPattern([], 0);
+    }
+    for (const s of signLineSigns(p, coords)) await drawSign(pdf, s.props, s.center, f);
+  }
   for (const x of of('sign'))
     await drawSign(
       pdf,

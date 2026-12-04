@@ -19,7 +19,7 @@ const feature = z.looseObject({
   type: z.literal('Feature'),
   geometry: z.looseObject({ type: z.enum(['Point', 'LineString', 'Polygon']) }),
   properties: z.looseObject({
-    kind: z.enum(['sign', 'line', 'area', 'text']),
+    kind: z.enum(['sign', 'signLine', 'line', 'area', 'text']),
     text: z.string().max(1000).optional(),
     label: z.string().max(200).optional(),
   }),

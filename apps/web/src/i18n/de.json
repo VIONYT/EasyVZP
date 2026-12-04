@@ -217,14 +217,18 @@
     "length": "Länge",
     "angle": "Richtung",
     "addPoint": "Punkt setzen",
-    "lockAngle": "Winkel sperren"
+    "lockAngle": "Winkel sperren",
+    "signLine": "Schilder entlang Linie",
+    "lineSign": "Schild",
+    "hintSignLine": "Linie zeichnen: alle paar Meter wird das Schild gesetzt und an der Linie ausgerichtet. Enter/Doppelklick = fertig, Esc = abbrechen."
   },
   "props": {
     "kind": {
       "sign": "Schild",
       "line": "Linie",
       "area": "Fläche",
-      "text": "Text"
+      "text": "Text",
+      "signLine": "Schilder entlang Linie"
     },
     "color": "Farbe",
     "sizeM": "Größe (längere Seite)",
@@ -257,6 +261,13 @@
     "italic": "Kursiv",
     "background": "Hintergrund",
     "border": "Rahmen",
-    "duplicate": "Duplizieren"
+    "duplicate": "Duplizieren",
+    "gapM": "Abstand",
+    "signRotation": "Drehung zur Linie",
+    "flip": "Auf die andere Seite drehen (180°)",
+    "showLine": "Linie anzeigen",
+    "signCount_one": "{{count}} Schild",
+    "signCount_other": "{{count}} Schilder",
+    "continue": "Fortsetzen"
   }
 }

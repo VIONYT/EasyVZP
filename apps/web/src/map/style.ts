@@ -11,6 +11,7 @@ import {
   groundLength,
   latFromY,
   mercatorScaleX,
+  placeAlongLine,
 } from '@easyvzp/shared';
 import { signById, signUrl, type SignEntry } from '../catalog';
 
@@ -25,6 +26,34 @@ export interface SignProps {
   subSigns?: string[];
   label?: string;
 }
+/** Schilder entlang einer Linie (M6): ein Schild alle `gapM` Meter, ausgerichtet an der Linie. */
+export interface SignLineProps {
+  kind: 'signLine';
+  signId: string;
+  sizeM: number;
+  gapM: number;
+  /** zusätzliche Drehung gegenüber der Linienrichtung (Grad) */
+  signRotation?: number;
+  showLine?: boolean;
+  color?: string;
+}
+
+/** Einzelschilder einer Schilderlinie; bei Linie nach Osten steht das Schild aufrecht. */
+export function signLineSigns(
+  p: SignLineProps,
+  coords: number[][],
+): { props: SignProps; center: number[] }[] {
+  return placeAlongLine(coords, p.gapM).map(({ point, bearing }) => ({
+    center: point,
+    props: {
+      kind: 'sign',
+      signId: p.signId,
+      sizeM: p.sizeM,
+      rotation: (((bearing - 90 + (p.signRotation ?? 0)) % 360) + 360) % 360,
+    },
+  }));
+}
+
 export type LineStyleName = 'line' | 'barrier' | 'arrow' | 'ruler';
 export interface LineProps {
   kind: 'line';
@@ -311,6 +340,22 @@ export function featureStyle(f: FeatureLike, resolution: number): Style[] {
       return areaStyles(p as AreaProps, g as Polygon, resolution);
     case 'text':
       return textStyles(p as TextProps, g as Point, resolution);
+    case 'signLine': {
+      const sl = p as SignLineProps;
+      const coords = (g as LineString).getCoordinates();
+      const line = sl.showLine
+        ? [
+            new Style({
+              stroke: new Stroke({ color: sl.color ?? '#1c1c1c', width: 1.5, lineDash: [6, 4] }),
+            }),
+          ]
+        : // unsichtbare Linie, damit sie anklickbar bleibt
+          [new Style({ stroke: new Stroke({ color: 'rgba(0,0,0,0.01)', width: 8 }) })];
+      return [
+        ...line,
+        ...signLineSigns(sl, coords).flatMap((x) => signStyles(x.props, x.center, resolution)),
+      ];
+    }
     default:
       return [];
   }

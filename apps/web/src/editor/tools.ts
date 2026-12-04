@@ -17,6 +17,7 @@ export const DRAW_TOOLS = [
   'workArea',
   'rectangle',
   'text',
+  'signLine',
 ] as const;
 export type DrawTool = (typeof DRAW_TOOLS)[number];
 
@@ -30,10 +31,14 @@ export const TOOL_KEYS: Record<string, DrawTool> = {
   W: 'workArea',
   R: 'rectangle',
   T: 'text',
+  S: 'signLine',
 };
 
 /** Voreinstellungen eines neu gezeichneten Elements. */
-export function newProps(tool: DrawTool, text = ''): Record<string, unknown> {
+export function newProps(
+  tool: DrawTool,
+  { text = '', signId = '605-10' }: { text?: string; signId?: string } = {},
+): Record<string, unknown> {
   switch (tool) {
     case 'line':
       return { kind: 'line', style: 'line', color: '#1c1c1c', widthM: 0.3 };
@@ -58,6 +63,8 @@ export function newProps(tool: DrawTool, text = ''): Record<string, unknown> {
       };
     case 'text':
       return { kind: 'text', text, sizeM: 1.5, color: '#111111', background: true, border: true };
+    case 'signLine':
+      return { kind: 'signLine', signId, sizeM: 3, gapM: 10, showLine: false, color: '#1c1c1c' };
   }
 }
 
