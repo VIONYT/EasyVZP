@@ -1,4 +1,13 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  stat,
+  unlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -27,37 +36,86 @@ export interface Cached {
   contentType: string;
 }
 
+const PRUNE_EVERY_WRITES = 500;
+
 /**
- * Datei-Cache für Kacheln und Stildaten im Volume.
- * shortcut: keine Größenbegrenzung/LRU-Bereinigung; kommt mit M8 (TILE_CACHE_MAX_GB).
+ * Datei-Cache für Kacheln und Stildaten im Volume, mit Größengrenze (LRU über die Änderungszeit:
+ * jeder Treffer setzt sie neu, die ältesten Dateien werden zuerst gelöscht).
  */
 export class TileCache {
   private inflight = new Map<string, Promise<Cached>>();
   private limiters = new Map<string, Limiter>();
+  private writes = 0;
+  private pruning: Promise<number> | null = null;
 
   constructor(
     private readonly dir: string,
     private readonly concurrency: number,
     private readonly userAgent: string,
+    /** Obergrenze in Byte; 0 = unbegrenzt */
+    private readonly maxBytes = 0,
   ) {}
+
+  has(key: string): Promise<boolean> {
+    return stat(join(this.dir, key)).then(
+      () => true,
+      () => false,
+    );
+  }
 
   get(key: string, url: string, contentType: string): Promise<Cached> {
     const file = join(this.dir, key);
     const running = this.inflight.get(key);
     if (running) return running;
     const p = readFile(file)
-      .then((body) => ({ body, contentType }))
+      .then((body) => {
+        const now = new Date();
+        void utimes(file, now, now).catch(() => undefined); // „zuletzt benutzt“ für LRU
+        return { body, contentType };
+      })
       .catch(async () => {
         const body = await this.fetchUpstream(url, contentType);
         await mkdir(dirname(file), { recursive: true });
         const tmp = `${file}.${randomUUID()}.tmp`;
         await writeFile(tmp, body);
         await rename(tmp, file);
+        if (++this.writes % PRUNE_EVERY_WRITES === 0) void this.prune();
         return { body, contentType };
       })
       .finally(() => this.inflight.delete(key));
     this.inflight.set(key, p);
     return p;
+  }
+
+  /** Löscht die am längsten unbenutzten Dateien, bis der Cache unter 90 % der Grenze liegt. */
+  prune(): Promise<number> {
+    if (!this.maxBytes) return Promise.resolve(0);
+    this.pruning ??= (async () => {
+      const files: { path: string; size: number; used: number }[] = [];
+      const walk = async (d: string) => {
+        for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) {
+          const p = join(d, e.name);
+          if (e.isDirectory()) await walk(p);
+          else if (e.isFile()) {
+            const st = await stat(p).catch(() => null);
+            if (st) files.push({ path: p, size: st.size, used: st.mtimeMs });
+          }
+        }
+      };
+      await walk(this.dir);
+      let total = files.reduce((n, f) => n + f.size, 0);
+      if (total <= this.maxBytes) return 0;
+      files.sort((a, b) => a.used - b.used);
+      let removed = 0;
+      for (const f of files) {
+        if (total <= this.maxBytes * 0.9) break;
+        await unlink(f.path).catch(() => undefined);
+        total -= f.size;
+        removed++;
+      }
+      return removed;
+    })().finally(() => (this.pruning = null));
+    return this.pruning;
   }
 
   private fetchUpstream(url: string, expectedType: string): Promise<Buffer> {

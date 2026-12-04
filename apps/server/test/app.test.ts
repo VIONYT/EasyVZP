@@ -39,6 +39,18 @@ describe('loadConfig', () => {
     expect(c.TRUST_PROXY).toBe(false);
   });
 
+  it('leere Variablen aus compose gelten als nicht gesetzt', () => {
+    const c = loadConfig({
+      DATABASE_URL: 'postgres://x',
+      ADMIN_EMAIL: '',
+      ADMIN_INITIAL_PASSWORD: '',
+      NOMINATIM_EMAIL: '',
+    });
+    expect(c.ADMIN_EMAIL).toBeUndefined();
+    expect(c.NOMINATIM_EMAIL).toBeUndefined();
+    expect(c.TILE_CACHE_MAX_GB).toBe(20);
+  });
+
   it('verlangt ein ausreichend langes Startpasswort', () => {
     expect(() =>
       loadConfig({ DATABASE_URL: 'postgres://x', ADMIN_INITIAL_PASSWORD: 'kurz' }),

@@ -1,0 +1,19 @@
+# Beispiel: EasyVZP hinter einem vorhandenen Traefik (v2/v3) mit HTTPS.
+# Kopieren nach compose.traefik.yml, Domain/Netz/Zertifikats-Resolver anpassen und starten mit:
+#   docker compose -f compose.yaml -f compose.traefik.yml up -d
+# In .env zusätzlich TRUST_PROXY=true setzen.
+services:
+  app:
+    ports: !reset [] # nicht direkt veröffentlichen, nur über Traefik
+    networks: [default, traefik]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.easyvzp.rule=Host(`vzp.example.org`)
+      - traefik.http.routers.easyvzp.entrypoints=websecure
+      - traefik.http.routers.easyvzp.tls.certresolver=letsencrypt
+      - traefik.http.services.easyvzp.loadbalancer.server.port=3000
+
+networks:
+  traefik:
+    external: true # das Netz, in dem Traefik läuft

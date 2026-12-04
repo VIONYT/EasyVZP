@@ -1,8 +1,12 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { TileCache, UpstreamError, type Cached } from './cache.js';
-import { isValidTile, landAt, tileBounds3857, toLonLat } from './geo.js';
-import { BASEMAP, DOP, DOP_MAX_ZOOM, dopGetMapUrl } from './sources.js';
+import { isValidTile, landAt } from './geo.js';
+import { BASEMAP, DOP, DOP_MAX_ZOOM } from './sources.js';
 import { fontRoutes } from './fonts.js';
+import { Prefetcher, basemapTile, dopTile, planBounds, prefetchTiles } from './prefetch.js';
+import type { Db } from '../db/index.js';
+import { HttpError, parse, requireUser } from '../http.js';
+import { idParam } from '../routes/projects.js';
 
 // 1×1 transparentes PNG für Kacheln ohne Luftbild-Dienst.
 const EMPTY_PNG = Buffer.from(
@@ -15,11 +19,45 @@ export interface TileRouteOptions {
   cacheDir: string;
   concurrency: number;
   userAgent: string;
+  /** Cache-Obergrenze in Byte (0 = unbegrenzt) */
+  maxBytes?: number;
+  /** Obergrenze Vorab-Laden je Plan */
+  prefetchMaxTiles?: number;
+  /** wird intern von buildApp gesetzt (Plan-Inhalt für das Vorab-Laden) */
+  db?: Db;
 }
 
+const HOUR = 3_600_000;
+
 export async function tileRoutes(app: FastifyInstance, opts: TileRouteOptions) {
-  const cache = new TileCache(opts.cacheDir, opts.concurrency, opts.userAgent);
+  const cache = new TileCache(opts.cacheDir, opts.concurrency, opts.userAgent, opts.maxBytes);
+  const prefetcher = new Prefetcher(cache, app.log);
+  const prune = () =>
+    cache.prune().then(
+      (n) => n && app.log.info({ removed: n }, 'Kachel-Cache bereinigt'),
+      (err: unknown) => app.log.warn({ err }, 'Kachel-Cache-Bereinigung fehlgeschlagen'),
+    );
+  void prune();
+  const timer = setInterval(() => void prune(), HOUR).unref();
+  app.addHook('onClose', async () => clearInterval(timer));
   await app.register(fontRoutes);
+
+  // Vorab-Laden: Plan-Ausdehnung + 1 km, im Hintergrund und gedrosselt (Research.md §1)
+  app.post('/api/plans/:id/prefetch', async (req, reply) => {
+    requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const plan = await opts.db
+      ?.selectFrom('plans')
+      .select('content')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (!plan) throw new HttpError(404, 'not_found');
+    const bounds = planBounds(plan.content);
+    if (!bounds) return { queued: 0 };
+    const tiles = prefetchTiles(bounds, opts.prefetchMaxTiles ?? 20_000);
+    const queued = prefetcher.enqueue(id, tiles);
+    return reply.code(202).send({ queued: queued ? tiles.length : 0, running: !queued });
+  });
 
   const send = async (reply: FastifyReply, load: () => Promise<Cached>) => {
     try {
@@ -70,13 +108,8 @@ export async function tileRoutes(app: FastifyInstance, opts: TileRouteOptions) {
         number,
       ];
       if (!isValidTile(z, x, y, BASEMAP.maxZoom)) return reply.code(400).send({ error: 'tile' });
-      return send(reply, () =>
-        cache.get(
-          `basemap/${z}/${x}/${y}.pbf`,
-          `${BASEMAP.tiles}/${z}/${x}/${y}.pbf`,
-          'application/x-protobuf',
-        ),
-      );
+      const t = basemapTile(z, x, y);
+      return send(reply, () => cache.get(t.key, t.url, t.type));
     },
   );
 
@@ -117,13 +150,9 @@ export async function tileRoutes(app: FastifyInstance, opts: TileRouteOptions) {
         number,
       ];
       if (!isValidTile(z, x, y, DOP_MAX_ZOOM)) return reply.code(400).send({ error: 'tile' });
-      const bbox = tileBounds3857(z, x, y);
-      const code = landAt(...toLonLat((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2));
-      const src = code ? DOP[code] : undefined;
-      if (!src) return reply.header('Cache-Control', ONE_WEEK).type('image/png').send(EMPTY_PNG);
-      return send(reply, () =>
-        cache.get(`dop/${code}/${z}/${x}/${y}.jpg`, dopGetMapUrl(src, bbox), 'image/jpeg'),
-      );
+      const t = dopTile(z, x, y);
+      if (!t) return reply.header('Cache-Control', ONE_WEEK).type('image/png').send(EMPTY_PNG);
+      return send(reply, () => cache.get(t.key, t.url, t.type));
     },
   );
 

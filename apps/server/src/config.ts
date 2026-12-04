@@ -1,17 +1,23 @@
 import { z } from 'zod';
 
+// Compose übergibt nicht gesetzte Variablen als Leerstring → wie „nicht gesetzt“ behandeln
+const opt = <T extends z.ZodType>(t: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), t.optional());
+
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(3000),
   TRUST_PROXY: z.stringbool().default(false),
-  WEB_ROOT: z.string().optional(),
-  CATALOG_DIR: z.string().optional(),
+  WEB_ROOT: opt(z.string()),
+  CATALOG_DIR: opt(z.string()),
   NOMINATIM_URL: z.url().default('https://nominatim.openstreetmap.org'),
-  NOMINATIM_EMAIL: z.email().optional(),
+  NOMINATIM_EMAIL: opt(z.email()),
   TILE_CACHE_DIR: z.string().default('.tilecache'),
   TILE_UPSTREAM_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
-  ADMIN_EMAIL: z.email().optional(),
-  ADMIN_INITIAL_PASSWORD: z.string().min(12).max(200).optional(),
+  TILE_CACHE_MAX_GB: z.coerce.number().min(0).default(20),
+  TILE_PREFETCH_MAX_TILES: z.coerce.number().int().min(0).max(500_000).default(20_000),
+  ADMIN_EMAIL: opt(z.email()),
+  ADMIN_INITIAL_PASSWORD: opt(z.string().min(12).max(200)),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 

@@ -30,13 +30,27 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
 
+  # Image bauen und wie auf einem frischen Server mit compose starten (Abnahme M8)
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t easyvzp:ci .
+      - run: docker build -t ghcr.io/vionyt/easyvzp:ci .
+      - name: compose-Start auf leerem Stand
+        run: |
+          printf 'POSTGRES_PASSWORD=ci0123456789\nADMIN_EMAIL=admin@example.org\nADMIN_INITIAL_PASSWORD=ci-start-passwort\nEASYVZP_VERSION=ci\nNOMINATIM_EMAIL=\n' > .env
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS http://localhost:3000/healthz
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:3000/catalog/catalog.json | grep -q '"signs"'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' \
+            -d '{"email":"admin@example.org","password":"ci-start-passwort"}' http://localhost:3000/api/auth/login)
+          test "$code" = 200
+      - if: failure()
+        run: docker compose logs

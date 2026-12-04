@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PASSWORD, PNG_BASE64, authed, createUser, login, sessionFrom, setup } from './helpers.js';
 import { ensureAdmin } from '../src/auth/bootstrap.js';
 import { RateLimiter } from '../src/auth/rateLimit.js';
+import { resetAdmin } from '../src/auth/resetAdmin.js';
 
 describe('Login und Session', () => {
   it('meldet an, setzt sichere Cookies und speichert nur den Hash des Tokens', async () => {
@@ -322,5 +323,23 @@ describe('RateLimiter', () => {
     const l = new RateLimiter(2, 1000);
     expect([l.hit('a', 0), l.hit('a', 10), l.hit('a', 20)]).toEqual([true, true, false]);
     expect(l.hit('a', 1015)).toBe(true);
+  });
+});
+
+describe('Notfall-Zugang (reset-admin)', () => {
+  it('macht ein gesperrtes Konto zum Admin mit Startpasswort und beendet alte Sitzungen', async () => {
+    const { db, app } = await setup();
+    await createUser(db, 'chef@firma.de', 'user');
+    const old = await login(app, 'chef@firma.de');
+    await db.updateTable('users').set({ active: false }).execute();
+    const password = await resetAdmin(db, 'Chef@Firma.de ');
+    const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: authed(old) });
+    expect(me.statusCode).toBe(401);
+    const s = await login(app, 'chef@firma.de', password);
+    const user = (
+      await app.inject({ method: 'GET', url: '/api/auth/me', headers: authed(s) })
+    ).json().user;
+    expect(user).toMatchObject({ role: 'admin', mustChangePassword: true });
+    await expect(resetAdmin(db, 'niemand@firma.de')).rejects.toThrow(/Kein Konto/);
   });
 });

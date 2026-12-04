@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -5,7 +6,10 @@ import { createDb, migrate } from './db/index.js';
 import { ensureAdmin } from './auth/bootstrap.js';
 
 const config = loadConfig();
-const USER_AGENT = 'EasyVZP/0.0.0 (+https://github.com/vionyt/easyvzp)';
+const { version } = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
+) as { version: string };
+const USER_AGENT = `EasyVZP/${version} (+https://github.com/vionyt/easyvzp)`;
 const db = createDb(config.DATABASE_URL);
 
 const app = buildApp({
@@ -18,6 +22,8 @@ const app = buildApp({
     cacheDir: config.TILE_CACHE_DIR,
     concurrency: config.TILE_UPSTREAM_CONCURRENCY,
     userAgent: USER_AGENT,
+    maxBytes: config.TILE_CACHE_MAX_GB * 1024 ** 3,
+    prefetchMaxTiles: config.TILE_PREFETCH_MAX_TILES,
   },
   geocode: { url: config.NOMINATIM_URL, userAgent: USER_AGENT, email: config.NOMINATIM_EMAIL },
 });

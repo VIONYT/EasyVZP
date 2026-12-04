@@ -77,7 +77,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | Nr. | Punkt | Dringlichkeit | Vorschlag |
 |---|---|---|---|
 | U1 | **Export und Editor in Firefox und Safari ungetestet** – in dieser Sitzung ist nur Chromium vorhanden (M1- und M5-Abnahme verlangen alle drei) | ⚠️ | Playwright-E2E in GitHub Actions mit Firefox + WebKit und **Test-Kacheln** (keine echten Landesdienste im CI); bis dahin manueller Test durch dich |
-| U2 | **Docker-Image mit M1-Änderungen ungebaut** (Docker Hub antwortete 429); kompilierter Server separat geprüft | ⚠️ | erneut bauen, sobald möglich; CI-Docker-Job prüft es ebenfalls |
+| U2 | Docker-Image | ✅ (M8) | gelöst: Image 0.1.0 gebaut (fehlendes `packages/shared` vor `npm ci` ergänzt), mit compose auf leerem Stand gestartet, Neustart behält Daten; CI startet den Stack bei jedem Lauf |
 | U3 | **Luftbild NI langsam** (~1–2 s je Kachel): A0 ohne Cache ~2 min, mit Cache ~6 s | ⚠️ | Vorab-Laden früher umsetzen (statt M8); **Metakacheln** prüfen (ein WMS-Bild 1024 px für 4×4 Kacheln → 16× weniger Anfragen) |
 | U4 | Ländergrenzen aus VG2500 sind grob: Kacheln nahe einer Landesgrenze können dem Nachbarland zugeordnet werden (Luftbild fehlt dort) | 💤 | VG250 (genauer) oder an Grenzen beide Dienste abfragen und kombinieren |
 | U5 | OSM-Kacheln waren im Plan, sind aber nicht nötig: basemap.de deckt Deutschland ab, die OSM-Kachelrichtlinie ist streng | 💤 | **OSM streichen** (Bestätigung durch dich) |
@@ -108,6 +108,10 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U31 | Export-Datensatz speichert Parameter + Plan-Stand, aber **nicht das PDF**; Liste „frühere Exporte“ fehlt in der Oberfläche (M7) | 💤 (P1) | PDF im Volume ablegen + Liste mit „erneut öffnen“ |
 | U32 | Legende: zu viele Einträge werden gekürzt („x von y“), Position fest über dem Schriftfeld; Schriftfeld nur als Box unten rechts (M7) | 💤 | weitere Layouts (klassische Fußzeile) |
 | U33 | Schriftfeld-Angaben (Bauherr, Zeitraum, …) liegen im Plan-Inhalt und werden nur grob geprüft (Größe, Struktur); Texte nur im PDF/React ausgegeben | 💤 | genaueres zod-Schema für `meta` |
+| U34 | **Release noch nicht veröffentlicht:** `release.yml` pusht erst bei Tag `v0.1.0`; das GHCR-Paket ist danach ggf. privat (Sichtbarkeit in den Paket-Einstellungen auf GitHub ändern) (M8) | ⚠️ | Tag setzen, sobald der Branch nach `main` übernommen ist; dann `docker compose pull` auf einem echten Server prüfen |
+| U35 | Image nur für amd64 (kein arm64, z. B. Raspberry Pi) (M8) | 💤 | `platforms: linux/amd64,linux/arm64` im Release, argon2-Build für arm64 prüfen |
+| U36 | Vorab-Laden: Luftbild bis z19, Grundkarte bis z15; läuft nur im Prozess (Neustart bricht ab), Fortschritt nicht in der Oberfläche (M8) | 💤 | Fortschrittsanzeige/Abbruch, falls gewünscht |
+| U37 | Leere Variablen aus compose (`ADMIN_EMAIL=` nach dem ersten Start) ließen den Start scheitern (M8) | ✅ (M8) | gelöst: leere Werte gelten als nicht gesetzt |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

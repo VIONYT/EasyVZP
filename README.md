@@ -2,37 +2,134 @@
 
 Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
 
-> Status: frühe Entwicklung (Meilenstein M4 – Schilderkatalog). Siehe `Umsetzungsplan.md`.
+> Status: **v0.1.0** – erster Release (Meilensteine M0–M8, siehe `Umsetzungsplan.md`).
+
+Funktionen: Pläne auf basemap.de-Karte oder Luftbild (alle Länder) bzw. weißem Blatt, Schilderkatalog
+mit Zusatzzeichen, Absperrungen, Flächen, Maßband, Texte, Schilder entlang einer Linie, maßstäblicher
+PDF-Export (A4–A0) mit Schriftfeld (UTM 32, Revisionen, Unterschrift), Legende und Schilderübersicht.
+Mehrere Nutzer (Rollen Nutzer/Admin), automatisches Speichern, ein Bearbeiter je Plan.
 
 ## Installation (Docker)
 
-Voraussetzungen: Docker mit Compose-Plugin.
+Voraussetzungen: Linux-Server mit Docker und Compose-Plugin (Compose ≥ 2.24), ausgehender Internetzugang
+(Kartendienste, Adresssuche). Es wird nichts gebaut – das fertige Image kommt aus der GitHub Container
+Registry (`ghcr.io/vionyt/easyvzp`).
+
+1. Verzeichnis anlegen und `compose.yaml` sowie `.env.example` aus diesem Repository hineinkopieren:
+
+   ```bash
+   mkdir easyvzp && cd easyvzp
+   ```
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. In `.env` mindestens eintragen:
+   - `POSTGRES_PASSWORD` – nur Buchstaben/Ziffern, z. B. aus `openssl rand -hex 24`
+   - `ADMIN_EMAIL` und `ADMIN_INITIAL_PASSWORD` (mind. 12 Zeichen) für das erste Admin-Konto
+   - optional `EASYVZP_VERSION` (Standard `latest`, empfohlen: feste Version wie `0.1.0`)
+
+3. Starten:
+
+   ```bash
+   docker compose pull
+   ```
+
+   ```bash
+   docker compose up -d
+   ```
+
+Die App ist danach unter `http://<server>:3000` erreichbar (Port über `PORT`). Beim ersten Login muss das
+Startpasswort geändert werden; danach legt der Admin unter „Nutzer“ weitere Konten an und trägt unter
+„Firmendaten“ Firmenname, Logo, USt-IdNr. und Zulassungsnummer ein. Jede Person, die Pläne
+verantwortet, hinterlegt im Profil ihre Unterschrift.
+
+### Einstellungen (`.env`)
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `POSTGRES_PASSWORD` | Passwort der Datenbank (Pflicht) | – |
+| `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` | erstes Admin-Konto, nur beim allerersten Start | – |
+| `EASYVZP_VERSION` | Image-Version | `latest` |
+| `PORT` | Port der App auf dem Server | `3000` |
+| `TRUST_PROXY` | `true` hinter einem Reverse-Proxy | `false` |
+| `TILE_CACHE_MAX_GB` | Obergrenze Kachel-Cache, älteste Kacheln werden gelöscht (`0` = unbegrenzt) | `20` |
+| `TILE_PREFETCH_MAX_TILES` | Obergrenze Vorab-Laden je Plan (Plan-Ausdehnung + 1 km) | `20000` |
+| `TILE_UPSTREAM_CONCURRENCY` | gleichzeitige Anfragen je Kartendienst | `4` |
+| `NOMINATIM_URL`, `NOMINATIM_EMAIL` | Adresssuche (eigene Instanz möglich; Kontakt-E-Mail empfohlen) | öffentliche Instanz |
+| `LOG_LEVEL` | Protokoll-Detailgrad | `info` |
+
+Daten liegen in zwei Docker-Volumes: `db-data` (Datenbank: Konten, Projekte, Pläne, Exporte) und
+`tilecache` (zwischengespeicherte Karten, jederzeit löschbar). Der Browser spricht nur mit diesem
+Server; Karten, Luftbilder und Adresssuche holt der Server bei Bedarf.
+
+### Hinter einem Reverse-Proxy (z. B. Traefik)
+
+HTTPS wird vom Proxy terminiert; Sitzungs-Cookies sind dann automatisch `Secure`. Für Traefik liegt
+ein fertiges Beispiel bei:
 
 ```bash
-cp .env.example .env
+cp compose.traefik.example.yml compose.traefik.yml
 ```
 
-In `.env` ein Datenbank-Passwort (nur Buchstaben/Ziffern) sowie `ADMIN_EMAIL` und `ADMIN_INITIAL_PASSWORD`
-für das erste Admin-Konto eintragen. Das Startpasswort muss beim ersten Login geändert werden; danach
-legt der Admin unter „Nutzer“ weitere Konten an. Passwort erzeugen z. B. mit:
+Domain, Traefik-Netz und Zertifikats-Resolver darin anpassen, in `.env` `TRUST_PROXY=true` setzen und
+starten mit:
 
 ```bash
-openssl rand -hex 24
+docker compose -f compose.yaml -f compose.traefik.yml up -d
 ```
 
-Starten:
+Andere Proxys (Nginx, Caddy): auf `http://<app>:3000` weiterleiten und `X-Forwarded-For`/`-Proto` setzen.
+Ohne Proxy nur im internen Netz betreiben.
+
+### Update
+
+```bash
+docker compose pull
+```
 
 ```bash
 docker compose up -d
 ```
 
-Die App ist danach unter `http://<server>:3000` erreichbar (Port über `PORT` in `.env`).
-Alle Daten liegen im Docker-Volume `db-data`.
+Datenbank-Migrationen laufen beim Start automatisch. Vorher eine Sicherung anlegen (siehe unten). Bei
+fester Version `EASYVZP_VERSION` in `.env` erhöhen.
 
-### Hinter einem Reverse-Proxy (z. B. Traefik)
+### Sicherung und Wiederherstellung
 
-`TRUST_PROXY=true` in `.env` setzen und den Proxy auf den Port der App zeigen lassen. HTTPS wird
-vom Proxy terminiert. Ein fertiges Traefik-Beispiel folgt.
+Wichtig ist nur die Datenbank (der Kachel-Cache füllt sich von selbst neu). Sicherung im laufenden
+Betrieb:
+
+```bash
+docker compose exec -T db pg_dump -U easyvzp -Fc easyvzp > easyvzp-$(date +%F).dump
+```
+
+Wiederherstellen (überschreibt den aktuellen Stand):
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose exec -T db pg_restore -U easyvzp -d easyvzp --clean --if-exists < easyvzp-2027-01-31.dump
+```
+
+```bash
+docker compose start app
+```
+
+Die Sicherungsdateien enthalten Konten (Passwort-Hashes), Unterschriften und Pläne – sicher aufbewahren.
+
+### Passwort vergessen / kein Admin-Zugang mehr
+
+Admins setzen Passwörter unter „Nutzer“ zurück (einmaliges Startpasswort). Kommt kein Admin mehr hinein,
+macht dieses Kommando ein bestehendes Konto zum aktiven Admin und gibt ein neues Startpasswort aus
+(alle Sitzungen dieses Kontos werden beendet, die Aktion steht im Protokoll):
+
+```bash
+docker compose exec app node apps/server/dist/reset-admin.js admin@firma.de
+```
 
 ## Entwicklung
 
@@ -55,6 +152,9 @@ DATABASE_URL=postgres://easyvzp:dev@localhost:5432/easyvzp ADMIN_EMAIL=admin@exa
 npm run dev --workspace @easyvzp/web
 ```
 
+Image lokal bauen: `docker build -t ghcr.io/vionyt/easyvzp:dev .` (in `.env` dann `EASYVZP_VERSION=dev`).
+Releases: Tag `vX.Y.Z` (passend zu `package.json`) → Workflow „Release“ pusht das Image nach GHCR.
+
 Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Die API-Tests brauchen eine
 Test-Datenbank (`TEST_DATABASE_URL`, Standard `postgres://easyvzp:dev@127.0.0.1:5432/easyvzp_test`):
 
@@ -67,7 +167,9 @@ docker exec easyvzp-dev-db psql -U easyvzp -c "create database easyvzp_test"
 Die App lädt Karten ausschließlich über den eigenen Server (Proxy mit Cache):
 
 - Grundkarte: © basemap.de / BKG, CC BY 4.0
-- Luftbilder (DOP20): Landesvermessungen, z. B. © LGLN (Niedersachsen) CC BY 4.0, © Bayerische Vermessungsverwaltung CC BY 4.0
+- Luftbilder (DOP): die Vermessungsverwaltungen aller 16 Länder (Lizenz je Land, z. B. CC BY 4.0 oder dl-de/zero-2.0;
+  im PDF steht automatisch der Vermerk der beteiligten Länder; Liste in `apps/server/src/tiles/sources.ts`)
+- Adresssuche: © OpenStreetMap-Mitwirkende (ODbL) über Nominatim
 - Ländergrenzen zur Auswahl des Luftbild-Dienstes: © BKG (2026) dl-de/by-2-0 (VG2500)
 - Schriften der Grundkarte: Roboto und Noto Sans (SIL Open Font License 1.1, über Fontsource)
 - Verkehrszeichen: Wikimedia Commons, gemeinfrei (amtliche Werke); Einzelnachweise in `catalog/LICENSES.md`.

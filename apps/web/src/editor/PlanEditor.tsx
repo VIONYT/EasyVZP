@@ -511,7 +511,15 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     v.setRotation((a.rotation * Math.PI) / 180);
     v.fit(new Polygon([areaFrame(a).ring]), { padding: [40, 40, 40, 40] });
   };
+  // Kacheln um den Plan im Hintergrund in den Server-Cache laden (Ergebnis egal, Server drosselt)
+  const prefetch = () => {
+    if (plan.background === 'map')
+      void api(`/api/plans/${plan.id}/prefetch`, 'POST').catch(() => undefined);
+  };
+  useEffect(prefetch, []); // eslint-disable-line react-hooks/exhaustive-deps -- einmal je Plan
+
   const openExport = () => {
+    if (!exportOpen) prefetch();
     setExportOpen((o) => !o);
     setTool(null);
     setSelectedSign(null);

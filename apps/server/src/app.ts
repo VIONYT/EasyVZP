@@ -86,7 +86,8 @@ export function buildApp({
     }
   });
 
-  app.get('/healthz', async (_req, reply) => {
+  // Healthcheck läuft alle 30 s → nicht ins Log
+  app.get('/healthz', { logLevel: 'silent' }, async (_req, reply) => {
     try {
       await sql`select 1`.execute(db);
       return { status: 'ok' };
@@ -103,7 +104,7 @@ export function buildApp({
   app.register(projectRoutes, { db });
   app.register(planRoutes, { db });
   app.register(adminRoutes, { db });
-  if (tiles) app.register(tileRoutes, tiles);
+  if (tiles) app.register(tileRoutes, { ...tiles, db });
   if (geocode) app.register(geocodeRoutes, geocode);
 
   // Schilderkatalog (gemeinfreie Grafiken): nur catalog.json und signs/*.svg, nichts anderes aus dem Ordner

@@ -4,12 +4,16 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
 RUN npm ci
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
 # Laufzeit
 FROM node:22-alpine
+LABEL org.opencontainers.image.source=https://github.com/vionyt/easyvzp \
+      org.opencontainers.image.licenses=AGPL-3.0-only \
+      org.opencontainers.image.description="EasyVZP – Verkehrszeichenpläne, selbst gehostet"
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
@@ -18,6 +22,8 @@ COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/apps/server/data ./apps/server/data
 COPY --from=build /app/catalog/catalog.json ./catalog/catalog.json
 COPY --from=build /app/catalog/signs ./catalog/signs
+COPY --from=build /app/catalog/LICENSES.md ./catalog/LICENSES.md
+COPY --from=build /app/LICENSE ./LICENSE
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 # Kachel-Cache (Volume); Besitzer node, damit das benannte Volume beschreibbar ist
 RUN mkdir -p /data/tilecache && chown node:node /data/tilecache

@@ -263,13 +263,14 @@ Eingabe: Linie in Metern (projizierte Koordinaten), `sizeM`, `gapM`. Ablauf: Lin
 - [x] **Rate-Limit:** Login (z. B. 5/min je IP + je Konto), Geocoding, Uploads.
 - [x] **Security-Header** (`@fastify/helmet`): CSP (nur eigene Herkunft), `frame-ancestors 'none'`, `X-Content-Type-Options`.
 - [x] **Validierung** aller Eingaben mit zod; Plan-Inhalt gegen Schema + Größenlimit (z. B. 5 MB).
-- [ ] **Uploads:** Typ per Magic Bytes (PDF, PNG, JPEG), Größenlimit, zufällige Dateinamen, Auslieferung mit `Content-Disposition` und korrektem Typ; SVG-Uploads (eigene Schilder, P1) nur nach Bereinigung.
+- [x] **Uploads:** Logo/Unterschrift: Typ per Magic Bytes (PNG, JPEG), max. 512 KB, in der DB statt im Dateisystem, Auslieferung mit korrektem Typ und `nosniff`. PDF-Hintergründe und SVG-Uploads (P1) folgen mit eigener Prüfung.
 - [x] **Rechte:** jede Route prüft Rolle; Admin-Routen getrennt; Sperre wird serverseitig erzwungen (Speichern ohne gültige Sperre → 423).
 - [x] **Kein offener Proxy** (feste Quellenliste), Timeouts, Größenlimits für Upstream-Antworten.
 - [x] **Geheimnisse** nur per Env/Docker-Secret; nichts im Image/Repo; `.env` in `.gitignore`.
 - [x] Datenbank nur im internen Docker-Netz, nicht nach außen veröffentlicht.
 - [x] Logging ohne Passwörter/Tokens; Audit-Log für Admin-Aktionen (Nutzer, Bereinigung, Sperre übernehmen).
-- [ ] Abhängigkeiten: `npm audit` in CI, Dependabot.
+- [x] Abhängigkeiten: `npm audit --audit-level=high` in CI, Dependabot (npm, Actions, Docker).
+- [x] Notfall-Zugang nur per Kommando im Container (`reset-admin.js`), nicht über HTTP; im Audit-Log.
 
 ## 13. Tests & CI
 
@@ -293,7 +294,7 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | **M5** ✅ | Editor-Kern | Schilder platzieren/auswählen/drehen/skalieren/spiegeln/durchstreichen/beschriften, **Zusatzzeichen-Panel**, Zeichen-Controller (15°, Winkel sperren, Einrasten, Winkel/Länge), Linie, Absperrung, Pfeil, Maßband, Fläche, Rechteck (mit Maß), Arbeitsbereich, Schraffur, Seitenlängen/Fläche, Text, Kartendrehung, Undo/Redo, Adresssuche, Hintergrundwahl inkl. DOP aller verfügbaren Länder | E2E-Szenario „Vollsperrung“ in allen drei Browsern (Chromium ✅, Firefox/Safari offen → Research.md U1) |
 | **M6** ✅ | Schilder entlang einer Linie | `placeAlongLine` + Tests, Auswahl-Dialog, Panel (Größe, Abstand, Drehung, Linie anzeigen, Fortsetzen) | Leitbaken alle 10 m um eine Ecke korrekt ausgerichtet |
 | **M7** ✅ | Export komplett | Zwei-Stufen-Dialog, mehrere Bereiche, Schriftfeld mit allen Feldern + Revisionen + UTM 32, Legende (auto, abwählbar), Schilderübersicht-Seite, Plan-JSON im PDF, Export-Datensatz speichern | Behördentauglicher Beispielplan A3 1:500; Text im PDF durchsuchbar |
-| **M8** | Härtung & Release v0.1.0 | Restliche Sicherheits-Checkliste, Vorab-Laden, LRU-Bereinigung, Fehlerseiten, README (Installation, Traefik, Backup mit `pg_dump`), Release-Workflow GHCR | `docker compose pull && up` mit GHCR-Image auf frischem Server funktioniert |
+| **M8** ✅ (Tag/GHCR-Veröffentlichung offen → Research.md U34) | Härtung & Release v0.1.0 | Restliche Sicherheits-Checkliste, Vorab-Laden, LRU-Bereinigung, Fehlerseiten, README (Installation, Traefik, Backup mit `pg_dump`), Release-Workflow GHCR | `docker compose pull && up` mit GHCR-Image auf frischem Server funktioniert |
 
 **Danach (P1, Reihenfolge nach Bedarf):** Ebenen, Mehrfachauswahl + „Auswahl als Vorlage“, Favoriten + Häufig verwendet, Schilderkombinationen, Regelplan-Pakete, eigene Schilder (leere Vorlagen + Text), PDF/Bild-Hintergrund + Kalibrierung, Lese-Links, frühere Exporte (Liste, auf Karte zeigen, erneut öffnen), Element sperren, Textvorlagen, Excel-Export der Schilderübersicht, Kreis/Punkt/Schutzplanke/Fahrbahnmarkierung.
 **P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.

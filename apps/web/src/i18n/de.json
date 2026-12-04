@@ -97,7 +97,9 @@
     "not_found": "Nicht gefunden.",
     "version_conflict": "Der Plan wurde inzwischen geändert.",
     "not_locked": "Der Plan wird von jemand anderem bearbeitet.",
-    "not_active": "Archivierte oder gelöschte Pläne sind nicht bearbeitbar."
+    "not_active": "Archivierte oder gelöschte Pläne sind nicht bearbeitbar.",
+    "crashTitle": "Da ist etwas schiefgegangen",
+    "crashText": "Die Oberfläche ist auf einen unerwarteten Fehler gestoßen. Pläne werden laufend gespeichert; nur die letzte Änderung vor dem Fehler kann fehlen. Bitte laden Sie die Seite neu. Tritt der Fehler wieder auf, melden Sie bitte den Text unten."
   },
   "editor": {
     "loadError": "Plan konnte nicht geladen werden.",
