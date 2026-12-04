@@ -53,4 +53,49 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  '002_projects_plans': {
+    async up(db: Kysely<unknown>) {
+      const status = sql`status in ('active', 'archived', 'deleted')`;
+      await db.schema
+        .createTable('projects')
+        .addColumn('id', 'uuid', (c) => c.primaryKey().defaultTo(sql`gen_random_uuid()`))
+        .addColumn('name', 'text', (c) => c.notNull())
+        .addColumn('status', 'text', (c) => c.notNull().defaultTo('active').check(status))
+        .addColumn('created_by', 'uuid', (c) => c.notNull().references('users.id'))
+        .addColumn('created_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .addColumn('updated_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .addColumn('deleted_at', 'timestamptz')
+        .execute();
+
+      await db.schema
+        .createTable('plans')
+        .addColumn('id', 'uuid', (c) => c.primaryKey().defaultTo(sql`gen_random_uuid()`))
+        .addColumn('project_id', 'uuid', (c) =>
+          c.notNull().references('projects.id').onDelete('cascade'),
+        )
+        .addColumn('name', 'text', (c) => c.notNull())
+        .addColumn('background', 'text', (c) =>
+          c.notNull().check(sql`background in ('map', 'blank')`),
+        )
+        .addColumn('content', 'jsonb', (c) => c.notNull())
+        .addColumn('version', 'integer', (c) => c.notNull().defaultTo(1))
+        .addColumn('responsible_user_id', 'uuid', (c) =>
+          c.references('users.id').onDelete('set null'),
+        )
+        .addColumn('status', 'text', (c) => c.notNull().defaultTo('active').check(status))
+        .addColumn('locked_by', 'uuid', (c) => c.references('users.id').onDelete('set null'))
+        .addColumn('lock_expires_at', 'timestamptz')
+        .addColumn('created_by', 'uuid', (c) => c.notNull().references('users.id'))
+        .addColumn('created_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .addColumn('updated_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .addColumn('deleted_at', 'timestamptz')
+        .execute();
+      await db.schema.createIndex('plans_project_id').on('plans').column('project_id').execute();
+    },
+  },
+  '003_lock_token': {
+    async up(db: Kysely<unknown>) {
+      await db.schema.alterTable('plans').addColumn('lock_token', 'text').execute();
+    },
+  },
 };

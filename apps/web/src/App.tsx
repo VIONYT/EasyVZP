@@ -7,14 +7,26 @@ import { PasswordForm } from './pages/PasswordForm';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UsersPage } from './pages/UsersPage';
-import { MapPage } from './MapPage';
+import { PlanEditor } from './editor/PlanEditor';
+import { ProjectsDialog } from './pages/ProjectsDialog';
+import { AdminProjectsPage } from './pages/AdminProjectsPage';
 
-type View = 'map' | 'profile' | 'settings' | 'users';
+type View = 'map' | 'profile' | 'settings' | 'users' | 'admin';
+
+// Geöffneter Plan steht im URL-Fragment (#plan=<id>), damit Neuladen ihn wieder öffnet.
+const planFromHash = () => /^#plan=([0-9a-f-]{36})$/.exec(location.hash)?.[1] ?? null;
 
 export function App() {
   const { t } = useTranslation();
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [view, setView] = useState<View>('map');
+  const [planId, setPlanId] = useState<string | null>(planFromHash);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const openPlan = (id: string) => {
+    location.hash = `plan=${id}`;
+    setPlanId(id);
+    setView('map');
+  };
 
   const loadMe = () =>
     api<{ user: User }>('/api/auth/me')
@@ -54,6 +66,7 @@ export function App() {
       ? ([
           ['settings', t('nav.settings')],
           ['users', t('nav.users')],
+          ['admin', t('nav.admin')],
         ] as [View, string][])
       : []),
   ];
@@ -64,6 +77,9 @@ export function App() {
         <Text fw={700} mr="md">
           {t('app.title')}
         </Text>
+        <Button size="compact-sm" onClick={() => setProjectsOpen(true)}>
+          {t('nav.plans')}
+        </Button>
         {nav.map(([v, label]) => (
           <Button
             key={v}
@@ -89,8 +105,24 @@ export function App() {
           {t('auth.logout')}
         </Button>
       </Group>
+      <ProjectsDialog
+        opened={projectsOpen}
+        onClose={() => setProjectsOpen(false)}
+        onOpenPlan={openPlan}
+      />
       <div style={{ flex: 1, minHeight: 0, overflow: view === 'map' ? 'hidden' : 'auto' }}>
-        {view === 'map' && <MapPage />}
+        {view === 'map' &&
+          (planId ? (
+            <PlanEditor key={planId} planId={planId} user={user} />
+          ) : (
+            <Center h="100%">
+              <Stack align="center">
+                <Text c="dimmed">{t('editor.noPlan')}</Text>
+                <Button onClick={() => setProjectsOpen(true)}>{t('nav.plans')}</Button>
+              </Stack>
+            </Center>
+          ))}
+        {view === 'admin' && <AdminProjectsPage />}
         {view === 'profile' && <ProfilePage user={user} onChange={setUser} />}
         {view === 'settings' && <SettingsPage />}
         {view === 'users' && <UsersPage me={user} />}

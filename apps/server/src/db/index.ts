@@ -29,6 +29,32 @@ export interface DB {
     logo: Buffer | null;
     updated_at: Generated<Date>;
   };
+  projects: {
+    id: Generated<string>;
+    name: string;
+    status: Generated<Status>;
+    created_by: string;
+    created_at: Generated<Date>;
+    updated_at: Generated<Date>;
+    deleted_at: Date | null;
+  };
+  plans: {
+    id: Generated<string>;
+    project_id: string;
+    name: string;
+    background: 'map' | 'blank';
+    content: Record<string, unknown>;
+    version: Generated<number>;
+    responsible_user_id: string | null;
+    status: Generated<Status>;
+    locked_by: string | null;
+    lock_token: string | null; // je Editor-Instanz (Fenster/Tab)
+    lock_expires_at: Date | null;
+    created_by: string;
+    created_at: Generated<Date>;
+    updated_at: Generated<Date>;
+    deleted_at: Date | null;
+  };
   audit_log: {
     id: Generated<string>;
     at: Generated<Date>;
@@ -38,6 +64,7 @@ export interface DB {
   };
 }
 
+export type Status = 'active' | 'archived' | 'deleted';
 export type Db = Kysely<DB>;
 
 export function createDb(connectionString: string): Db {

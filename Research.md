@@ -89,6 +89,11 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U12 | Fehlgeschlagene Logins stehen nur im Server-Log, nicht im Audit-Log (M2) | 💤 | bei Bedarf Admin-Ansicht „Anmeldeversuche“ |
 | U13 | Nutzer können nur deaktiviert, nicht gelöscht werden (M2, bewusst: Pläne behalten ihren Ersteller) | 💤 | Löschen mit Übertragung der Pläne, falls gewünscht |
 | U14 | Erster Admin nur per `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD`; ohne diese Variablen kein Login möglich (Warnung im Log) | 💤 | optional Einrichtungsseite beim ersten Aufruf |
+| U15 | Neue Kartenpläne starten in der Deutschland-Übersicht (M3) | ⚠️ (M5) | mit der Adresssuche: Startadresse aus den Firmendaten bzw. Adresse beim Anlegen eingeben |
+| U16 | Luftbild bei kleinem Zoom leer/langsam (Landesdienste bei Deutschland-Zoom) | ⚠️ (M5) | Luftbild erst ab ca. Zoom 13 laden, darunter automatisch die Grundkarte zeigen |
+| U17 | Ungespeicherte Änderungen bei Netzfehler: Wiederholung alle 5 s + Warnung beim Schließen, aber keine Wiederherstellung nach Absturz (M3) | 💤 | bei Bedarf lokale Sicherung (`localStorage`) mit Wiederherstellungsdialog |
+| U18 | Feld „Verantwortliche Person“ am Plan noch nicht in der Oberfläche (Spalte existiert) | ⚠️ (M7) | mit dem Schriftfeld-Export |
+| U19 | Navigation hat „Pläne“ (Dialog) und „Plan“ (Editor) nebeneinander – evtl. verwirrend | 💤 | später „Plan“ → aktueller Planname |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---
@@ -124,7 +129,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | | **Alle Nutzer sehen alle Projekte** | keine Freigabe-Einstellungen pro Projekt |
 | | Nur befähigte Personen (MVAS 99) sollen bearbeiten | nur Hinweistext für Admins, keine Logik |
 | **Bearbeiten** | **Autosave** nach jeder Änderung | entprellt (~500 ms), Statusanzeige „speichert …/gespeichert“ |
-| | **Eine Person** bearbeitet einen Plan gleichzeitig | Sperre mit Heartbeat, andere sehen nur lesend |
+| | **Eine Person** bearbeitet einen Plan gleichzeitig | Sperre mit Heartbeat (30 s, Ablauf 90 s) und **Token je Fenster**; andere sehen nur lesend; Admin kann übernehmen; Freigabe auch beim Schließen/Neuladen (`pagehide`) |
 | | Zusatzzeichen **im Schild-Panel** (nicht per Ziehen) | `subSigns` am Hauptschild, gestapelt dargestellt (Runde 9) |
 | | Linien/Absperrungen **anklickbar** | Eigenschaften-Panel + Eckpunkt-Griffe (Runde 9) |
 | | Beschriftung an Schildern möglich | `label`, `labelPosition`, `labelVisible` |

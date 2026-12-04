@@ -2,7 +2,7 @@
 
 Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
 
-> Status: frühe Entwicklung (Meilenstein M2 – Konten und Sicherheit). Siehe `Umsetzungsplan.md`.
+> Status: frühe Entwicklung (Meilenstein M3 – Projekte, Pläne, Bearbeitungssperre, Autosave). Siehe `Umsetzungsplan.md`.
 
 ## Installation (Docker)
 

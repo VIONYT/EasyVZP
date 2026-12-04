@@ -1,24 +1,13 @@
 import Feature, { type FeatureLike } from 'ol/Feature';
-import Point from 'ol/geom/Point';
-import LineString from 'ol/geom/LineString';
-import { fromLonLat, toLonLat } from 'ol/proj';
+import type Point from 'ol/geom/Point';
+import type LineString from 'ol/geom/LineString';
+import { toLonLat } from 'ol/proj';
 import { Icon, Stroke, Style } from 'ol/style';
 import { mercatorScaleX } from '@easyvzp/shared';
 import z250 from '../signs/z250.svg?raw';
 
 export const SIGN_SVGS: Record<string, string> = { '250': z250 };
 const SIGN_PX = 600; // Breite/Höhe der Schilder-SVGs (width/height-Attribut)
-
-/** Prototyp: fest eingebautes Schild und eine Absperrung in Laatzen. */
-export function prototypeFeatures(): Feature[] {
-  const sign = new Feature({ geometry: new Point(fromLonLat([9.84676, 52.2742])) });
-  sign.setProperties({ kind: 'sign', signId: '250', sizeM: 6 });
-  const barrier = new Feature({
-    geometry: new LineString([fromLonLat([9.84695, 52.27411]), fromLonLat([9.84701, 52.27432])]),
-  });
-  barrier.setProperties({ kind: 'line', style: 'barrier', widthM: 0.8 });
-  return [sign, barrier];
-}
 
 /** Bodenmeter → EPSG:3857-Einheiten an der Stelle des Features. */
 function to3857(meters: number, feature: Feature): number {

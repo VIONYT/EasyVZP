@@ -16,10 +16,12 @@
     "noArea": "Kein gültiger Exportbereich (Maßstab prüfen)."
   },
   "nav": {
-    "map": "Karte",
+    "map": "Plan",
     "profile": "Profil",
     "settings": "Firmendaten",
-    "users": "Nutzer"
+    "users": "Nutzer",
+    "plans": "Pläne",
+    "admin": "Bereinigung"
   },
   "common": {
     "save": "Speichern",
@@ -91,6 +93,83 @@
     "image_type": "Nur PNG- oder JPEG-Bilder sind erlaubt.",
     "image_too_large": "Bild zu groß (max. 512 KB).",
     "image_invalid": "Bild nicht lesbar.",
-    "not_found": "Nicht gefunden."
+    "not_found": "Nicht gefunden.",
+    "version_conflict": "Der Plan wurde inzwischen geändert.",
+    "not_locked": "Der Plan wird von jemand anderem bearbeitet.",
+    "not_active": "Archivierte oder gelöschte Pläne sind nicht bearbeitbar."
+  },
+  "editor": {
+    "loadError": "Plan konnte nicht geladen werden.",
+    "noPlan": "Kein Plan geöffnet.",
+    "addSign": "Z 250 einfügen (vorläufig)",
+    "lockedBy": "Nur lesen: {{name}} bearbeitet diesen Plan gerade.",
+    "readOnly": "Nur lesen: Der Plan ist frei.",
+    "edit": "Bearbeiten",
+    "takeover": "Bearbeitung übernehmen",
+    "conflict": "Der Plan wurde inzwischen anderswo geändert. Ihre letzte Änderung wurde nicht gespeichert.",
+    "reload": "Neu laden",
+    "state": {
+      "saved": "Gespeichert",
+      "saving": "Speichert …",
+      "error": "Nicht gespeichert – neuer Versuch …",
+      "conflict": "Konflikt",
+      "readonly": "Nur lesen",
+      "connecting": "Verbinde …"
+    },
+    "lockedElsewhere": "Nur lesen: Sie bearbeiten diesen Plan bereits in einem anderen Fenster."
+  },
+  "projects": {
+    "title": "Pläne",
+    "viewActive": "Projekte",
+    "viewArchived": "Archiv",
+    "viewDeleted": "Papierkorb",
+    "newProject": "Neues Projekt",
+    "newPlan": "Plan erstellen",
+    "search": "Projekte und Pläne suchen",
+    "empty": "Noch keine Projekte. Legen Sie zuerst ein Projekt an.",
+    "emptyView": "Hier ist nichts.",
+    "planCount_one": "{{count}} Plan",
+    "planCount_other": "{{count}} Pläne",
+    "projectMenu": "Menü Projekt {{name}}",
+    "planMenu": "Menü Plan {{name}}",
+    "rename": "Umbenennen",
+    "copy": "Kopieren",
+    "move": "Verschieben",
+    "moveTitle": "„{{name}}“ verschieben",
+    "targetProject": "In Projekt",
+    "archive": "Archivieren",
+    "delete": "In den Papierkorb",
+    "restore": "Wiederherstellen",
+    "name": "Name",
+    "planName": "Name des Plans",
+    "project": "Projekt",
+    "background": "Hintergrund",
+    "backgroundMap": "Karte / Luftbild",
+    "blank": "Weißer Hintergrund",
+    "backgroundFixed": "Der Hintergrund kann später nicht geändert werden.",
+    "widthM": "Breite (m)",
+    "lengthM": "Länge (m)",
+    "createPlan": "Plan erstellen",
+    "lockedBy": "in Bearbeitung: {{name}}"
+  },
+  "admin": {
+    "title": "Bereinigung alter Projekte",
+    "olderThan": "Keine Aktivität seit (Monaten)",
+    "archiveSelected": "Archivieren ({{count}})",
+    "deleteSelected": "In den Papierkorb ({{count}})",
+    "emptyTrash": "Papierkorb endgültig leeren",
+    "emptyTrashConfirm": "Alle Projekte und Pläne im Papierkorb werden endgültig gelöscht. Fortfahren?",
+    "trashEmptied": "Gelöscht: {{projects}} Projekte, {{plans}} einzelne Pläne.",
+    "selectAll": "Alle auswählen",
+    "createdBy": "Angelegt von",
+    "plans": "Pläne",
+    "lastActivity": "Letzte Aktivität",
+    "status": "Status",
+    "none": "Keine Projekte ohne Aktivität in diesem Zeitraum.",
+    "statusValue": {
+      "active": "aktiv",
+      "archived": "archiviert",
+      "deleted": "Papierkorb"
+    }
   }
 }

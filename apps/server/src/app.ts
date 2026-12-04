@@ -11,6 +11,9 @@ import { authRoutes } from './routes/auth.js';
 import { userRoutes } from './routes/users.js';
 import { meRoutes } from './routes/me.js';
 import { settingsRoutes } from './routes/settings.js';
+import { projectRoutes } from './routes/projects.js';
+import { planRoutes } from './routes/plans.js';
+import { adminRoutes } from './routes/admin.js';
 import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
 
 export interface AppOptions {
@@ -92,6 +95,9 @@ export function buildApp({
   app.register(userRoutes, { db });
   app.register(meRoutes, { db });
   app.register(settingsRoutes, { db });
+  app.register(projectRoutes, { db });
+  app.register(planRoutes, { db });
+  app.register(adminRoutes, { db });
   if (tiles) app.register(tileRoutes, tiles);
 
   if (webRoot && existsSync(webRoot)) {

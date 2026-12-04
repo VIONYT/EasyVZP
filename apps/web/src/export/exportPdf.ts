@@ -16,7 +16,7 @@ export interface ExportInput {
   landscape: boolean;
   scale: number;
   dpi: number;
-  background: Basemap;
+  background: Basemap | 'blank';
   attribution: string;
   title: string;
   features: Feature[];
@@ -41,14 +41,15 @@ export async function exportPdf(input: ExportInput): Promise<Blob> {
 
   // 1) Hintergrund in Teilbildern (Raster)
   const [rw, rh] = page.renderPx;
-  const parts = chunks(rw, rh);
-  const renderer = await createBackgroundRenderer(background, res, dpi);
+  const parts = background === 'blank' ? [] : chunks(rw, rh);
+  const renderer =
+    background === 'blank' ? null : await createBackgroundRenderer(background, res, dpi);
   try {
     for (const [i, c] of parts.entries()) {
       input.onProgress?.(i, parts.length);
       const cx = left + (c.x + c.w / 2) * res;
       const cy = top - (c.y + c.h / 2) * res;
-      const canvas = await renderer.render([cx, cy], c.w, c.h);
+      const canvas = await renderer!.render([cx, cy], c.w, c.h);
       pdf.addImage(
         canvas.toDataURL('image/jpeg', 0.9),
         'JPEG',
@@ -59,9 +60,9 @@ export async function exportPdf(input: ExportInput): Promise<Blob> {
       );
     }
   } finally {
-    renderer.dispose();
+    renderer?.dispose();
   }
-  input.onProgress?.(parts.length, parts.length);
+  input.onProgress?.(1, 1);
 
   // 2) Elemente als Vektor, auf den Kartenrahmen zugeschnitten
   const toPaper = ([x, y]: number[]): [number, number] => [
