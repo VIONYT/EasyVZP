@@ -76,12 +76,12 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 
 | Nr. | Punkt | Dringlichkeit | Vorschlag |
 |---|---|---|---|
-| U1 | **Export in Firefox und Safari ungetestet** – in dieser Sitzung ist nur Chromium vorhanden (M1-Abnahme verlangt alle drei) | ⚠️ | Playwright-E2E in GitHub Actions mit Firefox + WebKit und **Test-Kacheln** (keine echten Landesdienste im CI); bis dahin manueller Test durch dich |
+| U1 | **Export und Editor in Firefox und Safari ungetestet** – in dieser Sitzung ist nur Chromium vorhanden (M1- und M5-Abnahme verlangen alle drei) | ⚠️ | Playwright-E2E in GitHub Actions mit Firefox + WebKit und **Test-Kacheln** (keine echten Landesdienste im CI); bis dahin manueller Test durch dich |
 | U2 | **Docker-Image mit M1-Änderungen ungebaut** (Docker Hub antwortete 429); kompilierter Server separat geprüft | ⚠️ | erneut bauen, sobald möglich; CI-Docker-Job prüft es ebenfalls |
 | U3 | **Luftbild NI langsam** (~1–2 s je Kachel): A0 ohne Cache ~2 min, mit Cache ~6 s | ⚠️ | Vorab-Laden früher umsetzen (statt M8); **Metakacheln** prüfen (ein WMS-Bild 1024 px für 4×4 Kacheln → 16× weniger Anfragen) |
 | U4 | Ländergrenzen aus VG2500 sind grob: Kacheln nahe einer Landesgrenze können dem Nachbarland zugeordnet werden (Luftbild fehlt dort) | 💤 | VG250 (genauer) oder an Grenzen beide Dienste abfragen und kombinieren |
 | U5 | OSM-Kacheln waren im Plan, sind aber nicht nötig: basemap.de deckt Deutschland ab, die OSM-Kachelrichtlinie ist streng | 💤 | **OSM streichen** (Bestätigung durch dich) |
-| U6 | Schild-Drehung im PDF: `svg2pdf.js` kann nicht drehen | ⚠️ (M5/M7) | SVG in `<g transform="rotate(…)">` einbetten |
+| U6 | Schild-Drehung im PDF: `svg2pdf.js` kann nicht drehen | ✅ (M5) | gelöst: SVG in Hüll-SVG mit `rotate`/`scale(-1 1)` eingebettet (Drehen + Spiegeln) |
 | U7 | PDF-Schrift ist Helvetica (Standard, Umlaute ok) | 💤 (M7) | Noto Sans einbetten für einheitliches Schriftbild |
 | U8 | Web-Bundle ~1,6 MB (OpenLayers, jsPDF) | 💤 (M8) | Export-Bibliotheken erst beim Export nachladen |
 | U9 | Quellenvermerk der Ländergrenzen (© BKG dl-de/by-2-0) und der Schriften muss in der App sichtbar sein | ⚠️ | „Über/Impressum“-Dialog mit allen Quellen (README hat sie bereits) |
@@ -89,14 +89,19 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U12 | Fehlgeschlagene Logins stehen nur im Server-Log, nicht im Audit-Log (M2) | 💤 | bei Bedarf Admin-Ansicht „Anmeldeversuche“ |
 | U13 | Nutzer können nur deaktiviert, nicht gelöscht werden (M2, bewusst: Pläne behalten ihren Ersteller) | 💤 | Löschen mit Übertragung der Pläne, falls gewünscht |
 | U14 | Erster Admin nur per `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD`; ohne diese Variablen kein Login möglich (Warnung im Log) | 💤 | optional Einrichtungsseite beim ersten Aufruf |
-| U15 | Neue Kartenpläne starten in der Deutschland-Übersicht (M3) | ⚠️ (M5) | mit der Adresssuche: Startadresse aus den Firmendaten bzw. Adresse beim Anlegen eingeben |
-| U16 | Luftbild bei kleinem Zoom leer/langsam (Landesdienste bei Deutschland-Zoom) | ⚠️ (M5) | Luftbild erst ab ca. Zoom 13 laden, darunter automatisch die Grundkarte zeigen |
+| U15 | Neue Kartenpläne starten in der Deutschland-Übersicht (M3) | ✅ (M5) | gelöst: Startort per Adresssuche im Dialog „Plan erstellen“ (optional); offen: Firmen-Startadresse als Vorgabe |
+| U16 | Luftbild bei kleinem Zoom leer/langsam (Landesdienste bei Deutschland-Zoom) | ✅ (M5) | gelöst: Luftbild ab Zoom 13, darunter automatisch Grundkarte |
 | U17 | Ungespeicherte Änderungen bei Netzfehler: Wiederholung alle 5 s + Warnung beim Schließen, aber keine Wiederherstellung nach Absturz (M3) | 💤 | bei Bedarf lokale Sicherung (`localStorage`) mit Wiederherstellungsdialog |
 | U18 | Feld „Verantwortliche Person“ am Plan noch nicht in der Oberfläche (Spalte existiert) | ⚠️ (M7) | mit dem Schriftfeld-Export |
 | U19 | Navigation hat „Pläne“ (Dialog) und „Plan“ (Editor) nebeneinander – evtl. verwirrend | 💤 | später „Plan“ → aktueller Planname |
 | U20 | **Wikimedia drosselt Original-Downloads** von geteilten Cloud-IPs („429, Retry-After 600 s“); die Metadaten-API funktioniert (M4) | ✅ gelöst | Import läuft per GitHub Actions (`.github/workflows/catalog.yml`, startet bei Änderung von `catalog/selection.json`) und committet Katalog + `LICENSES.md`; lokal: `npm run catalog:import` (fortsetzbar) |
-| U21 | Darstellungsgröße neuer Schilder fest 6 m (längere Seite), unabhängig vom Zeichentyp (M4) | ⚠️ (M5) | im Schild-Panel änderbar; globaler Faktor „Standard-Schildergröße“ |
-| U22 | Wikimedia-SVGs uneinheitlich (Ränder/Proportionen); Zusatzzeichen-Breite passt nicht automatisch zum Hauptschild (M4) | ⚠️ (M5) | beim Stapeln Breite des Zusatzzeichens auf Breite des Hauptschilds setzen |
+| U21 | Darstellungsgröße neuer Schilder fest 6 m (längere Seite), unabhängig vom Zeichentyp (M4) | 💤 | im Schild-Panel änderbar (M5); offen: globaler Faktor „Standard-Schildergröße“ |
+| U22 | Wikimedia-SVGs uneinheitlich (Ränder/Proportionen); Zusatzzeichen-Breite passt nicht automatisch zum Hauptschild (M4) | ✅ (M5) | gelöst: Zusatzzeichen werden in Breite des Hauptschilds darunter gestapelt; Ränder der SVGs weiter uneinheitlich |
+| U23 | Rechteck: Eckpunkt ziehen (Modify) macht daraus ein beliebiges Viereck (M5) | 💤 | eigene Griffe für Rechtecke (Breite/Länge-Eingabe im Panel) |
+| U24 | Eigenschaften-Panel: jede Tasteneingabe (Beschriftung, Text) ist ein eigener Rückgängig-Schritt (M5) | 💤 | Schnappschuss erst beim Verlassen des Feldes |
+| U25 | Werkzeugleiste bricht unter ca. 1600 px Breite um (Export-Felder) (M5) | 💤 | mit dem Export-Dialog (M7) wandern Papier/Maßstab/dpi in den Dialog |
+| U26 | Kartendrehung: Exportrahmen bleibt nordausgerichtet (PDF immer Norden oben) (M5) | 💤 (M7) | gedrehte Exportbereiche mit „exportAreas[].rotation“ |
+| U27 | Schilder gestapelt: Auswahlrahmen umfasst nur das Hauptschild-Quadrat, Zusatzzeichen-Treffer zählen nicht als Klick (M5) | 💤 | Trefferfläche über den ganzen Stapel |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

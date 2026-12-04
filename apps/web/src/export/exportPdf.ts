@@ -1,12 +1,10 @@
 import { jsPDF } from 'jspdf';
 import 'svg2pdf.js';
 import type Feature from 'ol/Feature';
-import type Point from 'ol/geom/Point';
-import type LineString from 'ol/geom/LineString';
 import { toLonLat } from 'ol/proj';
 import { chunks, exportPage, niceLength, type Paper } from '@easyvzp/shared';
 import { createBackgroundRenderer } from './renderBackground';
-import { signById, signSvg } from '../catalog';
+import { drawFeatures } from './drawFeatures';
 import { toUtm32 } from '../map/proj';
 import type { Basemap } from '../map/layers';
 
@@ -75,31 +73,7 @@ export async function exportPdf(input: ExportInput): Promise<Blob> {
   pdf.rect(f.x, f.y, f.w, f.h, null);
   pdf.clip();
   pdf.discardPath();
-  for (const feature of features) {
-    if (feature.get('kind') === 'line') {
-      const pts = (feature.getGeometry() as LineString).getCoordinates().map(toPaper);
-      const w = mm(feature.get('widthM') as number);
-      const lines = pts.slice(1).map(([x, y], k) => [x - pts[k]![0], y - pts[k]![1]]);
-      pdf.setLineCap('butt');
-      pdf.setLineWidth(w);
-      pdf.setDrawColor(255, 255, 255);
-      pdf.lines(lines, pts[0]![0], pts[0]![1], [1, 1], 'S');
-      pdf.setDrawColor(211, 47, 47);
-      pdf.setLineDashPattern([mm(1.5), mm(1.5)], 0);
-      pdf.lines(lines, pts[0]![0], pts[0]![1], [1, 1], 'S');
-      pdf.setLineDashPattern([], 0);
-    }
-  }
-  for (const feature of features) {
-    if (feature.get('kind') !== 'sign') continue;
-    const sign = signById(feature.get('signId') as string);
-    if (!sign) continue;
-    const [x, y] = toPaper((feature.getGeometry() as Point).getCoordinates());
-    const size = mm(feature.get('sizeM') as number);
-    const k = size / Math.max(sign.width, sign.height);
-    const [w, h] = [sign.width * k, sign.height * k];
-    await drawSvg(pdf, await signSvg(sign), x - w / 2, y - h / 2, w, h);
-  }
+  await drawFeatures(pdf, features, { toPaper, mm, mm3857: (d) => (d / W) * f.w });
   pdf.restoreGraphicsState();
 
   // 3) Rahmen, Nordpfeil, Quellenvermerk, Schriftfeld (alles Vektor/Text)
@@ -116,18 +90,6 @@ export async function exportPdf(input: ExportInput): Promise<Blob> {
   drawTitleBlock(pdf, input, f, center, scale);
 
   return pdf.output('blob');
-}
-
-async function drawSvg(pdf: jsPDF, svg: string, x: number, y: number, w: number, h: number) {
-  const holder = document.createElement('div');
-  holder.style.cssText = 'position:fixed;left:-100000px;top:0';
-  holder.innerHTML = svg;
-  document.body.appendChild(holder);
-  try {
-    await pdf.svg(holder.querySelector('svg')!, { x, y, width: w, height: h });
-  } finally {
-    holder.remove();
-  }
 }
 
 function drawNorthArrow(pdf: jsPDF, x: number, y: number) {

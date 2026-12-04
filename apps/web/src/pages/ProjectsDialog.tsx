@@ -18,6 +18,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { useError } from './useError';
+import { AddressSearch } from '../editor/AddressSearch';
 
 type Status = 'active' | 'archived' | 'deleted';
 interface PlanItem {
@@ -383,6 +384,7 @@ function NewPlanDialog({
   const [projectId, setProjectId] = useState<string | null>(projects[0]?.id ?? null);
   const [background, setBackground] = useState<'map' | 'blank'>('map');
   const [size, setSize] = useState({ widthM: 100, lengthM: 60 });
+  const [start, setStart] = useState<[number, number] | null>(null);
   const { error, capture } = useError();
   return (
     <Modal opened onClose={onClose} title={t('projects.newPlan')}>
@@ -395,6 +397,7 @@ function NewPlanDialog({
               name,
               background,
               ...(background === 'blank' && { blankSize: size }),
+              ...(start && { view: { center: start, zoom: 18 } }),
             });
             onCreated(r.plan.id);
           });
@@ -433,6 +436,15 @@ function NewPlanDialog({
             />
             <Text size="xs" c="dimmed" mt={4}>
               {t('projects.backgroundFixed')}
+            </Text>
+          </div>
+          <div>
+            <Text size="sm" fw={500} mb={4}>
+              {t('projects.start')}
+            </Text>
+            <AddressSearch w={360} onPick={(lon, lat) => setStart([lon, lat])} />
+            <Text size="xs" c="dimmed" mt={4}>
+              {start ? `${start[1].toFixed(5)}, ${start[0].toFixed(5)}` : t('projects.startHint')}
             </Text>
           </div>
           {background === 'blank' && (

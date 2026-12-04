@@ -46,7 +46,7 @@ export async function createBackgroundRenderer(kind: Basemap, resolution: number
     height: '1px',
   });
   document.body.appendChild(el);
-  const layer = createBackground(kind) as Layer;
+  const layer = createBackground(kind, false) as Layer;
   const view = new View({ center: [0, 0], resolution: resolution * pr });
   const map = new OlMap({
     target: el,

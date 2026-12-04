@@ -26,7 +26,8 @@
   "common": {
     "save": "Speichern",
     "saved": "Gespeichert",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "delete": "Löschen"
   },
   "auth": {
     "email": "E-Mail",
@@ -115,7 +116,13 @@
       "readonly": "Nur lesen",
       "connecting": "Verbinde …"
     },
-    "lockedElsewhere": "Nur lesen: Sie bearbeiten diesen Plan bereits in einem anderen Fenster."
+    "lockedElsewhere": "Nur lesen: Sie bearbeiten diesen Plan bereits in einem anderen Fenster.",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "search": "Adresse oder Koordinaten suchen …",
+    "noHits": "Keine Treffer",
+    "rotation": "Kartendrehung",
+    "north": "Norden oben"
   },
   "projects": {
     "title": "Pläne",
@@ -149,7 +156,9 @@
     "widthM": "Breite (m)",
     "lengthM": "Länge (m)",
     "createPlan": "Plan erstellen",
-    "lockedBy": "in Bearbeitung: {{name}}"
+    "lockedBy": "in Bearbeitung: {{name}}",
+    "start": "Startort",
+    "startHint": "Adresse suchen und mit Enter bestätigen (optional)."
   },
   "admin": {
     "title": "Bereinigung alter Projekte",
@@ -189,5 +198,65 @@
       "einrichtung": "Verkehrseinrichtungen",
       "zusatz": "Zusatzzeichen"
     }
+  },
+  "tools": {
+    "title": "Zeichnen",
+    "line": "Linie",
+    "barrier": "Absperrung",
+    "arrow": "Pfeil",
+    "ruler": "Maßband",
+    "area": "Fläche",
+    "workArea": "Arbeitsbereich",
+    "rectangle": "Rechteck",
+    "text": "Text",
+    "multi": "Mehrere zeichnen",
+    "textDefault": "Text",
+    "hint": "Klicken setzt Punkte. Shift = 15°-Raster. Enter/Doppelklick = fertig, Backspace = letzten Punkt entfernen, Esc = abbrechen.",
+    "hintRect": "Klicken für die erste Ecke, erneut klicken für die gegenüberliegende Ecke. Esc = abbrechen.",
+    "hintText": "In die Karte klicken, um den Text zu setzen.",
+    "length": "Länge",
+    "angle": "Richtung",
+    "addPoint": "Punkt setzen",
+    "lockAngle": "Winkel sperren"
+  },
+  "props": {
+    "kind": {
+      "sign": "Schild",
+      "line": "Linie",
+      "area": "Fläche",
+      "text": "Text"
+    },
+    "color": "Farbe",
+    "sizeM": "Größe (längere Seite)",
+    "rotation": "Drehung",
+    "rotateLeft": "15° nach links drehen",
+    "rotateRight": "15° nach rechts drehen",
+    "mirrored": "Spiegeln",
+    "crossedOut": "Durchstreichen",
+    "label": "Beschriftung",
+    "subSigns": "Zusatzzeichen",
+    "addSubSign": "Zusatzzeichen hinzufügen …",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "style": "Art",
+    "widthM": "Breite",
+    "dashed": "Gestrichelt",
+    "showLength": "Länge anzeigen",
+    "length": "Länge",
+    "fill": {
+      "none": "Keine",
+      "solid": "Farbe",
+      "hatch": "Schraffur"
+    },
+    "showSideLengths": "Seitenlängen anzeigen",
+    "showArea": "Fläche anzeigen",
+    "area": "Fläche",
+    "text": "Text",
+    "textSize": "Schriftgröße",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "background": "Hintergrund",
+    "border": "Rahmen",
+    "duplicate": "Duplizieren"
   }
 }

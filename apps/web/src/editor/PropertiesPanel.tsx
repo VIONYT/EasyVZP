@@ -1,0 +1,325 @@
+import { useEffect, useState } from 'react';
+import type Feature from 'ol/Feature';
+import type LineString from 'ol/geom/LineString';
+import type Polygon from 'ol/geom/Polygon';
+import {
+  ActionIcon,
+  Button,
+  ColorInput,
+  Group,
+  NumberInput,
+  SegmentedControl,
+  Select,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+  Textarea,
+  Title,
+} from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { formatArea, formatMeters, groundArea, groundLength } from '@easyvzp/shared';
+import { loadCatalog, signById, type SignEntry } from '../catalog';
+
+const SWATCHES = ['#1c1c1c', '#d32f2f', '#f59f00', '#2f9e44', '#1971c2', '#ffffff'];
+
+/** Eigenschaften des ausgewählten Elements; jede Änderung wird sofort gespeichert. */
+export function PropertiesPanel({
+  feature,
+  editable,
+  onChange,
+  onDuplicate,
+  onDelete,
+}: {
+  feature: Feature;
+  editable: boolean;
+  onChange: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation();
+  const [, rerender] = useState(0);
+  // Geometrieänderungen (Verschieben, Eckpunkte) aktualisieren Längen/Flächen im Panel
+  useEffect(() => {
+    const k = () => rerender((n) => n + 1);
+    feature.on('change', k);
+    return () => feature.un('change', k);
+  }, [feature]);
+  const p = feature.getProperties();
+  const set = (key: string, value: unknown) => {
+    feature.set(key, value);
+    onChange();
+  };
+  const num = (
+    key: string,
+    label: string,
+    opts: { min: number; max: number; step: number; suffix?: string },
+    fallback = 0,
+  ) => (
+    <NumberInput
+      size="xs"
+      label={label}
+      disabled={!editable}
+      min={opts.min}
+      max={opts.max}
+      step={opts.step}
+      decimalScale={2}
+      suffix={opts.suffix}
+      value={(p[key] as number | undefined) ?? fallback}
+      onChange={(v) => typeof v === 'number' && v >= opts.min && v <= opts.max && set(key, v)}
+    />
+  );
+  const sw = (key: string, label: string, fallback = false) => (
+    <Switch
+      size="xs"
+      label={label}
+      disabled={!editable}
+      checked={(p[key] as boolean | undefined) ?? fallback}
+      onChange={(e) => set(key, e.currentTarget.checked)}
+    />
+  );
+  const color = (key: string, fallback: string) => (
+    <ColorInput
+      size="xs"
+      label={t('props.color')}
+      disabled={!editable}
+      format="hex"
+      swatches={SWATCHES}
+      value={(p[key] as string | undefined) ?? fallback}
+      onChange={(v) => /^#[0-9a-f]{6}$/i.test(v) && set(key, v)}
+    />
+  );
+
+  let body: React.ReactNode = null;
+  if (p.kind === 'sign') {
+    const sign = signById(p.signId as string);
+    body = (
+      <>
+        <Text size="sm">{sign ? `${sign.id} – ${sign.name}` : (p.signId as string)}</Text>
+        {num('sizeM', t('props.sizeM'), { min: 0.5, max: 50, step: 0.5, suffix: ' m' })}
+        <Group gap={4} align="flex-end" wrap="nowrap">
+          <NumberInput
+            size="xs"
+            label={t('props.rotation')}
+            disabled={!editable}
+            suffix="°"
+            step={1}
+            value={(p.rotation as number | undefined) ?? 0}
+            onChange={(v) => typeof v === 'number' && set('rotation', ((v % 360) + 360) % 360)}
+            style={{ flex: 1 }}
+          />
+          {[-15, 15].map((d) => (
+            <ActionIcon
+              key={d}
+              variant="default"
+              size="input-xs"
+              disabled={!editable}
+              aria-label={t(d < 0 ? 'props.rotateLeft' : 'props.rotateRight')}
+              onClick={() =>
+                set(
+                  'rotation',
+                  (((((p.rotation as number | undefined) ?? 0) + d) % 360) + 360) % 360,
+                )
+              }
+            >
+              {d < 0 ? '↺' : '↻'}
+            </ActionIcon>
+          ))}
+        </Group>
+        {sw('mirrored', t('props.mirrored'))}
+        {sw('crossedOut', t('props.crossedOut'))}
+        <TextInput
+          size="xs"
+          label={t('props.label')}
+          disabled={!editable}
+          maxLength={200}
+          value={(p.label as string | undefined) ?? ''}
+          onChange={(e) => set('label', e.currentTarget.value || undefined)}
+        />
+        <SubSigns
+          ids={(p.subSigns as string[] | undefined) ?? []}
+          editable={editable}
+          onChange={(v) => set('subSigns', v.length ? v : undefined)}
+        />
+      </>
+    );
+  } else if (p.kind === 'line') {
+    const coords = (feature.getGeometry() as LineString).getCoordinates();
+    body = (
+      <>
+        <Select
+          size="xs"
+          label={t('props.style')}
+          disabled={!editable}
+          allowDeselect={false}
+          value={p.style as string}
+          data={(['line', 'barrier', 'arrow', 'ruler'] as const).map((v) => ({
+            value: v,
+            label: t(`tools.${v}`),
+          }))}
+          onChange={(v) => v && set('style', v)}
+        />
+        {p.style !== 'barrier' && color('color', '#1c1c1c')}
+        {num('widthM', t('props.widthM'), { min: 0.05, max: 10, step: 0.05, suffix: ' m' }, 0.3)}
+        {p.style !== 'barrier' && sw('dashed', t('props.dashed'))}
+        {p.style !== 'ruler' && sw('showLength', t('props.showLength'))}
+        <Text size="sm">
+          {t('props.length')}: {formatMeters(groundLength(coords))}
+        </Text>
+      </>
+    );
+  } else if (p.kind === 'area') {
+    const ring = (feature.getGeometry() as Polygon).getCoordinates()[0]!;
+    const sides = ring.slice(1).map((c, i) => groundLength([ring[i]!, c]));
+    body = (
+      <>
+        {color('color', '#1c1c1c')}
+        <SegmentedControl
+          size="xs"
+          disabled={!editable}
+          value={(p.fill as string | undefined) ?? 'none'}
+          onChange={(v) => set('fill', v)}
+          data={(['none', 'solid', 'hatch'] as const).map((v) => ({
+            value: v,
+            label: t(`props.fill.${v}`),
+          }))}
+        />
+        {num('widthM', t('props.widthM'), { min: 0.05, max: 10, step: 0.05, suffix: ' m' }, 0.15)}
+        {sw('showSideLengths', t('props.showSideLengths'))}
+        {sw('showArea', t('props.showArea'))}
+        <Text size="sm">
+          {t('props.area')}: {formatArea(groundArea(ring.slice(0, -1)))}
+        </Text>
+        {p.style === 'rectangle' && sides.length === 4 && (
+          <Text size="sm">
+            {formatMeters(sides[0]!)} × {formatMeters(sides[1]!)}
+          </Text>
+        )}
+      </>
+    );
+  } else if (p.kind === 'text') {
+    body = (
+      <>
+        <Textarea
+          size="xs"
+          label={t('props.text')}
+          disabled={!editable}
+          autosize
+          minRows={2}
+          maxLength={1000}
+          value={(p.text as string | undefined) ?? ''}
+          onChange={(e) => set('text', e.currentTarget.value)}
+        />
+        {num('sizeM', t('props.textSize'), { min: 0.2, max: 50, step: 0.1, suffix: ' m' }, 1.5)}
+        {color('color', '#111111')}
+        <Group gap="md">
+          {sw('bold', t('props.bold'))}
+          {sw('italic', t('props.italic'))}
+        </Group>
+        {sw('background', t('props.background'), true)}
+        {sw('border', t('props.border'), true)}
+      </>
+    );
+  }
+
+  return (
+    <Stack
+      gap="xs"
+      p="xs"
+      w={260}
+      style={{ borderLeft: '1px solid #dee2e6', overflowY: 'auto' }}
+      data-testid="properties"
+    >
+      <Title order={5}>{t(`props.kind.${p.kind as string}`)}</Title>
+      {body}
+      {editable && (
+        <Group gap="xs" mt="xs">
+          <Button size="compact-xs" variant="default" onClick={onDuplicate}>
+            {t('props.duplicate')}
+          </Button>
+          <Button size="compact-xs" color="red" variant="light" onClick={onDelete}>
+            {t('common.delete')}
+          </Button>
+        </Group>
+      )}
+    </Stack>
+  );
+}
+
+/** Zusatzzeichen unter dem Hauptschild: hinzufügen, Reihenfolge ändern, entfernen. */
+function SubSigns({
+  ids,
+  editable,
+  onChange,
+}: {
+  ids: string[];
+  editable: boolean;
+  onChange: (ids: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [options, setOptions] = useState<SignEntry[]>([]);
+  useEffect(() => {
+    void loadCatalog().then((all) => setOptions(all.filter((s) => s.category === 'zusatz')));
+  }, []);
+  const move = (i: number, d: number) => {
+    const next = [...ids];
+    [next[i], next[i + d]] = [next[i + d]!, next[i]!];
+    onChange(next);
+  };
+  return (
+    <Stack gap={4}>
+      <Text size="xs" fw={600}>
+        {t('props.subSigns')}
+      </Text>
+      {ids.map((id, i) => (
+        <Group key={`${id}-${i}`} gap={4} wrap="nowrap">
+          <Text size="xs" style={{ flex: 1 }} truncate>
+            {id} {signById(id)?.name}
+          </Text>
+          {editable && (
+            <>
+              <ActionIcon
+                size="xs"
+                variant="subtle"
+                disabled={i === 0}
+                aria-label={t('props.up')}
+                onClick={() => move(i, -1)}
+              >
+                ↑
+              </ActionIcon>
+              <ActionIcon
+                size="xs"
+                variant="subtle"
+                disabled={i === ids.length - 1}
+                aria-label={t('props.down')}
+                onClick={() => move(i, 1)}
+              >
+                ↓
+              </ActionIcon>
+              <ActionIcon
+                size="xs"
+                variant="subtle"
+                color="red"
+                aria-label={t('common.remove')}
+                onClick={() => onChange(ids.filter((_, k) => k !== i))}
+              >
+                ✕
+              </ActionIcon>
+            </>
+          )}
+        </Group>
+      ))}
+      {editable && (
+        <Select
+          size="xs"
+          aria-label={t('props.addSubSign')}
+          placeholder={t('props.addSubSign')}
+          searchable
+          value={null}
+          data={options.map((s) => ({ value: s.id, label: `${s.id} ${s.name}` }))}
+          onChange={(v) => v && onChange([...ids, v])}
+        />
+      )}
+    </Stack>
+  );
+}

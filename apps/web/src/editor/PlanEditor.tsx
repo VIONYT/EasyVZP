@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ActionIcon,
   Alert,
   Badge,
   Button,
@@ -7,6 +8,7 @@ import {
   Group,
   Loader,
   NumberInput,
+  Paper as Card,
   Progress,
   SegmentedControl,
   Select,
@@ -22,6 +24,11 @@ import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import GeoJSON from 'ol/format/GeoJSON';
 import Translate from 'ol/interaction/Translate';
+import SelectInteraction from 'ol/interaction/Select';
+import Modify from 'ol/interaction/Modify';
+import Snap from 'ol/interaction/Snap';
+import type Draw from 'ol/interaction/Draw';
+import Collection from 'ol/Collection';
 import { fromExtent } from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
 import { Fill, Stroke, Style } from 'ol/style';
@@ -32,16 +39,31 @@ import {
   exportPage,
   mercatorScaleX,
   mercatorScaleY,
+  bearing,
+  pointAt,
   type Paper,
 } from '@easyvzp/shared';
 import { api, type User } from '../api';
 import { createBackground, type Basemap } from '../map/layers';
-import { featureStyle } from '../map/features';
+import { featureStyle, selectedStyle } from '../map/style';
 import { exportPdf } from '../export/exportPdf';
 import { usePlanSession, type SaveState } from './usePlanSession';
 import { CatalogSidebar, SIGN_DRAG_TYPE } from './CatalogSidebar';
 import { DEFAULT_SIGN_SIZE_M, loadCatalog } from '../catalog';
 import '../map/proj';
+import { History } from './history';
+import { AddressSearch } from './AddressSearch';
+import { PropertiesPanel } from './PropertiesPanel';
+import {
+  DRAW_TOOLS,
+  TOOL_KEYS,
+  createDraw,
+  currentSegment,
+  isDegenerate,
+  newProps,
+  type DrawControl,
+  type DrawTool,
+} from './tools';
 
 interface PlanContent {
   schemaVersion: 1;
@@ -102,8 +124,15 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const source = useRef(
     new VectorSource({ features: geojson.readFeatures(plan.content.features) }),
   );
+  const serialize = () => JSON.stringify(geojson.writeFeaturesObject(source.current.getFeatures()));
+  const history = useRef<History | null>(null);
+  const select = useRef(new SelectInteraction());
+  const modifyFeatures = useRef(new Collection<Feature>());
   const translate = useRef(new Translate({ layers: [] }));
   const areaSource = useRef(new VectorSource());
+  const control = useRef<DrawControl>({ shift: false, lockedAngle: null });
+  const draw = useRef<Draw | null>(null);
+  const sketch = useRef<Feature | null>(null);
   const [background, setBackground] = useState<Basemap>('basemap');
   const [paper, setPaper] = useState<Paper>('A4');
   const [landscape, setLandscape] = useState(true);
@@ -111,6 +140,17 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [dpi, setDpi] = useState<number>(defaultDpi('A4'));
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Feature | null>(null);
+  const [tool, setTool] = useState<DrawTool | null>(null);
+  const [multi, setMulti] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [segment, setSegment] = useState({ lengthM: 10, angle: 0 });
+  const [rotation, setRotation] = useState(
+    Math.round((plan.content.view.rotation * 180) / Math.PI),
+  );
+  const [undoable, setUndoable] = useState({ undo: false, redo: false });
+  const syncHistory = () =>
+    setUndoable({ undo: !!history.current?.canUndo, redo: !!history.current?.canRedo });
 
   const content = (): PlanContent => {
     const view = mapRef.current!.getView();
@@ -132,17 +172,70 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   // Klick-Platzierung (Alternative zum Ziehen): gewähltes Schild per Klick auf die Karte setzen
   const [selectedSign, setSelectedSign] = useState<string | null>(null);
   const selectedRef = useRef(selectedSign);
+  const editableRef = useRef(editable);
+  const toolRef = useRef(tool);
+  const multiRef = useRef(multi);
   useEffect(() => {
     selectedRef.current = selectedSign;
-  }, [selectedSign]);
-  const editableRef = useRef(editable);
-  useEffect(() => {
     editableRef.current = editable;
-  }, [editable]);
+    toolRef.current = tool;
+    multiRef.current = multi;
+  }, [selectedSign, editable, tool, multi]);
+
+  /** Nach jeder abgeschlossenen Aktion: Schnappschuss für Rückgängig + Autosave. */
+  const commit = () => {
+    history.current?.push(serialize());
+    syncHistory();
+    schedule();
+  };
+  const commitRef = useRef(commit);
+  useEffect(() => {
+    commitRef.current = commit;
+  });
+
+  const choose = (f: Feature | null) => {
+    select.current.getFeatures().clear();
+    if (f) select.current.getFeatures().push(f);
+    modifyFeatures.current.clear();
+    if (f && !(f.getGeometry() instanceof Point)) modifyFeatures.current.push(f);
+    setSelected(f);
+  };
+
+  const restore = (state: string | null) => {
+    if (state === null) return;
+    choose(null);
+    source.current.clear();
+    source.current.addFeatures(geojson.readFeatures(JSON.parse(state)));
+    syncHistory();
+    schedule();
+  };
+  const undo = () => editable && restore(history.current!.undo());
+  const redo = () => editable && restore(history.current!.redo());
+
+  const remove = (f: Feature) => {
+    choose(null);
+    source.current.removeFeature(f);
+    commit();
+  };
+  const duplicate = (f: Feature) => {
+    const copy = f.clone();
+    const d = 20 * mapRef.current!.getView().getResolution()!;
+    copy.getGeometry()!.translate(d, -d);
+    source.current.addFeature(copy);
+    choose(copy);
+    commit();
+  };
 
   useEffect(() => {
+    history.current = new History(serialize());
     const featureLayer = new VectorLayer({ source: source.current, style: featureStyle });
-    translate.current = new Translate({ layers: [featureLayer] });
+    select.current = new SelectInteraction({
+      layers: [featureLayer],
+      style: selectedStyle,
+      hitTolerance: 6,
+    });
+    translate.current = new Translate({ layers: [featureLayer], hitTolerance: 6 });
+    const modify = new Modify({ features: modifyFeatures.current, pixelTolerance: 8 });
     const center = fromLonLat(plan.content.view.center);
     const layers = [
       ...(plan.background === 'map'
@@ -157,29 +250,33 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         }),
       }),
     ];
-    const map = new OlMap({
-      target: mapEl.current!,
-      layers,
-      view: new View({
-        center,
-        zoom: plan.content.view.zoom,
-        rotation: plan.content.view.rotation,
-        maxZoom: 22,
-      }),
+    const view = new View({
+      center,
+      zoom: plan.content.view.zoom,
+      rotation: plan.content.view.rotation,
+      maxZoom: 22,
     });
+    const map = new OlMap({ target: mapEl.current!, layers, view });
+    // Reihenfolge: zuletzt hinzugefügte Interaktion bekommt Ereignisse zuerst (Eckpunkte vor Verschieben)
+    map.addInteraction(select.current);
     map.addInteraction(translate.current);
+    map.addInteraction(modify);
     // Neuer Plan mit weißem Hintergrund: Blatt einpassen statt Deutschland-Übersicht
     if (plan.background === 'blank' && plan.version === 1) {
-      map
-        .getView()
-        .fit(sheetExtent(center, plan.content.blankSize!), { padding: [40, 40, 40, 40] });
+      view.fit(sheetExtent(center, plan.content.blankSize!), { padding: [40, 40, 40, 40] });
     }
-    translate.current.on('translateend', () => schedule());
+    select.current.on('select', () => {
+      const f = select.current.getFeatures().item(0) ?? null;
+      choose(f);
+    });
+    translate.current.on('translateend', () => commitRef.current());
+    modify.on('modifyend', () => commitRef.current());
+    view.on('change:rotation', () => setRotation(Math.round((view.getRotation() * 180) / Math.PI)));
     map.on('moveend', () => editableRef.current && schedule());
     map.on('singleclick', (e) => {
-      if (!selectedRef.current || !editableRef.current) return;
-      addSign(source.current, selectedRef.current, e.coordinate);
-      schedule();
+      if (!selectedRef.current || !editableRef.current || toolRef.current) return;
+      choose(addSign(source.current, selectedRef.current, e.coordinate));
+      commitRef.current();
     });
     // Katalog laden; danach Schilder neu zeichnen (Stil braucht Größe und Datei aus dem Katalog)
     void loadCatalog().then(() => featureLayer.changed());
@@ -188,7 +285,109 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Karte nur einmal je Plan aufbauen
   }, []);
 
-  useEffect(() => translate.current.setActive(editable), [editable]);
+  // Auswahl/Verschieben nur ohne aktives Zeichenwerkzeug; Verschieben nur mit Sperre
+  useEffect(() => {
+    select.current.setActive(!tool && !selectedSign);
+    translate.current.setActive(editable && !tool && !selectedSign);
+  }, [editable, tool, selectedSign]);
+
+  // Zeichen-Controller: Draw + Einrasten (Snap) für das gewählte Werkzeug
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !tool || !editable) return;
+    choose(null);
+    const c = control.current;
+    const d = createDraw(tool, source.current, c);
+    const snap = new Snap({ source: source.current });
+    d.on('drawstart', (e) => (sketch.current = e.feature));
+    d.on('drawabort', () => (sketch.current = null));
+    d.on('drawend', (e) => {
+      sketch.current = null;
+      c.lockedAngle = null;
+      setLocked(false);
+      e.feature.setProperties(newProps(tool, t('tools.textDefault')));
+      // Das Feature landet direkt nach diesem Ereignis in der Quelle
+      queueMicrotask(() => {
+        if (isDegenerate(e.feature)) return source.current.removeFeature(e.feature);
+        commitRef.current();
+        if (tool === 'text' || !multiRef.current) {
+          setTool(null);
+          choose(e.feature);
+        }
+      });
+    });
+    map.addInteraction(d);
+    map.addInteraction(snap);
+    draw.current = d;
+    return () => {
+      map.removeInteraction(d);
+      map.removeInteraction(snap);
+      draw.current = null;
+      sketch.current = null;
+      c.lockedAngle = null;
+      setLocked(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- choose/t sind stabil genug; nur bei Werkzeugwechsel neu aufbauen
+  }, [tool, editable]);
+
+  const toggleLock = () => {
+    const seg = currentSegment(sketch.current);
+    if (control.current.lockedAngle !== null || !seg) control.current.lockedAngle = null;
+    else control.current.lockedAngle = bearing(seg[0], seg[1]);
+    setLocked(control.current.lockedAngle !== null);
+  };
+  const appendSegment = () => {
+    const seg = currentSegment(sketch.current);
+    if (!seg || !draw.current) return;
+    const saved = control.current.lockedAngle;
+    control.current.lockedAngle = null; // eingegebene Werte gelten exakt
+    draw.current.appendCoordinates([pointAt(seg[0], segment.angle, segment.lengthM)]);
+    control.current.lockedAngle = saved;
+  };
+
+  // Tastatur: Werkzeuge (Shift+Buchstabe), Fertig/Abbrechen, Löschen, Rückgängig
+  useEffect(() => {
+    const isInput = (e: KeyboardEvent) =>
+      e.target instanceof HTMLElement &&
+      !!e.target.closest('input, textarea, select, [contenteditable="true"]');
+    const down = (e: KeyboardEvent) => {
+      control.current.shift = e.shiftKey;
+      if (isInput(e)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+      } else if (e.key === 'Escape') {
+        if (sketch.current) draw.current?.abortDrawing();
+        else if (tool) setTool(null);
+        else if (selectedSign) setSelectedSign(null);
+        else choose(null);
+      } else if ((e.key === 'Enter' || e.key === ' ') && sketch.current) {
+        e.preventDefault();
+        draw.current?.finishDrawing();
+      } else if (e.key === 'Backspace' && sketch.current) {
+        e.preventDefault();
+        draw.current?.removeLastPoint();
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected && editable) {
+        e.preventDefault();
+        remove(selected);
+      } else if (e.shiftKey && !mod && editable && TOOL_KEYS[e.key.toUpperCase()]) {
+        setSelectedSign(null);
+        setTool(TOOL_KEYS[e.key.toUpperCase()]!);
+      }
+    };
+    const up = (e: KeyboardEvent) => (control.current.shift = e.shiftKey);
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  });
 
   useEffect(() => {
     if (plan.background === 'map')
@@ -252,6 +451,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     }
   };
 
+  const rotate = (deg: number) =>
+    mapRef.current?.getView().setRotation((((deg % 360) + 360) % 360) * (Math.PI / 180));
+  const isLineTool = tool && tool !== 'text' && tool !== 'rectangle';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Group p="xs" gap="sm" wrap="wrap" style={{ borderBottom: '1px solid #dee2e6' }}>
@@ -261,16 +464,45 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         <Badge color={STATE_COLOR[state]} variant="light" role="status">
           {t(`editor.state.${state}`)}
         </Badge>
-        {plan.background === 'map' && (
-          <SegmentedControl
+        <Button.Group>
+          <Button
             size="xs"
-            value={background}
-            onChange={(v) => setBackground(v as Basemap)}
-            data={[
-              { value: 'basemap', label: t('prototype.basemap') },
-              { value: 'dop', label: t('prototype.dop') },
-            ]}
-          />
+            variant="default"
+            disabled={!editable || !undoable.undo}
+            onClick={undo}
+            title="Strg+Z"
+          >
+            {t('editor.undo')}
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            disabled={!editable || !undoable.redo}
+            onClick={redo}
+            title="Strg+Y"
+          >
+            {t('editor.redo')}
+          </Button>
+        </Button.Group>
+        {plan.background === 'map' && (
+          <>
+            <AddressSearch
+              onPick={(lon, lat) => {
+                const v = mapRef.current!.getView();
+                v.setCenter(fromLonLat([lon, lat]));
+                v.setZoom(Math.max(v.getZoom() ?? 0, 18));
+              }}
+            />
+            <SegmentedControl
+              size="xs"
+              value={background}
+              onChange={(v) => setBackground(v as Basemap)}
+              data={[
+                { value: 'basemap', label: t('prototype.basemap') },
+                { value: 'dop', label: t('prototype.dop') },
+              ]}
+            />
+          </>
         )}
         <Select
           aria-label={t('prototype.paper')}
@@ -323,6 +555,74 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           </Text>
         )}
       </Group>
+      <Group
+        px="xs"
+        py={4}
+        gap={4}
+        wrap="wrap"
+        style={{ borderBottom: '1px solid #dee2e6' }}
+        role="toolbar"
+        aria-label={t('tools.title')}
+      >
+        {DRAW_TOOLS.map((k) => (
+          <Button
+            key={k}
+            size="compact-xs"
+            variant={tool === k ? 'filled' : 'default'}
+            disabled={!editable}
+            aria-pressed={tool === k}
+            title={`Shift+${Object.keys(TOOL_KEYS).find((key) => TOOL_KEYS[key] === k)}`}
+            onClick={() => {
+              setSelectedSign(null);
+              setTool(tool === k ? null : k);
+            }}
+          >
+            {t(`tools.${k}`)}
+          </Button>
+        ))}
+        <Switch
+          size="xs"
+          ml="sm"
+          label={t('tools.multi')}
+          checked={multi}
+          onChange={(e) => setMulti(e.currentTarget.checked)}
+        />
+        <Group gap={4} ml="auto" wrap="nowrap">
+          <Text size="xs">{t('editor.rotation')}</Text>
+          <ActionIcon
+            size="sm"
+            variant="default"
+            aria-label={t('props.rotateLeft')}
+            onClick={() => rotate(rotation - 15)}
+          >
+            ↺
+          </ActionIcon>
+          <NumberInput
+            size="xs"
+            w={70}
+            aria-label={t('editor.rotation')}
+            suffix="°"
+            value={rotation}
+            onChange={(v) => typeof v === 'number' && rotate(v)}
+          />
+          <ActionIcon
+            size="sm"
+            variant="default"
+            aria-label={t('props.rotateRight')}
+            onClick={() => rotate(rotation + 15)}
+          >
+            ↻
+          </ActionIcon>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            disabled={rotation === 0}
+            onClick={() => rotate(0)}
+          >
+            {t('editor.north')}
+          </Button>
+        </Group>
+      </Group>
       {lock && !lock.mine && (
         <Alert color="yellow" py={6} radius={0}>
           <Group gap="sm">
@@ -357,27 +657,104 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         </Alert>
       )}
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        <CatalogSidebar selected={selectedSign} onSelect={setSelectedSign} disabled={!editable} />
-        <div
-          ref={mapEl}
-          style={{
-            flex: 1,
-            background: plan.background === 'blank' ? '#e9ecef' : undefined,
-            cursor: selectedSign && editable ? 'copy' : undefined,
+        <CatalogSidebar
+          selected={selectedSign}
+          onSelect={(id) => {
+            setTool(null);
+            setSelectedSign(id);
           }}
-          data-testid="map"
-          onKeyDown={(e) => e.key === 'Escape' && setSelectedSign(null)}
-          onDragOver={(e) =>
-            editable && e.dataTransfer.types.includes(SIGN_DRAG_TYPE) && e.preventDefault()
-          }
-          onDrop={(e) => {
-            const id = e.dataTransfer.getData(SIGN_DRAG_TYPE);
-            if (!id || !editable) return;
-            e.preventDefault();
-            addSign(source.current, id, mapRef.current!.getEventCoordinate(e.nativeEvent));
-            schedule();
-          }}
+          disabled={!editable}
         />
+        <div style={{ flex: 1, position: 'relative' }}>
+          <div
+            ref={mapEl}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: plan.background === 'blank' ? '#e9ecef' : undefined,
+              cursor: (selectedSign || tool) && editable ? 'crosshair' : undefined,
+            }}
+            data-testid="map"
+            onDragOver={(e) =>
+              editable && e.dataTransfer.types.includes(SIGN_DRAG_TYPE) && e.preventDefault()
+            }
+            onDrop={(e) => {
+              const id = e.dataTransfer.getData(SIGN_DRAG_TYPE);
+              if (!id || !editable) return;
+              e.preventDefault();
+              choose(
+                addSign(source.current, id, mapRef.current!.getEventCoordinate(e.nativeEvent)),
+              );
+              commit();
+            }}
+          />
+          {tool && (
+            <Card
+              shadow="sm"
+              p="xs"
+              withBorder
+              style={{ position: 'absolute', top: 8, left: 8, maxWidth: 420 }}
+              data-testid="draw-hint"
+            >
+              <Text size="xs">
+                {t(
+                  tool === 'text'
+                    ? 'tools.hintText'
+                    : tool === 'rectangle'
+                      ? 'tools.hintRect'
+                      : 'tools.hint',
+                )}
+              </Text>
+              {isLineTool && (
+                <Group gap={4} mt={6} align="flex-end" wrap="nowrap">
+                  <NumberInput
+                    size="xs"
+                    w={90}
+                    label={t('tools.length')}
+                    suffix=" m"
+                    min={0.1}
+                    decimalScale={2}
+                    value={segment.lengthM}
+                    onChange={(v) =>
+                      typeof v === 'number' && setSegment({ ...segment, lengthM: v })
+                    }
+                  />
+                  <NumberInput
+                    size="xs"
+                    w={80}
+                    label={t('tools.angle')}
+                    suffix="°"
+                    min={0}
+                    max={360}
+                    value={segment.angle}
+                    onChange={(v) => typeof v === 'number' && setSegment({ ...segment, angle: v })}
+                  />
+                  <Button size="xs" variant="default" onClick={appendSegment}>
+                    {t('tools.addPoint')}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant={locked ? 'filled' : 'default'}
+                    aria-pressed={locked}
+                    onClick={toggleLock}
+                  >
+                    {t('tools.lockAngle')}
+                  </Button>
+                </Group>
+              )}
+            </Card>
+          )}
+        </div>
+        {selected && (
+          <PropertiesPanel
+            key={(selected as unknown as { ol_uid: string }).ol_uid}
+            feature={selected}
+            editable={editable}
+            onChange={commit}
+            onDuplicate={() => duplicate(selected)}
+            onDelete={() => remove(selected)}
+          />
+        )}
       </div>
     </div>
   );
@@ -387,6 +764,7 @@ function addSign(source: VectorSource, signId: string, coordinate: number[]) {
   const f = new Feature({ geometry: new Point(coordinate) });
   f.setProperties({ kind: 'sign', signId, sizeM: DEFAULT_SIGN_SIZE_M });
   source.addFeature(f);
+  return f;
 }
 
 /** Weißer Hintergrund: maßstäbliches Blatt (Breite × Länge in Metern) um die Planmitte. */

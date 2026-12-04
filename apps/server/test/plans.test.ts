@@ -73,6 +73,15 @@ const content = (n: number) => ({
 });
 
 describe('Projekte und Pläne', () => {
+  it('unbekannte Feature-Art wird abgelehnt', async () => {
+    const { app, anna, plan } = await scenario();
+    await lock(app, anna, plan.id);
+    const bad = content(1);
+    bad.features.features = [{ ...feature, properties: { kind: 'script' } }];
+    expect((await put(app, anna, plan.id, 1, bad)).statusCode).toBe(400);
+    expect((await put(app, anna, plan.id, 1, content(1))).statusCode).toBe(200);
+  });
+
   it('alle Nutzer sehen alle Projekte; neuer Plan hat leeren Inhalt und Version 1', async () => {
     const { app, ben, plan } = await scenario();
     const list = (await req(app, ben, 'GET', '/api/projects')).json().projects;

@@ -13,7 +13,17 @@ const blankSize = z.object({
   widthM: z.number().min(1).max(5000),
   lengthM: z.number().min(1).max(5000),
 });
-// Grobe Prüfung des Plan-Inhalts; die Feature-Arten werden mit dem Editor (M5) genauer geprüft.
+// Prüfung des Plan-Inhalts: Struktur und bekannte Feature-Arten; Detailwerte stellt der Editor dar
+// (Texte nur im Canvas bzw. von React maskiert, daher kein HTML-Risiko).
+const feature = z.looseObject({
+  type: z.literal('Feature'),
+  geometry: z.looseObject({ type: z.enum(['Point', 'LineString', 'Polygon']) }),
+  properties: z.looseObject({
+    kind: z.enum(['sign', 'line', 'area', 'text']),
+    text: z.string().max(1000).optional(),
+    label: z.string().max(200).optional(),
+  }),
+});
 const content = z.looseObject({
   schemaVersion: z.literal(1),
   view: z
@@ -22,7 +32,7 @@ const content = z.looseObject({
   blankSize: blankSize.optional(),
   features: z.object({
     type: z.literal('FeatureCollection'),
-    features: z.array(z.looseObject({ type: z.literal('Feature') })).max(20_000),
+    features: z.array(feature).max(20_000),
   }),
 });
 
