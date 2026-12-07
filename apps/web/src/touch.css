@@ -1,0 +1,11 @@
+/* Tablet/Touch: Bedienelemente mindestens 36 px groß (Fingerbedienung) */
+@media (pointer: coarse) {
+  .mantine-Button-root,
+  .mantine-ActionIcon-root {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .mantine-Switch-track {
+    transform: scale(1.3);
+  }
+}

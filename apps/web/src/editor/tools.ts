@@ -88,6 +88,8 @@ export function newProps(
 /** Gemeinsamer Zustand des Zeichen-Controllers (von der UI gesetzt, von der Geometriefunktion gelesen). */
 export interface DrawControl {
   shift: boolean;
+  /** 15°-Raster dauerhaft an (Schalter, z. B. auf dem Tablet ohne Shift-Taste) */
+  grid: boolean;
   /** gesperrter Richtungswinkel in Grad (0 = Nord) oder null */
   lockedAngle: number | null;
 }
@@ -98,7 +100,7 @@ export function constrain(from: number[], to: number[], c: DrawControl): number[
     const diff = ((bearing(from, to) - c.lockedAngle) * Math.PI) / 180;
     return pointAt(from, c.lockedAngle, Math.max(0, segmentLength(from, to) * Math.cos(diff)));
   }
-  return c.shift ? snapToAngle(from, to) : to;
+  return c.shift || c.grid ? snapToAngle(from, to) : to;
 }
 
 /** Aktuelles Segment der laufenden Zeichnung: [letzter fester Punkt, Mauszeiger]. */

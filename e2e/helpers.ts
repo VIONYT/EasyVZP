@@ -16,7 +16,10 @@ export async function newBlankPlan(page: Page, project: string, plan: string) {
   await dlg.getByText('Weißer Hintergrund').click();
   await dlg.getByRole('button', { name: 'Plan erstellen' }).click();
   await saved(page);
-  await expect(page.getByRole('button', { name: /^Zeichen [\w-]+:/ }).first()).toBeVisible();
+  // Katalog geladen (auf schmalen Bildschirmen ist er eingeklappt)
+  const collapsed = page.getByRole('button', { name: 'Katalog ausklappen' });
+  if (!(await collapsed.isVisible()))
+    await expect(page.getByRole('button', { name: /^Zeichen [\w-]+:/ }).first()).toBeVisible();
   const map = page.getByTestId('map');
   const box = (await map.boundingBox())!;
   /** Klickposition relativ zur Kartenmitte (Karte bei geschlossenem Eigenschaften-Panel) */

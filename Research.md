@@ -127,6 +127,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U50 | Nachlaufender Einzelklick nach Enter hob die Auswahl auf | ✅ (M16) | gelöst: Einzelklicks bis 400 ms nach dem Zeichnen werden ignoriert |
 | U51 | Rechte Panels liegen über der Karte | ✅ (M16) | einklappbar (‹/›) |
 | U52 | Ebenen: Legende je Blatt, Ebenen-Änderungen rückgängig | ✅ (M16) | gelöst |
+| U53 | Tablet: nur im Browser mit Touch-Emulation getestet (1024×768), nicht auf echten iPads/Android-Tablets; Rahmenauswahl und Ziehen aus dem Katalog gibt es per Touch nicht (Ersatz: Antippen); Hinweistexte nennen weiter Tastenkürzel (M17) | ⚠️ | auf einem echten Tablet von Hand prüfen |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

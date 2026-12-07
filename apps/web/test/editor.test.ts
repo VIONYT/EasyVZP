@@ -9,19 +9,24 @@ const b = fromLonLat([9.7303, 52.3702]); // ca. 30° von Nord
 
 describe('Zeichen-Controller', () => {
   it('Shift rastet auf 15°, Länge bleibt', () => {
-    const p = constrain(a, b, { shift: true, lockedAngle: null });
+    const p = constrain(a, b, { shift: true, grid: false, lockedAngle: null });
     const deg = bearing(a, p);
     expect(Math.abs(deg - Math.round(deg / 15) * 15)).toBeLessThan(1e-5);
     expect(segmentLength(a, p)).toBeCloseTo(segmentLength(a, b), 3); // mm genau
   });
   it('Winkelsperre projiziert auf die Richtung', () => {
-    const p = constrain(a, b, { shift: false, lockedAngle: 90 });
+    const p = constrain(a, b, { shift: false, grid: false, lockedAngle: 90 });
     expect(bearing(a, p)).toBeCloseTo(90, 6);
     const d = ((bearing(a, b) - 90) * Math.PI) / 180;
     expect(segmentLength(a, p)).toBeCloseTo(segmentLength(a, b) * Math.cos(d), 4);
   });
+  it('15°-Raster per Schalter wie Shift', () => {
+    const p = constrain(a, b, { shift: false, grid: true, lockedAngle: null });
+    const deg = bearing(a, p);
+    expect(Math.abs(deg - Math.round(deg / 15) * 15)).toBeLessThan(1e-5);
+  });
   it('ohne Shift/Sperre unverändert', () => {
-    expect(constrain(a, b, { shift: false, lockedAngle: null })).toBe(b);
+    expect(constrain(a, b, { shift: false, grid: false, lockedAngle: null })).toBe(b);
   });
 });
 

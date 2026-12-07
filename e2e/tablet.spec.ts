@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test';
+import { newBlankPlan, saved, savedFeatures } from './helpers';
+
+// Tablet quer (iPad-Größe) mit Touch; bedient wird nur durch Antippen, ohne Tastatur
+test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+test('Tablet: Schild setzen, Absperrung und Linie mit 15°-Raster, Mehrfachauswahl per Antippen', async ({
+  page,
+}) => {
+  await newBlankPlan(page, 'Tablet', 'Tablet-Plan');
+  const props = page.getByTestId('properties');
+
+  // Schmaler Bildschirm: Katalog startet eingeklappt
+  await page.getByRole('button', { name: 'Katalog ausklappen' }).tap();
+  await page.getByLabel('Zeichen suchen (Nummer oder Name)').fill('250');
+  const map = page.getByTestId('map');
+  const box = (await map.boundingBox())!;
+  const tap = (dx: number, dy: number) =>
+    page.touchscreen.tap(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
+
+  // Schild antippen, dann Karte antippen; „Fertig“ beendet das Setzen
+  await page.getByRole('button', { name: /^Zeichen 250:/ }).tap();
+  await expect(page.getByTestId('place-hint')).toBeVisible();
+  await tap(-150, -80);
+  await expect(props.getByText(/^250 – /)).toBeVisible();
+  await page.getByTestId('place-hint').getByRole('button', { name: 'Fertig' }).tap();
+  await expect(page.getByTestId('place-hint')).toHaveCount(0);
+
+  // Absperrung: Punkte antippen, „Fertig“ statt Enter
+  await page.getByRole('toolbar').getByRole('button', { name: 'Absperrung' }).tap();
+  const hint = page.getByTestId('draw-hint');
+  await tap(-200, 40);
+  await page.waitForTimeout(400); // zwei schnelle Taps wären ein Doppeltipp (Zoom)
+  await tap(-60, 40);
+  await page.waitForTimeout(400);
+  await hint.getByRole('button', { name: 'Fertig' }).tap();
+  await expect(props.getByText('Linie', { exact: true })).toBeVisible();
+
+  // Linie mit 15°-Raster (Schalter statt Shift)
+  await page.getByRole('toolbar').getByRole('button', { name: 'Linie', exact: true }).tap();
+  await hint.getByRole('button', { name: '15°-Raster' }).tap();
+  await tap(0, 100);
+  await page.waitForTimeout(400);
+  await tap(150, 45); // ca. 20° über der Waagrechten → rastet auf 15°/30°
+  await page.waitForTimeout(400);
+  await hint.getByRole('button', { name: 'Fertig' }).tap();
+  await saved(page);
+  const line = (await savedFeatures(page)).at(-1) as unknown as {
+    geometry: { coordinates: number[][] };
+  };
+  const [[x1, y1], [x2, y2]] = line.geometry.coordinates as [[number, number], [number, number]];
+  const deg = (Math.atan2((x2 - x1) * Math.cos((y1 * Math.PI) / 180), y2 - y1) * 180) / Math.PI;
+  expect(Math.abs(deg - Math.round(deg / 15) * 15)).toBeLessThan(0.5);
+
+  // Mehrfachauswahl per Antippen, gemeinsam löschen
+  await tap(-250, 200); // leere Stelle: Auswahl aufheben (im Antipp-Modus ergänzt Antippen nur)
+  await expect(props).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Mehrfachauswahl (antippen)' }).tap();
+  await tap(-150, -80); // Schild
+  await page.waitForTimeout(400);
+  await tap(-130, 40); // Absperrung
+  await expect(props.getByText('2 Elemente ausgewählt')).toBeVisible();
+  await props.getByRole('button', { name: 'Löschen' }).tap();
+  await saved(page);
+  expect((await savedFeatures(page)).map((f) => f.properties.kind)).toEqual(['line']);
+});

@@ -34,7 +34,7 @@ import Snap from 'ol/interaction/Snap';
 import type Draw from 'ol/interaction/Draw';
 import Collection from 'ol/Collection';
 import DragBox from 'ol/interaction/DragBox';
-import { platformModifierKeyOnly, singleClick } from 'ol/events/condition';
+import { platformModifierKeyOnly, shiftKeyOnly, singleClick } from 'ol/events/condition';
 import Polygon from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
 import { Fill, Stroke, Style, Text as TextStyle } from 'ol/style';
@@ -167,9 +167,17 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const dragBox = useRef(new DragBox());
   const syncSelectionRef = useRef<() => void>(() => undefined);
   const lastDrawEnd = useRef(0);
+  // Tablet: Antippen ergänzt die Auswahl; 15°-Raster als Schalter; Katalog einklappbar
+  const [tapMulti, setTapMulti] = useState(false);
+  const tapMultiRef = useRef(false);
+  const [grid, setGrid] = useState(false);
+  const [catalogCollapsed, setCatalogCollapsed] = useState(() => window.innerWidth < 1100);
+  useEffect(() => {
+    tapMultiRef.current = tapMulti;
+  });
   const translate = useRef(new Translate({ layers: [] }));
   const areaSource = useRef(new VectorSource());
-  const control = useRef<DrawControl>({ shift: false, lockedAngle: null });
+  const control = useRef<DrawControl>({ shift: false, grid: false, lockedAngle: null });
   const draw = useRef<Draw | null>(null);
   const sketch = useRef<Feature | null>(null);
   const [background, setBackground] = useState<Basemap>('basemap');
@@ -429,6 +437,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       filter: (f) => editableIn(layersRef.current, f),
       // Der letzte Klick einer Zeichnung kommt ~250 ms später noch als Einzelklick an → ignorieren
       condition: (e) => singleClick(e) && Date.now() - lastDrawEnd.current > 400,
+      // Tablet: Schalter „Mehrfachauswahl“ ersetzt Shift + Klick
+      toggleCondition: (e) => shiftKeyOnly(e) || tapMultiRef.current,
     });
     translate.current = new Translate({
       layers: [featureLayer],
@@ -724,6 +734,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- choose/t sind stabil genug; nur bei Werkzeugwechsel neu aufbauen
   }, [tool, editable]);
 
+  const toggleGrid = () => {
+    control.current.grid = !grid;
+    setGrid(!grid);
+  };
   const toggleLock = () => {
     const seg = currentSegment(sketch.current);
     if (control.current.lockedAngle !== null || !seg) control.current.lockedAngle = null;
@@ -924,7 +938,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 
   const rotate = (deg: number) =>
     mapRef.current?.getView().setRotation((((deg % 360) + 360) % 360) * (Math.PI / 180));
-  const isLineTool = tool && tool !== 'text' && tool !== 'rectangle';
+  // Länge/Richtung, „Fertig“ usw. nur für Werkzeuge mit mehreren Punkten
+  const isLineTool = !!tool && !['text', 'rectangle', 'circle', 'point'].includes(tool);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -1048,6 +1063,13 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           checked={multi}
           onChange={(e) => setMulti(e.currentTarget.checked)}
         />
+        <Switch
+          size="xs"
+          ml="sm"
+          label={t('tools.tapMulti')}
+          checked={tapMulti}
+          onChange={(e) => setTapMulti(e.currentTarget.checked)}
+        />
         <Group gap={4} ml="auto" wrap="nowrap">
           <Text size="xs">{t('editor.rotation')}</Text>
           <ActionIcon
@@ -1118,17 +1140,31 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         </Alert>
       )}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
-        <CatalogSidebar
-          selected={selectedSign}
-          userId={user.id}
-          isAdmin={user.role === 'admin'}
-          templatesRev={templatesRev}
-          onSelect={(id) => {
-            setTool(null);
-            setSelectedSign(id);
-          }}
-          disabled={!editable}
-        />
+        <div style={{ position: 'relative', display: 'flex' }}>
+          {!catalogCollapsed && (
+            <CatalogSidebar
+              selected={selectedSign}
+              userId={user.id}
+              isAdmin={user.role === 'admin'}
+              templatesRev={templatesRev}
+              onSelect={(id) => {
+                setTool(null);
+                setSelectedSign(id);
+              }}
+              disabled={!editable}
+            />
+          )}
+          <ActionIcon
+            variant="default"
+            size="md"
+            style={{ position: 'absolute', bottom: 16, left: '100%', marginLeft: 8, zIndex: 4 }}
+            aria-label={t(catalogCollapsed ? 'catalog.expand' : 'catalog.collapse')}
+            aria-expanded={!catalogCollapsed}
+            onClick={() => setCatalogCollapsed((c) => !c)}
+          >
+            {catalogCollapsed ? '›' : '‹'}
+          </ActionIcon>
+        </div>
         <div style={{ flex: 1, position: 'relative' }}>
           <div
             ref={mapEl}
@@ -1163,7 +1199,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               shadow="sm"
               p="xs"
               withBorder
-              style={{ position: 'absolute', top: 8, left: 8, maxWidth: 420 }}
+              style={{ position: 'absolute', top: 8, left: 52, maxWidth: 420 }} // neben den Zoom-Knöpfen
               data-testid="draw-hint"
             >
               <Text size="xs">
@@ -1226,6 +1262,62 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                   </Button>
                 </Group>
               )}
+              <Group gap={4} mt={6}>
+                {isLineTool && (
+                  <>
+                    <Button size="xs" onClick={() => draw.current?.finishDrawing()}>
+                      {t('tools.finish')}
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="default"
+                      onClick={() => draw.current?.removeLastPoint()}
+                    >
+                      {t('tools.removePoint')}
+                    </Button>
+                  </>
+                )}
+                {tool !== 'text' && tool !== 'point' && (
+                  <Button
+                    size="xs"
+                    variant={grid ? 'filled' : 'default'}
+                    aria-pressed={grid}
+                    onClick={toggleGrid}
+                  >
+                    {t('tools.grid')}
+                  </Button>
+                )}
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  color="red"
+                  onClick={() => (sketch.current ? draw.current?.abortDrawing() : setTool(null))}
+                >
+                  {t('common.cancel')}
+                </Button>
+              </Group>
+            </Card>
+          )}
+          {selectedSign && editable && !tool && (
+            <Card
+              shadow="sm"
+              p="xs"
+              withBorder
+              style={{ position: 'absolute', top: 8, left: 56, maxWidth: 380 }}
+              data-testid="place-hint"
+            >
+              <Group gap="sm" wrap="nowrap">
+                <Text size="xs">
+                  {t('tools.placeHint', {
+                    name: selectedSign.startsWith('tpl:')
+                      ? templateById(selectedSign.slice(4))?.name
+                      : (signById(selectedSign)?.name ?? selectedSign),
+                  })}
+                </Text>
+                <Button size="xs" onClick={() => setSelectedSign(null)}>
+                  {t('tools.done')}
+                </Button>
+              </Group>
             </Card>
           )}
         </div>

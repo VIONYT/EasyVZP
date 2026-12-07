@@ -217,7 +217,9 @@
     "templateInfo_other": "{{count}} Elemente · {{name}}",
     "deleteTemplate": "Vorlage {{name}} löschen",
     "renameTemplate": "Vorlage {{name}} umbenennen",
-    "renamePrompt": "Neuer Name der Vorlage"
+    "renamePrompt": "Neuer Name der Vorlage",
+    "expand": "Katalog ausklappen",
+    "collapse": "Katalog einklappen"
   },
   "tools": {
     "title": "Zeichnen",
@@ -244,7 +246,13 @@
     "guardrail": "Schutzplanke",
     "roadMarking": "Markierung",
     "circle": "Kreis",
-    "point": "Punkt"
+    "point": "Punkt",
+    "tapMulti": "Mehrfachauswahl (antippen)",
+    "finish": "Fertig",
+    "removePoint": "Letzten Punkt entfernen",
+    "grid": "15°-Raster",
+    "placeHint": "„{{name}}“: auf die Karte tippen oder klicken, um es zu setzen.",
+    "done": "Fertig"
   },
   "props": {
     "kind": {
