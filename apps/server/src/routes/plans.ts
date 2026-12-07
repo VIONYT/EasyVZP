@@ -64,14 +64,26 @@ export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const row = await db
       .selectFrom('plans')
       .leftJoin('users', 'users.id', 'plans.locked_by')
-      .select(['plans.locked_by', 'plans.lock_token', 'plans.lock_expires_at', 'users.name'])
+      .select([
+        'plans.locked_by',
+        'plans.lock_token',
+        'plans.lock_expires_at',
+        'plans.version',
+        'users.name',
+      ])
       .where('plans.id', '=', id)
       .executeTakeFirst();
     if (!row) throw new HttpError(404, 'not_found');
     const active =
       !!row.locked_by && !!row.lock_expires_at && row.lock_expires_at.getTime() > Date.now();
     const mine = active && row.locked_by === user.id && row.lock_token === lockToken;
-    return { mine, byName: active && !mine ? row.name : null, expiresAt: row.lock_expires_at };
+    return {
+      mine,
+      byName: active && !mine ? row.name : null,
+      expiresAt: row.lock_expires_at,
+      // Stand des Plans: wer die Sperre neu bekommt, merkt so, ob seine geladene Fassung veraltet ist
+      version: row.version,
+    };
   };
 
   app.post('/api/plans', async (req, reply) => {

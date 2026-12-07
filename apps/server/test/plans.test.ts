@@ -189,6 +189,15 @@ describe('Bearbeitungssperre und Speichern', () => {
     expect((await put(app, anna, plan.id, 1, content(1))).statusCode).toBe(423);
   });
 
+  it('Sperre meldet den aktuellen Stand: wer sie neu bekommt, erkennt eine veraltete Fassung', async () => {
+    const { app, anna, ben, plan } = await scenario();
+    expect((await lock(app, anna, plan.id)).json().lock.version).toBe(1);
+    await put(app, anna, plan.id, 1, content(1));
+    await req(app, anna, 'DELETE', `/api/plans/${plan.id}/lock?token=${tok(anna)}`);
+    // Ben hatte Version 1 geladen; beim Übernehmen der freien Sperre sieht er Version 2
+    expect((await lock(app, ben, plan.id)).json().lock).toMatchObject({ mine: true, version: 2 });
+  });
+
   it('Admin übernimmt eine Sperre (protokolliert); Nutzer dürfen das nicht', async () => {
     const { db, app, admin, anna, ben, plan } = await scenario();
     await lock(app, anna, plan.id);

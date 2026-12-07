@@ -128,6 +128,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U51 | Rechte Panels liegen über der Karte | ✅ (M16) | einklappbar (‹/›) |
 | U52 | Ebenen: Legende je Blatt, Ebenen-Änderungen rückgängig | ✅ (M16) | gelöst |
 | U53 | Tablet: nur im Browser mit Touch-Emulation getestet (1024×768), nicht auf echten iPads/Android-Tablets; Rahmenauswahl und Ziehen aus dem Katalog gibt es per Touch nicht (Ersatz: Antippen); Hinweistexte nennen weiter Tastenkürzel (M17) | ⚠️ | auf einem echten Tablet von Hand prüfen |
+| U54 | Audit (nach M17) | ✅ | behoben: Lese-Links bei archiviertem/gelöschtem Projekt gesperrt; neues Projekt im Plan-Dialog vorgewählt; Kachel-Cache führt seine Größe mit statt den Ordner ständig zu durchsuchen; Leser, der die Sperre neu bekommt, wird bei veraltetem Stand zum Neuladen aufgefordert; Download-Namen mit deutschem Datum; fehlende Export-Datei → 404; Export-Ablauf und Lageplan aus dem Editor herausgelöst; dabei gefunden: „Lageplan entfernen“ blieb im Plan gespeichert |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

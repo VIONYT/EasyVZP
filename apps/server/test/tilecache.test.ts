@@ -20,6 +20,27 @@ describe('Kachel-Cache LRU', () => {
     expect((await readdir(join(dir, 'a/1'))).sort()).toEqual(['6.pbf', '7.pbf', '8.pbf', '9.pbf']);
     expect(await new TileCache(dir, 1, 'test', 0).prune()).toBe(0); // 0 = unbegrenzt
   });
+
+  it('fortgeschriebene Größe: bereinigt erst, wenn neue Kacheln die Grenze überschreiten', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'tiles-'));
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(new Uint8Array(100), {
+        headers: { 'content-type': 'application/x-protobuf' },
+      })) as typeof fetch;
+    try {
+      const cache = new TileCache(dir, 1, 'test', 500);
+      expect(await cache.prune()).toBe(0); // erster Durchlauf: leer, Größe bekannt
+      for (let i = 0; i < 5; i++)
+        await cache.get(`b/${i}.pbf`, `https://example.invalid/${i}`, 'application/x-protobuf');
+      expect(await readdir(join(dir, 'b'))).toHaveLength(5); // 500 B: noch nicht über der Grenze
+      await cache.get('b/5.pbf', 'https://example.invalid/5', 'application/x-protobuf'); // 600 B
+      await new Promise((r) => setTimeout(r, 50));
+      expect((await readdir(join(dir, 'b'))).length).toBeLessThanOrEqual(4); // ≤ 90 % = 450 B
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
 
 describe('Vorab-Laden', () => {

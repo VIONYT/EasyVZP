@@ -11,8 +11,8 @@ export async function newBlankPlan(page: Page, project: string, plan: string) {
   await page.getByRole('button', { name: 'Plan erstellen' }).click();
   const dlg = page.getByRole('dialog', { name: 'Plan erstellen' });
   await dlg.getByLabel(/^Name des Plans/).fill(plan);
-  await dlg.getByRole('combobox', { name: /^Projekt/ }).click();
-  await page.getByRole('option', { name: project, exact: true }).click();
+  // das eben angelegte Projekt ist vorgewählt (nicht das alphabetisch erste)
+  await expect(dlg.getByRole('combobox', { name: /^Projekt/ })).toHaveValue(project);
   await dlg.getByText('Weißer Hintergrund').click();
   await dlg.getByRole('button', { name: 'Plan erstellen' }).click();
   await saved(page);

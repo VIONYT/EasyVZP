@@ -43,7 +43,6 @@ import { bearing, pointAt } from '@easyvzp/shared';
 import { api, type User } from '../api';
 import { createBackground, type Basemap } from '../map/layers';
 import { featureStyle, selectedStyle } from '../map/style';
-import { exportPdf, type Company } from '../export/exportPdf';
 import {
   DEFAULT_SETTINGS,
   areaFrame,
@@ -62,6 +61,8 @@ import { DEFAULT_SIGN_SIZE_M, loadCatalog, signById, type SignEntry } from '../c
 import '../map/proj';
 import { blankSheet, sheetExtent } from '../map/sheet';
 import { History } from './history';
+import { useOverlay } from './useOverlay';
+import { runExport } from './runExport';
 import { recordUse } from './usage';
 import { LayersPanel } from './LayersPanel';
 import {
@@ -74,15 +75,7 @@ import {
 } from './planLayers';
 import { OverlayPanel } from './OverlayPanel';
 import { ShareDialog } from './ShareDialog';
-import { fileToImageBlob, loadImage } from './overlayFile';
-import {
-  calibrate,
-  initialOverlay,
-  overlayLayer,
-  worldToPixel,
-  type Overlay,
-} from '../map/overlay';
-import type BaseLayer from 'ol/layer/Base';
+import type { Overlay } from '../map/overlay';
 import { capturePreview, placeTemplate, templateById, toTemplateData } from './templates';
 import { rotateGroup } from './shapes';
 import { AddressSearch } from './AddressSearch';
@@ -148,6 +141,7 @@ const STATE_COLOR: Record<SaveState, string> = {
   saving: 'blue',
   error: 'orange',
   conflict: 'red',
+  stale: 'orange',
   readonly: 'gray',
 };
 
@@ -194,20 +188,28 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [exportOpen, setExportOpen] = useState(false);
   /** Bereiche eines früheren Exports, zum Vergleich auf der Karte (nicht gespeichert) */
   const [preview, setPreview] = useState<ExportArea[]>([]);
-  // Lageplan (Bild/PDF) als Hintergrund
-  const [overlay, setOverlay] = useState(plan.content.overlay as Overlay | undefined);
-  const [overlayImg, setOverlayImg] = useState<HTMLImageElement | null>(null);
   const [overlayOpen, setOverlayOpen] = useState(false);
-  const [overlayBusy, setOverlayBusy] = useState(false);
-  const [overlayError, setOverlayError] = useState<string | null>(null);
-  /** Kalibrierung: Schritt 0–3 (Bildpunkt, Kartenpunkt, Bildpunkt, Kartenpunkt) */
-  const [calib, setCalib] = useState<{
-    step: number;
-    pairs: { px?: number[]; world?: number[] }[];
-  } | null>(null);
-  const calibClickRef = useRef<(c: number[]) => void>(() => undefined);
-  const calibRef = useRef(false);
-  const overlayLayerRef = useRef<BaseLayer | null>(null);
+  // Speichern kommt erst aus usePlanSession (weiter unten); der Hook ruft es über diesen Ref
+  const saveOverlay = useRef<() => void>(() => undefined);
+  const {
+    overlay,
+    overlayImg,
+    overlayBusy,
+    overlayError,
+    setOverlayError,
+    calib,
+    setCalib,
+    calibRef,
+    calibClickRef,
+    updateOverlay,
+    uploadOverlay,
+    removeOverlay,
+  } = useOverlay({
+    planId: plan.id,
+    initial: plan.content.overlay as Overlay | undefined,
+    mapRef,
+    onChange: () => saveOverlay.current(),
+  });
   const [shareOpen, setShareOpen] = useState(false);
   // Ebenen (Bestand, Bauphasen …); Refs für Stil-/Filterfunktionen der Karte
   const [planLayers, setPlanLayers] = useState<PlanLayer[]>(() =>
@@ -282,7 +284,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         rotation: view.getRotation(),
       },
       ...doc,
-      ...(overlay && { overlay }),
+      overlay, // auch „undefined“ setzen: sonst bliebe ein entfernter Lageplan aus plan.content stehen
       layers: planLayers,
       features: geojson.writeFeaturesObject(source.current.getFeatures()),
     };
@@ -379,6 +381,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const commitRef = useRef(commit);
   useEffect(() => {
     commitRef.current = commit;
+    saveOverlay.current = () => editable && schedule();
     syncSelectionRef.current = syncSelection;
   });
 
@@ -570,90 +573,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     dragBox.current.setActive(free);
     translate.current.setActive(editable && free);
     areaTranslate.current.setActive(exportOpen);
-    calibRef.current = !!calib;
   }, [editable, tool, selectedSign, exportOpen, calib]);
-
-  // Lageplan-Bild laden (neu bei jedem Hochladen: rev)
-  useEffect(() => {
-    if (!overlay) return;
-    let alive = true;
-    loadImage(`/api/plans/${plan.id}/background-image?v=${overlay.rev}`).then(
-      (img) => alive && setOverlayImg(img),
-      () => alive && setOverlayError(t('overlay.loadError')),
-    );
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei neuem Bild
-  }, [overlay?.rev, plan.id]);
-  // Schicht direkt über dem Hintergrund, bei jeder Änderung (Lage, Deckkraft) neu
-  useEffect(() => {
-    const layers = mapRef.current?.getLayers();
-    if (!layers) return;
-    if (overlayLayerRef.current) layers.remove(overlayLayerRef.current);
-    overlayLayerRef.current = overlay && overlayImg ? overlayLayer(overlay, overlayImg) : null;
-    if (overlayLayerRef.current) layers.insertAt(1, overlayLayerRef.current);
-  }, [overlay, overlayImg]);
-
-  const updateOverlay = (next: Overlay | undefined) => {
-    setOverlay(next);
-    if (editable) schedule();
-  };
-  const uploadOverlay = async (file: File) => {
-    setOverlayError(null);
-    setOverlayBusy(true);
-    try {
-      const blob = await fileToImageBlob(file);
-      await api(`/api/plans/${plan.id}/background-image`, 'PUT', blob);
-      const url = URL.createObjectURL(blob);
-      const img = await loadImage(url);
-      URL.revokeObjectURL(url);
-      const v = mapRef.current!.getView();
-      const ext = v.calculateExtent();
-      updateOverlay(
-        initialOverlay(
-          img.naturalWidth,
-          img.naturalHeight,
-          v.getCenter()!,
-          (ext[2]! - ext[0]!) * 0.7,
-          (overlay?.rev ?? 0) + 1,
-        ),
-      );
-    } catch (e) {
-      const code = e instanceof Error ? e.message : '';
-      setOverlayError(
-        t(
-          code === 'type'
-            ? 'overlay.badType'
-            : code === 'too_large'
-              ? 'overlay.tooLarge'
-              : 'overlay.uploadError',
-        ),
-      );
-    } finally {
-      setOverlayBusy(false);
-    }
-  };
-  const calibClick = (c: number[]) => {
-    if (!calib || !overlay) return;
-    const pairs = [...calib.pairs];
-    const i = Math.floor(calib.step / 2);
-    if (calib.step % 2 === 0) {
-      const px = worldToPixel(overlay, c);
-      if (px[0] < 0 || px[1] < 0 || px[0] > overlay.width || px[1] > overlay.height) return; // nicht auf dem Bild
-      pairs[i] = { px };
-    } else pairs[i] = { ...pairs[i], world: c };
-    if (calib.step < 3) return setCalib({ step: calib.step + 1, pairs });
-    setCalib(null);
-    try {
-      updateOverlay(calibrate(overlay, pairs as { px: number[]; world: number[] }[]));
-    } catch {
-      setOverlayError(t('overlay.tooClose'));
-    }
-  };
-  useEffect(() => {
-    calibClickRef.current = calibClick;
-  });
 
   // Exportbereiche (nur bei offenem Export-Panel) als gedrehte Rechtecke auf der Karte
   useEffect(() => {
@@ -878,84 +798,23 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     if (!exportOpen && doc.exportAreas.length === 0) addArea();
   };
 
-  const legendFor = (features: Feature[]) => {
-    const names = doc.legend.names ?? {};
-    return legendEntries(features)
-      .filter((e) => !doc.legend.hidden?.includes(e.key))
-      .map((e) => ({ ...e, label: names[e.key]?.trim() || e.label }));
-  };
-
-  const runExport = async () => {
+  const startExport = async () => {
     setError(null);
     setProgress(0);
     try {
-      // Ebenen: je Blatt die gewählten, sonst alle sichtbaren; Legende/Übersicht über alles Gedruckte
-      const layerIds = (a: ExportArea) =>
-        a.layers ?? planLayers.filter((l) => l.visible).map((l) => l.id);
-      const all = source.current.getFeatures();
-      const pageFeatures = (a: ExportArea) =>
-        all.filter((f) => layerIds(a).includes(layerOf(planLayers, f).id));
-      const printed = new Set(doc.exportAreas.flatMap(pageFeatures));
-      const features = all.filter((f) => printed.has(f));
-      const bg = plan.background === 'blank' ? 'blank' : background;
-      const s = doc.exportSettings;
-      const settings = await api<{ settings: Company; hasLogo: boolean }>('/api/settings');
-      const logo = s.logo && settings.hasLogo ? await dataUrl('/api/settings/logo') : undefined;
-      const signature =
-        s.signature && responsibleId
-          ? await dataUrl(`/api/users/${responsibleId}/signature`)
-          : undefined;
-      const names = await api<{ users: { id: string; name: string }[] }>('/api/users/names');
-      const snapshot = content();
-      const blob = await exportPdf({
-        areas: doc.exportAreas,
-        background: bg,
+      const stored = await runExport({
+        plan,
+        doc,
+        background: plan.background === 'blank' ? 'blank' : background,
         overlay: overlay?.visible && overlayImg ? { overlay, img: overlayImg } : undefined,
-        features,
-        pageFeatures,
-        settings: s,
-        planName: plan.name,
-        projectName: plan.project_name,
-        meta: doc.meta,
-        responsibleName: names.users.find((u) => u.id === responsibleId)?.name,
-        company: settings.settings,
-        logo,
-        signature,
-        legend: legendFor(features),
-        pageLegend: (a) => legendFor(pageFeatures(a)),
-        overview: signOverview(features),
-        attribution: async (a) => {
-          if (bg === 'blank') return '';
-          const ring = areaFrame(a).ring.map((c) => toLonLat(c));
-          const xs = ring.map((c) => c[0]!);
-          const ys = ring.map((c) => c[1]!);
-          const bbox = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].join(
-            ',',
-          );
-          const attr = await api<{ basemap: string; dop: string[] }>(
-            `/tiles/attribution?bbox=${bbox}`,
-          );
-          return bg === 'dop' ? attr.dop.join(' · ') : attr.basemap;
-        },
-        snapshot,
-        onProgress: (d, n) => setProgress(Math.round((d / n) * 100)),
+        features: source.current.getFeatures(),
+        layers: planLayers,
+        responsibleId,
+        snapshot: content(),
+        onProgress: setProgress,
       });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${plan.name}.pdf`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      // Früherer Export: Parameter + Stand + PDF ablegen; der Download ist schon erledigt
-      try {
-        const r = await api<{ export: { id: string } }>(`/api/plans/${plan.id}/exports`, 'POST', {
-          params: { areas: doc.exportAreas, settings: s, background: bg },
-          snapshot,
-        });
-        await api(`/api/exports/${r.export.id}/pdf`, 'PUT', blob);
-        setExportsRev((n) => n + 1);
-      } catch {
-        setError(t('export.saveFailed'));
-      }
+      if (stored) setExportsRev((n) => n + 1);
+      else setError(t('export.saveFailed'));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1156,10 +1015,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           </Group>
         </Alert>
       )}
-      {state === 'conflict' && (
+      {(state === 'conflict' || state === 'stale') && (
         <Alert color="red" py={6} radius={0}>
           <Group gap="sm">
-            <Text size="sm">{t('editor.conflict')}</Text>
+            <Text size="sm">{t(state === 'stale' ? 'editor.stale' : 'editor.conflict')}</Text>
             <Button size="compact-xs" onClick={() => location.reload()}>
               {t('editor.reload')}
             </Button>
@@ -1398,12 +1257,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                     setCalib({ step: 0, pairs: [] });
                   }}
                   onCancelCalibrate={() => setCalib(null)}
-                  onRemove={() => {
-                    void api(`/api/plans/${plan.id}/background-image`, 'DELETE');
-                    setOverlayImg(null);
-                    setCalib(null);
-                    updateOverlay(undefined);
-                  }}
+                  onRemove={removeOverlay}
                 />
               )}
               {exportOpen && (
@@ -1438,7 +1292,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                     a.click();
                     URL.revokeObjectURL(a.href);
                   }}
-                  onExport={() => void runExport()}
+                  onExport={() => void startExport()}
                   progress={progress}
                   error={error}
                 />
@@ -1576,19 +1430,6 @@ function addSign(source: VectorSource, signId: string, coordinate: number[], use
   if (signById(signId)?.panel) f.set('text', 'Text'); // eigene Tafel
   source.addFeature(f);
   return f;
-}
-
-/** Bild vom eigenen Server als Data-URL (für jsPDF); fehlt es, wird es ausgelassen. */
-async function dataUrl(url: string): Promise<string | undefined> {
-  const r = await fetch(url);
-  if (!r.ok) return undefined;
-  const blob = await r.blob();
-  return new Promise((resolve) => {
-    const fr = new FileReader();
-    fr.onload = () => resolve(fr.result as string);
-    fr.onerror = () => resolve(undefined);
-    fr.readAsDataURL(blob);
-  });
 }
 
 /** Ausgewählte Elemente unter einem Namen als Vorlage speichern (für alle in der Firma). */

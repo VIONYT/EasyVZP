@@ -34,6 +34,7 @@ interface ProjectItem {
   name: string;
   status: Status;
   createdByName: string;
+  updatedAt: string;
   plans: PlanItem[];
 }
 
@@ -381,7 +382,14 @@ function NewPlanDialog({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
-  const [projectId, setProjectId] = useState<string | null>(projects[0]?.id ?? null);
+  // zuletzt angelegtes/geändertes aktives Projekt vorbelegen (nicht das alphabetisch erste)
+  const [projectId, setProjectId] = useState<string | null>(
+    () =>
+      projects
+        .filter((p) => p.status === 'active')
+        .reduce<ProjectItem | null>((a, p) => (!a || p.updatedAt > a.updatedAt ? p : a), null)
+        ?.id ?? null,
+  );
   const [background, setBackground] = useState<'map' | 'blank'>('map');
   const [size, setSize] = useState({ widthM: 100, lengthM: 60 });
   const [start, setStart] = useState<[number, number] | null>(null);

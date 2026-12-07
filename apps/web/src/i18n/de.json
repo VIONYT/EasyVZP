@@ -117,7 +117,8 @@
       "error": "Nicht gespeichert – neuer Versuch …",
       "conflict": "Konflikt",
       "readonly": "Nur lesen",
-      "connecting": "Verbinde …"
+      "connecting": "Verbinde …",
+      "stale": "Veraltet"
     },
     "lockedElsewhere": "Nur lesen: Sie bearbeiten diesen Plan bereits in einem anderen Fenster.",
     "undo": "Rückgängig",
@@ -127,7 +128,8 @@
     "rotation": "Kartendrehung",
     "north": "Norden oben",
     "collapsePanel": "Seitenleiste einklappen",
-    "expandPanel": "Seitenleiste ausklappen"
+    "expandPanel": "Seitenleiste ausklappen",
+    "stale": "Der Plan ist jetzt frei, wurde aber inzwischen geändert. Bitte neu laden, um mit dem aktuellen Stand weiterzuarbeiten."
   },
   "projects": {
     "title": "Pläne",

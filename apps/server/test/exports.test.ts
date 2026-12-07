@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtemp, readdir } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/app.js';
-import { asciiName } from '../src/routes/exports.js';
+import { asciiName, fileDate } from '../src/routes/exports.js';
 import { authed, createUser, login, testDb, type Session } from './helpers.js';
 
 const PDF = Buffer.from('%PDF-1.3\n%test\n%%EOF\n');
@@ -81,6 +81,10 @@ describe('Frühere Exporte', () => {
 
     const list = (await call(ben, 'GET', `/api/plans/${plan.id}/exports`)).json().exports;
     expect(list[0]).toMatchObject({ id, pdf_size: PDF.length });
+
+    // Datei fehlt (nur DB zurückgespielt) → 404 statt Serverfehler
+    await rm(join(dir, `${id}.pdf`));
+    expect((await call(ben, 'GET', `/api/exports/${id}/pdf`)).statusCode).toBe(404);
   });
 
   it('Löschen nur Ersteller/Admin; Papierkorb leeren entfernt die Dateien', async () => {
@@ -121,5 +125,12 @@ describe('Plan aus früherem Export wiederherstellen', () => {
       (await call(ben, 'POST', `/api/exports/00000000-0000-4000-8000-000000000000/restore`))
         .statusCode,
     ).toBe(404);
+  });
+});
+
+describe('fileDate', () => {
+  it('Datum in deutscher Zeit: 00:30 Uhr am 1. März ist nicht der 28. Februar', () => {
+    expect(fileDate(new Date('2027-02-28T23:30:00Z'))).toBe('2027-03-01'); // 00:30 MEZ
+    expect(fileDate(new Date('2027-07-01T21:59:00Z'))).toBe('2027-07-01'); // 23:59 MESZ
   });
 });

@@ -1,7 +1,5 @@
 import type { FastifyInstance } from 'fastify';
 import { createHash, randomBytes } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { join } from 'node:path';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { audit, type Db } from '../db/index.js';
@@ -9,7 +7,7 @@ import { HttpError, parse, requireUser } from '../http.js';
 import { RateLimiter } from '../auth/rateLimit.js';
 import { idParam } from './projects.js';
 import { sendPlanImage } from './background.js';
-import { asciiName } from './exports.js';
+import { sendExportPdf } from './exports.js';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const tokenParam = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
@@ -91,6 +89,8 @@ export async function shareRoutes(
       .where('share_links.token_hash', '=', hash(token))
       .where('share_links.expires_at', '>', sql<Date>`now()`)
       .where('plans.status', '=', 'active')
+      // Projekt archiviert/im Papierkorb → Link wirkt nicht mehr
+      .where('projects.status', '=', 'active')
       .executeTakeFirst();
     if (!row) throw new HttpError(404, 'not_found');
     return row;
@@ -124,13 +124,6 @@ export async function shareRoutes(
     const { id, name } = await resolve(req.ip, req.params);
     const pdf = exportDir ? await latestPdf(id) : undefined;
     if (!pdf) throw new HttpError(404, 'not_found');
-    return reply
-      .type('application/pdf')
-      .header('Cache-Control', 'private, no-cache')
-      .header(
-        'Content-Disposition',
-        `attachment; filename="${asciiName(name)}-${pdf.created_at.toISOString().slice(0, 10)}.pdf"`,
-      )
-      .send(createReadStream(join(exportDir!, `${pdf.id}.pdf`)));
+    return sendExportPdf(reply, exportDir!, pdf.id, name, pdf.created_at);
   });
 }

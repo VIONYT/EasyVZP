@@ -92,6 +92,21 @@ describe('Lese-Links', () => {
     await call(anna, 'PATCH', `/api/plans/${plan.id}`, { status: 'active' });
     expect((await call(null, 'GET', `/api/share/${token}`)).statusCode).toBe(200);
 
+    // Projekt im Papierkorb (Bereinigung durch Admin): Link wirkt nicht mehr
+    const projectId = (await call(anna, 'GET', `/api/plans/${plan.id}`)).json().plan.project_id;
+    await db
+      .updateTable('projects')
+      .set({ status: 'deleted' })
+      .where('id', '=', projectId)
+      .execute();
+    expect((await call(null, 'GET', `/api/share/${token}`)).statusCode).toBe(404);
+    await db
+      .updateTable('projects')
+      .set({ status: 'active' })
+      .where('id', '=', projectId)
+      .execute();
+    expect((await call(null, 'GET', `/api/share/${token}`)).statusCode).toBe(200);
+
     // abgelaufen
     await db
       .updateTable('share_links')

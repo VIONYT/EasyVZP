@@ -1,6 +1,6 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { createReadStream } from 'node:fs';
-import { mkdir, readdir, rename, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { audit, type Db } from '../db/index.js';
@@ -13,6 +13,35 @@ export interface ExportOptions {
 }
 
 const file = (dir: string, id: string) => join(dir, `${id}.pdf`);
+
+/** Exportdatum für Dateinamen (JJJJ-MM-TT) in deutscher Zeit, nicht UTC. */
+export const fileDate = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+
+/** PDF eines Exports streamen; fehlt die Datei (z. B. nur die DB zurückgespielt) → 404 statt 500. */
+export async function sendExportPdf(
+  reply: FastifyReply,
+  dir: string,
+  id: string,
+  name: string,
+  created: Date,
+) {
+  const path = file(dir, id);
+  if (
+    !(await stat(path).then(
+      () => true,
+      () => false,
+    ))
+  )
+    throw new HttpError(404, 'not_found');
+  return reply
+    .type('application/pdf')
+    .header('Cache-Control', 'private, no-cache')
+    .header(
+      'Content-Disposition',
+      `attachment; filename="${asciiName(name)}-${fileDate(created)}.pdf"`,
+    )
+    .send(createReadStream(path));
+}
 
 // Chromium verwirft den Namen bei `filename*` (UTF-8) teils ganz → ASCII-Namen ohne Sonderzeichen senden
 const UMLAUTS: Record<string, string> = {
@@ -95,12 +124,7 @@ export async function exportRoutes(
     const { id } = parse(idParam, req.params);
     const row = await load(id);
     if (row.pdf_size === null) throw new HttpError(404, 'not_found');
-    const date = row.created_at.toISOString().slice(0, 10);
-    return reply
-      .type('application/pdf')
-      .header('Cache-Control', 'private, no-cache')
-      .header('Content-Disposition', `attachment; filename="${asciiName(row.name)}-${date}.pdf"`)
-      .send(createReadStream(file(opts.dir, id)));
+    return sendExportPdf(reply, opts.dir, id, row.name, row.created_at);
   });
 
   // Stand eines früheren Exports als neuen Plan anlegen (der aktuelle Plan bleibt unverändert)

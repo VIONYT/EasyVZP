@@ -4,8 +4,12 @@ import { api, ApiError } from '../api';
 export interface Lock {
   mine: boolean;
   byName: string | null;
+  /** Stand des Plans auf dem Server */
+  version?: number;
 }
-export type SaveState = 'connecting' | 'saved' | 'saving' | 'error' | 'conflict' | 'readonly';
+/** stale: Sperre neu bekommen, aber die geladene Fassung ist veraltet → neu laden */
+export type SaveState =
+  'connecting' | 'saved' | 'saving' | 'error' | 'conflict' | 'stale' | 'readonly';
 
 const HEARTBEAT_MS = 30_000;
 const SAVE_DELAY_MS = 500;
@@ -31,10 +35,16 @@ export function usePlanSession(planId: string, initialVersion: number, getConten
     contentRef.current = getContent;
   });
   const saveRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const hadLock = useRef(false);
 
   const applyLock = useCallback((l: Lock) => {
+    const gained = l.mine && !hadLock.current;
+    hadLock.current = l.mine;
     setLock(l);
-    if (!l.mine) setState((s) => (s === 'conflict' ? s : 'readonly'));
+    if (!l.mine) setState((s) => (s === 'conflict' || s === 'stale' ? s : 'readonly'));
+    // Wer die Sperre neu bekommt (z. B. als Leser, nachdem der Bearbeiter gegangen ist), darf nur mit
+    // dem aktuellen Stand weiterarbeiten – sonst endete die erste Änderung im Konflikt.
+    else if (gained && l.version !== undefined && l.version > version.current) setState('stale');
     else setState((s) => (s === 'readonly' || s === 'connecting' ? 'saved' : s));
   }, []);
 
@@ -122,5 +132,11 @@ export function usePlanSession(planId: string, initialVersion: number, getConten
     };
   }, [planId, acquire, token]);
 
-  return { lock, state, schedule, acquire, editable: !!lock?.mine && state !== 'conflict' };
+  return {
+    lock,
+    state,
+    schedule,
+    acquire,
+    editable: !!lock?.mine && state !== 'conflict' && state !== 'stale',
+  };
 }

@@ -36,8 +36,6 @@ export interface Cached {
   contentType: string;
 }
 
-const PRUNE_EVERY_WRITES = 500;
-
 /**
  * Datei-Cache für Kacheln und Stildaten im Volume, mit Größengrenze (LRU über die Änderungszeit:
  * jeder Treffer setzt sie neu, die ältesten Dateien werden zuerst gelöscht).
@@ -45,7 +43,8 @@ const PRUNE_EVERY_WRITES = 500;
 export class TileCache {
   private inflight = new Map<string, Promise<Cached>>();
   private limiters = new Map<string, Limiter>();
-  private writes = 0;
+  /** Gesamtgröße in Byte; bekannt nach dem ersten Durchlauf, danach beim Schreiben fortgeschrieben */
+  private total: number | null = null;
   private pruning: Promise<number> | null = null;
 
   constructor(
@@ -79,7 +78,9 @@ export class TileCache {
         const tmp = `${file}.${randomUUID()}.tmp`;
         await writeFile(tmp, body);
         await rename(tmp, file);
-        if (++this.writes % PRUNE_EVERY_WRITES === 0) void this.prune();
+        // Ordner nur durchlaufen, wenn die Grenze wirklich überschritten ist (großer Cache = Millionen Dateien)
+        if (this.total !== null && (this.total += body.length) > this.maxBytes && this.maxBytes)
+          void this.prune();
         return { body, contentType };
       })
       .finally(() => this.inflight.delete(key));
@@ -104,6 +105,7 @@ export class TileCache {
       };
       await walk(this.dir);
       let total = files.reduce((n, f) => n + f.size, 0);
+      this.total = total;
       if (total <= this.maxBytes) return 0;
       files.sort((a, b) => a.used - b.used);
       let removed = 0;
@@ -113,6 +115,7 @@ export class TileCache {
         total -= f.size;
         removed++;
       }
+      this.total = total;
       return removed;
     })().finally(() => (this.pruning = null));
     return this.pruning;
