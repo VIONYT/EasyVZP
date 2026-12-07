@@ -62,10 +62,13 @@
     "vatId": "VAT ID",
     "approvalNumber": "Approval number",
     "email": "Company email (in exports)",
-    "startAddress": "Default start address",
+    "startAddress": "Company start location for new map plans",
     "defaultDescription": "Default description for exports",
     "logo": "Logo for exports",
-    "uploadLogo": "Upload logo (PNG/JPEG, max. 512 KB)"
+    "uploadLogo": "Upload logo (PNG/JPEG, max. 512 KB)",
+    "startHint": "Search an address and confirm with Enter; new map plans start there.",
+    "signSize": "Default sign size",
+    "signSizeHint": "Longer side of newly placed signs; empty = 6 m."
   },
   "users": {
     "title": "Users",
@@ -222,7 +225,9 @@
     "renameTemplate": "Rename template {{name}}",
     "renamePrompt": "New name of the template",
     "expand": "Expand catalogue",
-    "collapse": "Collapse catalogue"
+    "collapse": "Collapse catalogue",
+    "moveTemplate": "Move template {{name}} to folder",
+    "folderPrompt": "Folder of the template (empty = no folder)"
   },
   "tools": {
     "title": "Draw",
@@ -331,7 +336,8 @@
     "rotateGroup": "Rotate together",
     "rotateGroupLeft": "Rotate selection 15° left",
     "rotateGroupRight": "Rotate selection 15° right",
-    "templatePreview": "Template preview"
+    "templatePreview": "Template preview",
+    "templateFolder": "Folder (optional)"
   },
   "export": {
     "open": "Export …",

@@ -279,7 +279,13 @@ describe('Unterschrift und Firmendaten', () => {
     await createUser(db, 'anna@firma.de');
     const admin = await login(app, 'chef@firma.de');
     const anna = await login(app, 'anna@firma.de');
-    const payload = { companyName: 'Muster Verkehrssicherung GmbH', email: 'info@muster.de' };
+    const payload = {
+      companyName: 'Muster Verkehrssicherung GmbH',
+      email: 'info@muster.de',
+      startAddress: 'Hannover',
+      startCenter: [9.73, 52.37],
+      signSizeM: 4,
+    };
     expect(
       (await app.inject({ method: 'PUT', url: '/api/settings', headers: authed(anna), payload }))
         .statusCode,
@@ -299,6 +305,17 @@ describe('Unterschrift und Firmendaten', () => {
       payload: { email: 'kein' },
     });
     expect(bad.statusCode).toBe(400);
+    for (const wrong of [{ signSizeM: 0 }, { startCenter: [9.7] }, { startCenter: [200, 52] }])
+      expect(
+        (
+          await app.inject({
+            method: 'PUT',
+            url: '/api/settings',
+            headers: authed(admin),
+            payload: wrong,
+          })
+        ).statusCode,
+      ).toBe(400);
     expect(
       (await db.selectFrom('audit_log').select('action').execute()).map((l) => l.action),
     ).toContain('settings_updated');

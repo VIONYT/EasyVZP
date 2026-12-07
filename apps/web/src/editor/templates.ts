@@ -11,6 +11,8 @@ export interface Template {
   created_by: string | null;
   created_by_name: string | null;
   preview?: string | null;
+  /** Ordner im Katalog; leer = ohne Ordner */
+  folder?: string | null;
   data: { type: 'FeatureCollection'; features: object[] };
 }
 
@@ -24,6 +26,14 @@ export async function loadTemplates(): Promise<Template[]> {
   return templates;
 }
 export const templateById = (id: string) => byId.get(id);
+/** Vorhandene Ordner (für die Auswahl beim Speichern) */
+export const templateFolders = () =>
+  [...new Set([...byId.values()].map((t) => t.folder).filter((f): f is string => !!f))].sort(
+    (a, b) => a.localeCompare(b),
+  );
+/** Katalog-Reihenfolge: erst ohne Ordner, dann nach Ordner; innerhalb nach Name (vom Server). */
+export const byFolder = (list: Template[]) =>
+  [...list].sort((a, b) => (a.folder ?? '').localeCompare(b.folder ?? ''));
 
 /**
  * Elemente → Vorlage: Koordinaten als echte Meter relativ zur Mitte der Auswahl, damit die

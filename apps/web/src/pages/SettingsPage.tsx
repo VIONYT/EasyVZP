@@ -5,21 +5,26 @@ import {
   FileButton,
   Group,
   Image,
+  NumberInput,
   Stack,
+  Text,
   TextInput,
   Textarea,
   Title,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { api, readAsDataUrl } from '../api';
+import { AddressSearch } from '../editor/AddressSearch';
+import type { Company } from '../export/exportPdf';
 import { useError } from './useError';
 
-const FIELDS = ['companyName', 'vatId', 'approvalNumber', 'email', 'startAddress'] as const;
-type Settings = Partial<Record<(typeof FIELDS)[number] | 'defaultDescription', string>>;
+const FIELDS = ['companyName', 'vatId', 'approvalNumber', 'email'] as const;
+type Settings = Company;
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<Settings>({});
+  const [loaded, setLoaded] = useState(false);
   const [hasLogo, setHasLogo] = useState(false);
   const [version, setVersion] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -30,6 +35,7 @@ export function SettingsPage() {
       const r = await api<{ settings: Settings; hasLogo: boolean }>('/api/settings');
       setSettings(r.settings);
       setHasLogo(r.hasLogo);
+      setLoaded(true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim ersten Anzeigen laden
   }, []);
@@ -65,6 +71,54 @@ export function SettingsPage() {
               onChange={set(k)}
             />
           ))}
+          <div>
+            <Text size="sm" fw={500} mb={4}>
+              {t('settings.startAddress')}
+            </Text>
+            {loaded && (
+              <AddressSearch
+                w={360}
+                initial={settings.startAddress}
+                onPick={(lon, lat, label) =>
+                  setSettings((s) => ({ ...s, startAddress: label, startCenter: [lon, lat] }))
+                }
+              />
+            )}
+            <Group gap="xs" mt={4}>
+              <Text size="xs" c="dimmed">
+                {settings.startCenter
+                  ? `${settings.startAddress} (${settings.startCenter[1].toFixed(5)}, ${settings.startCenter[0].toFixed(5)})`
+                  : t('settings.startHint')}
+              </Text>
+              {settings.startCenter && (
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  color="red"
+                  onClick={() =>
+                    setSettings((s) => ({ ...s, startAddress: undefined, startCenter: undefined }))
+                  }
+                >
+                  {t('common.remove')}
+                </Button>
+              )}
+            </Group>
+          </div>
+          <NumberInput
+            label={t('settings.signSize')}
+            description={t('settings.signSizeHint')}
+            w={240}
+            min={0.5}
+            max={20}
+            step={0.5}
+            decimalScale={1}
+            suffix=" m"
+            placeholder="6 m"
+            value={settings.signSizeM ?? ''}
+            onChange={(v) =>
+              setSettings((s) => ({ ...s, signSizeM: typeof v === 'number' ? v : undefined }))
+            }
+          />
           <Textarea
             label={t('settings.defaultDescription')}
             autosize

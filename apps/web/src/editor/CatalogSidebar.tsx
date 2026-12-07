@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
   Group,
@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { CATEGORIES, loadCatalog, matches, signUrl, type SignEntry } from '../catalog';
 import { api } from '../api';
 import { topUsed } from './usage';
-import { loadTemplates, type Template } from './templates';
+import { byFolder, loadTemplates, type Template } from './templates';
 
 export const SIGN_DRAG_TYPE = 'application/x-easyvzp-sign';
 
@@ -122,77 +122,106 @@ export function CatalogSidebar({
                 {t('catalog.noTemplates')}
               </Text>
             )}
-            {templates.map((tpl) => {
+            {byFolder(templates).map((tpl, i, list) => {
               const value = `tpl:${tpl.id}`;
+              const newFolder = !!tpl.folder && tpl.folder !== list[i - 1]?.folder;
               return (
-                <Group key={tpl.id} gap={4} wrap="nowrap">
-                  <UnstyledButton
-                    draggable={!disabled}
-                    disabled={disabled}
-                    onDragStart={(e) => e.dataTransfer.setData(SIGN_DRAG_TYPE, value)}
-                    onClick={() => onSelect(selected === value ? null : value)}
-                    aria-pressed={selected === value}
-                    aria-label={`${t('catalog.template')} ${tpl.name}`}
-                    p={6}
-                    style={{
-                      flex: 1,
-                      borderRadius: 4,
-                      border: '1px solid var(--mantine-color-gray-3)',
-                      outline:
-                        selected === value ? '2px solid var(--mantine-color-blue-6)' : undefined,
-                      opacity: disabled ? 0.5 : 1,
-                    }}
-                  >
-                    {tpl.preview && (
-                      <img
-                        src={tpl.preview}
-                        alt=""
-                        draggable={false}
-                        style={{ width: '100%', height: 'auto', display: 'block', marginBottom: 4 }}
-                      />
-                    )}
-                    <Text size="sm" fw={600} truncate>
-                      {tpl.name}
+                <Fragment key={tpl.id}>
+                  {newFolder && (
+                    <Text size="xs" fw={700} mt={6} role="heading" aria-level={4}>
+                      📁 {tpl.folder}
                     </Text>
-                    <Text size="10px" c="dimmed" truncate>
-                      {t('catalog.templateInfo', {
-                        count: tpl.data.features.length,
-                        name: tpl.created_by_name ?? '–',
-                      })}
-                    </Text>
-                  </UnstyledButton>
-                  {(tpl.created_by === userId || isAdmin) && (
-                    <ActionIcon
-                      size="sm"
-                      variant="subtle"
-                      aria-label={t('catalog.renameTemplate', { name: tpl.name })}
-                      onClick={() => {
-                        const name = window.prompt(t('catalog.renamePrompt'), tpl.name)?.trim();
-                        if (name && name !== tpl.name)
-                          void api(`/api/templates/${tpl.id}`, 'PATCH', {
-                            name: name.slice(0, 100),
-                          }).then(() => setTemplatesDeleted((n) => n + 1));
+                  )}
+                  <Group gap={4} wrap="nowrap">
+                    <UnstyledButton
+                      draggable={!disabled}
+                      disabled={disabled}
+                      onDragStart={(e) => e.dataTransfer.setData(SIGN_DRAG_TYPE, value)}
+                      onClick={() => onSelect(selected === value ? null : value)}
+                      aria-pressed={selected === value}
+                      aria-label={`${t('catalog.template')} ${tpl.name}`}
+                      p={6}
+                      style={{
+                        flex: 1,
+                        borderRadius: 4,
+                        border: '1px solid var(--mantine-color-gray-3)',
+                        outline:
+                          selected === value ? '2px solid var(--mantine-color-blue-6)' : undefined,
+                        opacity: disabled ? 0.5 : 1,
                       }}
                     >
-                      ✎
-                    </ActionIcon>
-                  )}
-                  {(tpl.created_by === userId || isAdmin) && (
-                    <ActionIcon
-                      size="sm"
-                      variant="subtle"
-                      color="red"
-                      aria-label={t('catalog.deleteTemplate', { name: tpl.name })}
-                      onClick={() =>
-                        void api(`/api/templates/${tpl.id}`, 'DELETE').then(() =>
-                          setTemplatesDeleted((n) => n + 1),
-                        )
-                      }
-                    >
-                      ✕
-                    </ActionIcon>
-                  )}
-                </Group>
+                      {tpl.preview && (
+                        <img
+                          src={tpl.preview}
+                          alt=""
+                          draggable={false}
+                          style={{
+                            width: '100%',
+                            height: 'auto',
+                            display: 'block',
+                            marginBottom: 4,
+                          }}
+                        />
+                      )}
+                      <Text size="sm" fw={600} truncate>
+                        {tpl.name}
+                      </Text>
+                      <Text size="10px" c="dimmed" truncate>
+                        {t('catalog.templateInfo', {
+                          count: tpl.data.features.length,
+                          name: tpl.created_by_name ?? '–',
+                        })}
+                      </Text>
+                    </UnstyledButton>
+                    {(tpl.created_by === userId || isAdmin) && (
+                      <ActionIcon
+                        size="sm"
+                        variant="subtle"
+                        aria-label={t('catalog.renameTemplate', { name: tpl.name })}
+                        onClick={() => {
+                          const name = window.prompt(t('catalog.renamePrompt'), tpl.name)?.trim();
+                          if (name && name !== tpl.name)
+                            void api(`/api/templates/${tpl.id}`, 'PATCH', {
+                              name: name.slice(0, 100),
+                            }).then(() => setTemplatesDeleted((n) => n + 1));
+                        }}
+                      >
+                        ✎
+                      </ActionIcon>
+                    )}
+                    {(tpl.created_by === userId || isAdmin) && (
+                      <ActionIcon
+                        size="sm"
+                        variant="subtle"
+                        aria-label={t('catalog.moveTemplate', { name: tpl.name })}
+                        onClick={() => {
+                          const folder = window.prompt(t('catalog.folderPrompt'), tpl.folder ?? '');
+                          if (folder !== null && folder.trim() !== (tpl.folder ?? ''))
+                            void api(`/api/templates/${tpl.id}`, 'PATCH', {
+                              folder: folder.trim().slice(0, 100),
+                            }).then(() => setTemplatesDeleted((n) => n + 1));
+                        }}
+                      >
+                        📁
+                      </ActionIcon>
+                    )}
+                    {(tpl.created_by === userId || isAdmin) && (
+                      <ActionIcon
+                        size="sm"
+                        variant="subtle"
+                        color="red"
+                        aria-label={t('catalog.deleteTemplate', { name: tpl.name })}
+                        onClick={() =>
+                          void api(`/api/templates/${tpl.id}`, 'DELETE').then(() =>
+                            setTemplatesDeleted((n) => n + 1),
+                          )
+                        }
+                      >
+                        ✕
+                      </ActionIcon>
+                    )}
+                  </Group>
+                </Fragment>
               );
             })}
           </Stack>

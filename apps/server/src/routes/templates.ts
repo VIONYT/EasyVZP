@@ -5,9 +5,13 @@ import { HttpError, name, parse, requireUser } from '../http.js';
 import { idParam } from './projects.js';
 import { feature } from './plans.js';
 
+/** Ordner der Vorlage; leer = ohne Ordner */
+const folder = z.string().trim().max(100);
+
 // Vorlage = Elemente mit Koordinaten als Meter-Versatz zum Einfügepunkt (nicht ortsgebunden)
 const templateBody = z.object({
   name,
+  folder: folder.optional(),
   data: z.object({
     type: z.literal('FeatureCollection'),
     features: z.array(feature).min(1).max(500),
@@ -33,6 +37,7 @@ export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
         'templates.created_by',
         'templates.data',
         'templates.preview',
+        'templates.folder',
         'users.name as created_by_name',
       ])
       .orderBy('templates.name')
@@ -51,8 +56,9 @@ export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
         created_by: user.id,
         data: body.data,
         preview: body.preview ?? null,
+        folder: body.folder || null,
       })
-      .returning(['id', 'name', 'created_by', 'data'])
+      .returning(['id', 'name', 'created_by', 'data', 'folder'])
       .executeTakeFirstOrThrow();
     return reply.code(201).send({ template });
   });
@@ -60,7 +66,12 @@ export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.patch('/api/templates/:id', async (req) => {
     const user = requireUser(req);
     const { id } = parse(idParam, req.params);
-    const body = parse(z.object({ name }), req.body);
+    const body = parse(
+      z
+        .object({ name: name.optional(), folder: folder.optional() })
+        .refine((b) => b.name !== undefined || b.folder !== undefined),
+      req.body,
+    );
     const row = await db
       .selectFrom('templates')
       .select('created_by')
@@ -68,7 +79,14 @@ export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
       .executeTakeFirst();
     if (!row) throw new HttpError(404, 'not_found');
     if (row.created_by !== user.id && user.role !== 'admin') throw new HttpError(403, 'forbidden');
-    await db.updateTable('templates').set({ name: body.name }).where('id', '=', id).execute();
+    await db
+      .updateTable('templates')
+      .set({
+        ...(body.name !== undefined && { name: body.name }),
+        ...(body.folder !== undefined && { folder: body.folder || null }),
+      })
+      .where('id', '=', id)
+      .execute();
     return { ok: true };
   });
 

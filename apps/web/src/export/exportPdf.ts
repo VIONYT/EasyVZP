@@ -25,6 +25,13 @@ export interface Company {
   vatId?: string;
   approvalNumber?: string;
   email?: string;
+  startAddress?: string;
+  /** Startort neuer Kartenpläne [Länge, Breite] */
+  startCenter?: [number, number];
+  /** Beschreibung im Schriftfeld, wenn der Plan keine eigene hat */
+  defaultDescription?: string;
+  /** Größe neu gesetzter Schilder (Meter) */
+  signSizeM?: number;
 }
 
 export interface ExportJob {
@@ -302,7 +309,15 @@ function drawTitleBlock(
   row(t('address'), m.address ?? '', t('client'), m.client ?? '');
   const period =
     m.periodFrom || m.periodTo ? `${fmtDate(m.periodFrom)} – ${fmtDate(m.periodTo)}` : '';
-  row(t('period'), period, t('description'), m.description ?? '', 8, 6, 2);
+  row(
+    t('period'),
+    period,
+    t('description'),
+    m.description || job.company.defaultDescription || '',
+    8,
+    6,
+    2,
+  );
   row(
     t('scaleFormat'),
     `1 : ${area.scale.toLocaleString(locale())}   ${area.paper} ${t(area.landscape ? 'landscape' : 'portrait')}`,

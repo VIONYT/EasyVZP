@@ -89,13 +89,13 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U12 | Fehlgeschlagene Logins stehen nur im Server-Log, nicht im Audit-Log (M2) | 💤 | bei Bedarf Admin-Ansicht „Anmeldeversuche“ |
 | U13 | Nutzer können nur deaktiviert, nicht gelöscht werden (M2, bewusst: Pläne behalten ihren Ersteller) | 💤 | Löschen mit Übertragung der Pläne, falls gewünscht |
 | U14 | Erster Admin nur per `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD`; ohne diese Variablen kein Login möglich (Warnung im Log) | 💤 | optional Einrichtungsseite beim ersten Aufruf |
-| U15 | Neue Kartenpläne starten in der Deutschland-Übersicht (M3) | ✅ (M5) | gelöst: Startort per Adresssuche im Dialog „Plan erstellen“ (optional); offen: Firmen-Startadresse als Vorgabe |
+| U15 | Neue Kartenpläne starten in der Deutschland-Übersicht (M3) | ✅ (M5) | gelöst: Startort per Adresssuche im Dialog „Plan erstellen“ (optional); Firmen-Startort als Vorgabe seit M20 |
 | U16 | Luftbild bei kleinem Zoom leer/langsam (Landesdienste bei Deutschland-Zoom) | ✅ (M5) | gelöst: Luftbild ab Zoom 13, darunter automatisch Grundkarte |
 | U17 | Ungespeicherte Änderungen bei Netzfehler: Wiederholung alle 5 s + Warnung beim Schließen, aber keine Wiederherstellung nach Absturz (M3) | 💤 | bei Bedarf lokale Sicherung (`localStorage`) mit Wiederherstellungsdialog |
 | U18 | Feld „Verantwortliche Person“ am Plan | ✅ (M7) | gelöst: Auswahl im Export-Panel (`PATCH /api/plans/:id`), Unterschrift im Schriftfeld |
 | U19 | Navigation hat „Pläne“ (Dialog) und „Plan“ (Editor) nebeneinander – evtl. verwirrend | 💤 | später „Plan“ → aktueller Planname |
 | U20 | **Wikimedia drosselt Original-Downloads** von geteilten Cloud-IPs („429, Retry-After 600 s“); die Metadaten-API funktioniert (M4) | ✅ gelöst | Import läuft per GitHub Actions (`.github/workflows/catalog.yml`, startet bei Änderung von `catalog/selection.json`) und committet Katalog + `LICENSES.md`; lokal: `npm run catalog:import` (fortsetzbar) |
-| U21 | Darstellungsgröße neuer Schilder fest 6 m (längere Seite), unabhängig vom Zeichentyp (M4) | 💤 | im Schild-Panel änderbar (M5); offen: globaler Faktor „Standard-Schildergröße“ |
+| U21 | Darstellungsgröße neuer Schilder fest 6 m (längere Seite), unabhängig vom Zeichentyp (M4) | 💤 | im Schild-Panel änderbar (M5); seit M20 firmenweite Standard-Schildergröße (gilt für neu gesetzte Schilder, nicht für Schilderlinien und Vorlagen) |
 | U22 | Wikimedia-SVGs uneinheitlich (Ränder/Proportionen); Zusatzzeichen-Breite passt nicht automatisch zum Hauptschild (M4) | ✅ (M5) | gelöst: Zusatzzeichen werden in Breite des Hauptschilds darunter gestapelt; Ränder der SVGs weiter uneinheitlich |
 | U23 | Rechteck verformt sich beim Eckpunkt-Ziehen | ✅ (M14) | gelöst: Rechteck/Kreis nur verschieben, Maße (Breite/Länge, Radius) im Panel |
 | U24 | Eigenschaften-Panel: jede Tasteneingabe (Beschriftung, Text) ist ein eigener Rückgängig-Schritt (M5) | 💤 | Schnappschuss erst beim Verlassen des Feldes |
@@ -119,7 +119,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U42 | Plan aus früherem Export wiederherstellen | ✅ (M14) | „Als neuen Plan öffnen“; Lageplan-Bild kommt im aktuellen Stand mit (nicht je Export gesichert) |
 | U43 | Download-Dateiname ohne Umlaute (ä → ae …): Chromium verwirft UTF-8-Namen (`filename*`) teils ganz (M10) | 💤 | — |
 | U44 | Eigene Tafeln: nur Text, keine Pfeile/Symbole | 💤 | Zusatzzeichen mit eigenem Text gibt es seit M14 |
-| U45 | Vorlagen: Vorschaubild, Umbenennen | ✅ (M14/M16) | Ordner weiterhin offen 💤 |
+| U45 | Vorlagen: Vorschaubild, Umbenennen | ✅ (M14/M16) | Ordner seit M20 |
 | U46 | Regelplan-Pakete (RSA-Regelpläne als fertige Vorlagen) fehlen noch – Frage 33 offen (M11) | ⚠️ | mit Frage 33 klären; technisch sind es Vorlagen (M11) |
 | U47 | Lageplan: nur erste PDF-Seite, max. 20 MB bzw. 4800 px Kantenlänge; Bild liegt in der Datenbank (von `pg_dump` erfasst) (M12) | 💤 | Seitenwahl bei mehrseitigen PDFs |
 | U48 | Lese-Link-Ansicht zeigt Planinhalt inkl. Schriftfeld-Angaben (Bauherr, Zeitraum) – gewollt; Kacheln, Schriften und Katalog waren schon immer ohne Anmeldung abrufbar (feste Quellen, kein offener Proxy) (M12) | 💤 | bei Bedarf Kacheln nur mit Sitzung oder gültigem Lese-Link |
@@ -131,6 +131,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U54 | Audit (nach M17) | ✅ | behoben: Lese-Links bei archiviertem/gelöschtem Projekt gesperrt; neues Projekt im Plan-Dialog vorgewählt; Kachel-Cache führt seine Größe mit statt den Ordner ständig zu durchsuchen; Leser, der die Sperre neu bekommt, wird bei veraltetem Stand zum Neuladen aufgefordert; Download-Namen mit deutschem Datum; fehlende Export-Datei → 404; Export-Ablauf und Lageplan aus dem Editor herausgelöst; dabei gefunden: „Lageplan entfernen“ blieb im Plan gespeichert |
 | U55 | Englisch (M18) | ✅ | Sprache je Browser in `localStorage` (`easyvzp.lang`), Wechsel lädt die Seite neu. Katalog-Schildnamen bleiben deutsch (amtliche StVO-Bezeichnungen). Englische CSV mit Komma und Dezimalpunkt. Offen: Standard-Ebenenname „Standard“ und Server-Dateinamen sind nicht übersetzt |
 | U56 | DXF-Export (M19) | ⚠️ | Schilder nur als Kreis + Zeichennummer, keine Schildgrafik; Drehwinkel ohne Meridiankonvergenz (im Osten Deutschlands bis ca. 3° Abweichung); Linienarten (gestrichelt) und Schraffuren nicht übernommen; Lageplan/Hintergrund nicht enthalten. In echten CAD-Programmen (AutoCAD, BricsCAD, LibreCAD, QGIS) noch von Hand prüfen |
+| U57 | Firmen-Vorgaben (M20) | ✅ | Startort wird beim Speichern der Firmendaten über die Adresssuche als Koordinate abgelegt (kein Nachschlagen beim Anlegen eines Plans). Standard-Beschreibung wird beim Export eingesetzt, nicht in den Plan geschrieben. Schildergröße gilt nur für neu gesetzte Einzelschilder |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

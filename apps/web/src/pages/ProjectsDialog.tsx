@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { useError } from './useError';
 import { AddressSearch } from '../editor/AddressSearch';
+import type { Company } from '../export/exportPdf';
 
 type Status = 'active' | 'archived' | 'deleted';
 interface PlanItem {
@@ -392,7 +393,16 @@ function NewPlanDialog({
   );
   const [background, setBackground] = useState<'map' | 'blank'>('map');
   const [size, setSize] = useState({ widthM: 100, lengthM: 60 });
-  const [start, setStart] = useState<[number, number] | null>(null);
+  const [start, setStart] = useState<{ center: [number, number]; label: string } | null>(null);
+  // Firmen-Startort vorbelegen (Firmendaten), solange niemand selbst einen Ort wählt
+  useEffect(() => {
+    void api<{ settings: Company }>('/api/settings')
+      .then(({ settings: s }) => {
+        if (s.startCenter)
+          setStart((cur) => cur ?? { center: s.startCenter!, label: s.startAddress ?? '' });
+      })
+      .catch(() => undefined);
+  }, []);
   const { error, capture } = useError();
   return (
     <Modal opened onClose={onClose} title={t('projects.newPlan')}>
@@ -405,7 +415,7 @@ function NewPlanDialog({
               name,
               background,
               ...(background === 'blank' && { blankSize: size }),
-              ...(start && { view: { center: start, zoom: 18 } }),
+              ...(start && { view: { center: start.center, zoom: 18 } }),
             });
             onCreated(r.plan.id);
           });
@@ -450,9 +460,14 @@ function NewPlanDialog({
             <Text size="sm" fw={500} mb={4}>
               {t('projects.start')}
             </Text>
-            <AddressSearch w={360} onPick={(lon, lat) => setStart([lon, lat])} />
-            <Text size="xs" c="dimmed" mt={4}>
-              {start ? `${start[1].toFixed(5)}, ${start[0].toFixed(5)}` : t('projects.startHint')}
+            <AddressSearch
+              w={360}
+              onPick={(lon, lat, label) => setStart({ center: [lon, lat], label })}
+            />
+            <Text size="xs" c="dimmed" mt={4} data-testid="plan-start">
+              {start
+                ? start.label || `${start.center[1].toFixed(5)}, ${start.center[0].toFixed(5)}`
+                : t('projects.startHint')}
             </Text>
           </div>
           {background === 'blank' && (

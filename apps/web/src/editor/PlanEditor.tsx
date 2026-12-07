@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActionIcon,
   Alert,
+  Autocomplete,
   Badge,
   ColorInput,
   Button,
@@ -59,6 +60,7 @@ import { blankSheet, sheetExtent } from '../map/sheet';
 import { History } from './history';
 import { useOverlay } from './useOverlay';
 import { runExport } from './runExport';
+import type { Company } from '../export/exportPdf';
 import { planDxf } from '../export/dxf';
 import { recordUse } from './usage';
 import { LayersPanel } from './LayersPanel';
@@ -68,7 +70,13 @@ import { editableIn, layerOf, renderOrder, type PlanLayer } from './planLayers';
 import { OverlayPanel } from './OverlayPanel';
 import { ShareDialog } from './ShareDialog';
 import type { Overlay } from '../map/overlay';
-import { capturePreview, placeTemplate, templateById, toTemplateData } from './templates';
+import {
+  capturePreview,
+  placeTemplate,
+  templateById,
+  templateFolders,
+  toTemplateData,
+} from './templates';
 import { rotateGroup } from './shapes';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
@@ -233,6 +241,13 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [selection, setSelection] = useState<Feature[]>([]);
   const selected = selection.length === 1 ? selection[0]! : null;
   const [allSigns, setAllSigns] = useState<SignEntry[]>([]);
+  // Firmenweite Standard-Schildergröße (Firmendaten), sonst 6 m
+  const signSize = useRef(DEFAULT_SIGN_SIZE_M);
+  useEffect(() => {
+    void api<{ settings: Company }>('/api/settings')
+      .then(({ settings }) => (signSize.current = settings.signSizeM ?? DEFAULT_SIGN_SIZE_M))
+      .catch(() => undefined);
+  }, []);
   const [rotation, setRotation] = useState(
     Math.round((plan.content.view.rotation * 180) / Math.PI),
   );
@@ -525,7 +540,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       if (calibRef.current) return calibClickRef.current(e.coordinate);
       if (!selectedRef.current || !editableRef.current || toolRef.current) return;
       const placed = toActiveLayer(
-        place(source.current, selectedRef.current, e.coordinate, user.id),
+        place(source.current, selectedRef.current, e.coordinate, user.id, signSize.current),
       );
       choose(placed);
       if (placed.length) commitRef.current();
@@ -965,6 +980,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                   id,
                   mapRef.current!.getEventCoordinate(e.nativeEvent),
                   user.id,
+                  signSize.current,
                 ),
               );
               choose(placed);
@@ -1309,8 +1325,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 }
 
 /** Katalogeintrag setzen: Schild/Tafel oder Vorlage („tpl:<id>“, mehrere Elemente). */
-function place(source: VectorSource, id: string, coordinate: number[], userId: string): Feature[] {
-  if (!id.startsWith('tpl:')) return [addSign(source, id, coordinate, userId)];
+function place(
+  source: VectorSource,
+  id: string,
+  coordinate: number[],
+  userId: string,
+  sizeM: number,
+): Feature[] {
+  if (!id.startsWith('tpl:')) return [addSign(source, id, coordinate, userId, sizeM)];
   const tpl = templateById(id.slice(4));
   if (!tpl) return [];
   const features = placeTemplate(tpl.data, coordinate);
@@ -1318,10 +1340,16 @@ function place(source: VectorSource, id: string, coordinate: number[], userId: s
   return features;
 }
 
-function addSign(source: VectorSource, signId: string, coordinate: number[], userId: string) {
+function addSign(
+  source: VectorSource,
+  signId: string,
+  coordinate: number[],
+  userId: string,
+  sizeM: number,
+) {
   recordUse(userId, signId);
   const f = new Feature({ geometry: new Point(coordinate) });
-  f.setProperties({ kind: 'sign', signId, sizeM: DEFAULT_SIGN_SIZE_M });
+  f.setProperties({ kind: 'sign', signId, sizeM });
   if (signById(signId)?.panel) f.set('text', 'Text'); // eigene Tafel
   source.addFeature(f);
   return f;
@@ -1341,6 +1369,7 @@ function SaveTemplateDialog({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
+  const [folder, setFolder] = useState('');
   const [error, setError] = useState<string | null>(null);
   return (
     <Modal opened onClose={onClose} title={t('props.saveTemplate')}>
@@ -1349,6 +1378,7 @@ function SaveTemplateDialog({
           e.preventDefault();
           api('/api/templates', 'POST', {
             name: name.trim(),
+            folder: folder.trim(),
             data: toTemplateData(features),
             preview,
           }).then(onSaved, () => setError(t('errors.internal')));
@@ -1372,6 +1402,13 @@ function SaveTemplateDialog({
             data-autofocus
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
+          />
+          <Autocomplete
+            label={t('props.templateFolder')}
+            maxLength={100}
+            data={templateFolders()}
+            value={folder}
+            onChange={setFolder}
           />
           {error && (
             <Text c="red" size="sm" role="alert">

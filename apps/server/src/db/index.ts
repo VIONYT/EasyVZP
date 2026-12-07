@@ -26,7 +26,7 @@ export interface DB {
   };
   settings: {
     id: Generated<number>;
-    data: Generated<Record<string, string>>;
+    data: Generated<Record<string, unknown>>;
     logo: Buffer | null;
     updated_at: Generated<Date>;
   };
@@ -72,6 +72,7 @@ export interface DB {
     created_at: Generated<Date>;
     data: Record<string, unknown>;
     preview: string | null;
+    folder: string | null;
   };
   plan_images: {
     plan_id: string;

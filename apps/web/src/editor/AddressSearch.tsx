@@ -13,20 +13,23 @@ interface Hit {
 export function AddressSearch({
   onPick,
   w = 260,
+  initial = '',
 }: {
-  onPick: (lon: number, lat: number) => void;
+  /** gewählter Ort und seine Bezeichnung (bei Koordinaten die Eingabe) */
+  onPick: (lon: number, lat: number, label: string) => void;
   w?: number;
+  initial?: string;
 }) {
   const { t } = useTranslation();
   const combobox = useCombobox();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initial);
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   const search = async () => {
     // Koordinaten direkt: „52.37, 9.73“ (Breite, Länge)
     const m = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/);
-    if (m) return onPick(Number(m[2]), Number(m[1]));
+    if (m) return onPick(Number(m[2]), Number(m[1]), q.trim());
     if (q.trim().length < 2) return;
     setBusy(true);
     try {
@@ -46,7 +49,7 @@ export function AddressSearch({
       store={combobox}
       onOptionSubmit={(i) => {
         const h = hits![Number(i)]!;
-        onPick(h.lon, h.lat);
+        onPick(h.lon, h.lat, h.label);
         setQ(h.label);
         combobox.closeDropdown();
       }}

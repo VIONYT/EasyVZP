@@ -170,4 +170,10 @@ export const migrations: Record<string, Migration> = {
       await db.schema.alterTable('templates').addColumn('preview', 'text').execute();
     },
   },
+  // Vorlagen-Ordner (frei benannt; leer = ohne Ordner)
+  '010_template_folder': {
+    async up(db: Kysely<unknown>) {
+      await db.schema.alterTable('templates').addColumn('folder', 'text').execute();
+    },
+  },
 };

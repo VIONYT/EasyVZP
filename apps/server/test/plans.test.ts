@@ -366,6 +366,17 @@ describe('Vorlagen (M11)', () => {
     expect((await req(app, ben, 'GET', '/api/templates')).json().templates[0].name).toBe(
       'Sperre B6 neu',
     );
+    expect(
+      (await req(app, anna, 'PATCH', `/api/templates/${id}`, { folder: ' Sperrungen ' }))
+        .statusCode,
+    ).toBe(200);
+    expect((await req(app, ben, 'GET', '/api/templates')).json().templates[0]).toMatchObject({
+      name: 'Sperre B6 neu',
+      folder: 'Sperrungen',
+    });
+    expect((await req(app, anna, 'PATCH', `/api/templates/${id}`, {})).statusCode).toBe(400);
+    await req(app, anna, 'PATCH', `/api/templates/${id}`, { folder: '' });
+    expect((await req(app, ben, 'GET', '/api/templates')).json().templates[0].folder).toBeNull();
     expect((await req(app, ben, 'DELETE', `/api/templates/${id}`)).statusCode).toBe(403);
     expect((await req(app, admin, 'DELETE', `/api/templates/${id}`)).statusCode).toBe(200);
     const bad = await req(app, anna, 'POST', '/api/templates', {

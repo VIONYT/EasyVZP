@@ -62,10 +62,13 @@
     "vatId": "USt-IdNr.",
     "approvalNumber": "Zulassungsnummer",
     "email": "Firmen-E-Mail (im Export)",
-    "startAddress": "Standard-Startadresse",
+    "startAddress": "Firmen-Startort für neue Kartenpläne",
     "defaultDescription": "Standardbeschreibung für Exporte",
     "logo": "Logo für Exporte",
-    "uploadLogo": "Logo hochladen (PNG/JPEG, max. 512 KB)"
+    "uploadLogo": "Logo hochladen (PNG/JPEG, max. 512 KB)",
+    "startHint": "Adresse suchen und mit Enter bestätigen; neue Kartenpläne starten dort.",
+    "signSize": "Standard-Schildergröße",
+    "signSizeHint": "Längere Seite neu gesetzter Schilder; leer = 6 m."
   },
   "users": {
     "title": "Nutzer",
@@ -222,7 +225,9 @@
     "renameTemplate": "Vorlage {{name}} umbenennen",
     "renamePrompt": "Neuer Name der Vorlage",
     "expand": "Katalog ausklappen",
-    "collapse": "Katalog einklappen"
+    "collapse": "Katalog einklappen",
+    "moveTemplate": "Vorlage {{name}} in Ordner verschieben",
+    "folderPrompt": "Ordner der Vorlage (leer = ohne Ordner)"
   },
   "tools": {
     "title": "Zeichnen",
@@ -331,7 +336,8 @@
     "rotateGroup": "Gemeinsam drehen",
     "rotateGroupLeft": "Auswahl 15° nach links drehen",
     "rotateGroupRight": "Auswahl 15° nach rechts drehen",
-    "templatePreview": "Vorschau der Vorlage"
+    "templatePreview": "Vorschau der Vorlage",
+    "templateFolder": "Ordner (optional)"
   },
   "export": {
     "open": "Export …",

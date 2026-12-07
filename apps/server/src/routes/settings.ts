@@ -12,7 +12,11 @@ const settingsBody = z.object({
   approvalNumber: text(100),
   email: z.union([z.literal(''), z.email().max(254)]).optional(),
   startAddress: text(200),
+  /** Startort neuer Kartenpläne [Länge, Breite], aus der Adresssuche */
+  startCenter: z.tuple([z.number().min(-180).max(180), z.number().min(-85).max(85)]).optional(),
   defaultDescription: text(2000),
+  /** Größe neu gesetzter Schilder (längere Seite, Meter) */
+  signSizeM: z.number().min(0.5).max(20).optional(),
 });
 
 export async function settingsRoutes(app: FastifyInstance, { db }: { db: Db }) {
