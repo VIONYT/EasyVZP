@@ -25,13 +25,10 @@ import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
-import type LineString from 'ol/geom/LineString';
 import GeoJSON from 'ol/format/GeoJSON';
 import Translate from 'ol/interaction/Translate';
 import SelectInteraction from 'ol/interaction/Select';
 import Modify from 'ol/interaction/Modify';
-import Snap from 'ol/interaction/Snap';
-import type Draw from 'ol/interaction/Draw';
 import Collection from 'ol/Collection';
 import DragBox from 'ol/interaction/DragBox';
 import { platformModifierKeyOnly, shiftKeyOnly, singleClick } from 'ol/events/condition';
@@ -39,7 +36,6 @@ import Polygon from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
 import { Fill, Stroke, Style, Text as TextStyle } from 'ol/style';
 import 'ol/ol.css';
-import { bearing, pointAt } from '@easyvzp/shared';
 import { api, type User } from '../api';
 import { createBackground, type Basemap } from '../map/layers';
 import { featureStyle, selectedStyle } from '../map/style';
@@ -65,14 +61,9 @@ import { useOverlay } from './useOverlay';
 import { runExport } from './runExport';
 import { recordUse } from './usage';
 import { LayersPanel } from './LayersPanel';
-import {
-  DEFAULT_LAYER,
-  editableIn,
-  layerOf,
-  layersOf,
-  renderOrder,
-  type PlanLayer,
-} from './planLayers';
+import { usePlanLayers } from './usePlanLayers';
+import { useDrawTool } from './useDrawTool';
+import { editableIn, layerOf, renderOrder, type PlanLayer } from './planLayers';
 import { OverlayPanel } from './OverlayPanel';
 import { ShareDialog } from './ShareDialog';
 import type { Overlay } from '../map/overlay';
@@ -80,16 +71,7 @@ import { capturePreview, placeTemplate, templateById, toTemplateData } from './t
 import { rotateGroup } from './shapes';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
-import {
-  DRAW_TOOLS,
-  TOOL_KEYS,
-  createDraw,
-  currentSegment,
-  isDegenerate,
-  newProps,
-  type DrawControl,
-  type DrawTool,
-} from './tools';
+import { DRAW_TOOLS, TOOL_KEYS } from './tools';
 
 interface PlanContent {
   schemaVersion: 1;
@@ -160,11 +142,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const modifyFeatures = useRef(new Collection<Feature>());
   const dragBox = useRef(new DragBox());
   const syncSelectionRef = useRef<() => void>(() => undefined);
-  const lastDrawEnd = useRef(0);
   // Tablet: Antippen ergänzt die Auswahl; 15°-Raster als Schalter; Katalog einklappbar
   const [tapMulti, setTapMulti] = useState(false);
   const tapMultiRef = useRef(false);
-  const [grid, setGrid] = useState(false);
   const [catalogCollapsed, setCatalogCollapsed] = useState(() => window.innerWidth < 1100);
   const catalogWidth = useRef<number | null>(null);
   useEffect(() => {
@@ -172,9 +152,6 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   });
   const translate = useRef(new Translate({ layers: [] }));
   const areaSource = useRef(new VectorSource());
-  const control = useRef<DrawControl>({ shift: false, grid: false, lockedAngle: null });
-  const draw = useRef<Draw | null>(null);
-  const sketch = useRef<Feature | null>(null);
   const [background, setBackground] = useState<Basemap>('basemap');
   const [doc, setDoc] = useState<ExportDoc>(() => ({
     exportAreas: (plan.content.exportAreas as ExportArea[] | undefined) ?? [],
@@ -211,33 +188,20 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     onChange: () => saveOverlay.current(),
   });
   const [shareOpen, setShareOpen] = useState(false);
-  // Ebenen (Bestand, Bauphasen …); Refs für Stil-/Filterfunktionen der Karte
-  const [planLayers, setPlanLayers] = useState<PlanLayer[]>(() =>
-    layersOf(plan.content as { layers?: PlanLayer[] }),
-  );
-  const [activeLayer, setActiveLayer] = useState(planLayers[0]!.id);
+  // Ebenen (Bestand, Bauphasen …)
+  const {
+    layers: planLayers,
+    active: activeLayer,
+    setActive: setActiveLayer,
+    counts: layerCounts,
+    layersRef,
+    featureLayerRef,
+    replace: replaceLayers,
+    toActive: toActiveLayer,
+    recount: countLayers,
+  } = usePlanLayers(plan.content as { layers?: PlanLayer[] }, source);
   const [layersOpen, setLayersOpen] = useState(false);
   const [panelsCollapsed, setPanelsCollapsed] = useState(false);
-  const [layerCounts, setLayerCounts] = useState<Record<string, number>>(() => {
-    const counts: Record<string, number> = {};
-    for (const f of (plan.content.features as { features: { properties?: { layer?: string } }[] })
-      .features) {
-      const id = planLayers.some((l) => l.id === f.properties?.layer)
-        ? f.properties!.layer!
-        : planLayers[0]!.id;
-      counts[id] = (counts[id] ?? 0) + 1;
-    }
-    return counts;
-  });
-  const layersRef = useRef(planLayers);
-  const activeLayerRef = useRef(activeLayer);
-  const featureLayerRef = useRef<VectorLayer | null>(null);
-  useEffect(() => {
-    layersRef.current = planLayers;
-    activeLayerRef.current = activeLayer;
-  });
-  // Sichtbarkeit/Reihenfolge der Ebenen geändert → Elemente neu zeichnen
-  useEffect(() => featureLayerRef.current?.changed(), [planLayers]);
   const [exportsRev, setExportsRev] = useState(0);
   /** Elemente, die gerade als Vorlage gespeichert werden (Dialog offen) */
   const [saveTemplate, setSaveTemplate] = useState<{
@@ -258,15 +222,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Feature[]>([]);
   const selected = selection.length === 1 ? selection[0]! : null;
-  const [tool, setTool] = useState<DrawTool | null>(null);
-  const [multi, setMulti] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const [segment, setSegment] = useState({ lengthM: 10, angle: 0 });
-  const [lineSign, setLineSign] = useState('605-10');
   const [allSigns, setAllSigns] = useState<SignEntry[]>([]);
-  const lineSignRef = useRef(lineSign);
-  /** Schilderlinie, die beim nächsten Zeichnen fortgesetzt wird („Fortsetzen“) */
-  const continueRef = useRef<Feature | null>(null);
   const [rotation, setRotation] = useState(
     Math.round((plan.content.view.rotation * 180) / Math.PI),
   );
@@ -298,26 +254,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [selectedSign, setSelectedSign] = useState<string | null>(null);
   const selectedRef = useRef(selectedSign);
   const editableRef = useRef(editable);
-  const toolRef = useRef(tool);
-  const multiRef = useRef(multi);
   useEffect(() => {
     selectedRef.current = selectedSign;
     editableRef.current = editable;
-    toolRef.current = tool;
-    multiRef.current = multi;
-    lineSignRef.current = lineSign;
-  }, [selectedSign, editable, tool, multi, lineSign]);
+  }, [selectedSign, editable]);
 
-  /** Neue Elemente in die aktive Ebene legen (Standard-Ebene ohne Eintrag). */
-  const toActiveLayer = (fs: Feature[]) => {
-    const id = activeLayerRef.current;
-    fs.forEach((f) => (id === DEFAULT_LAYER.id ? f.unset('layer') : f.set('layer', id)));
-    return fs;
-  };
   /** Ebenen ändern: neu zeichnen, nicht mehr bearbeitbare Elemente abwählen, speichern. */
   const updateLayers = (next: PlanLayer[]) => {
-    setPlanLayers(next);
-    if (!next.some((l) => l.id === activeLayer)) setActiveLayer(next[0]!.id);
+    replaceLayers(next);
     const still = selection.filter((f) => editableIn(next, f));
     if (still.length !== selection.length) choose(still);
     if (editable) commit(next); // Ebenen-Änderungen sind rückgängig machbar
@@ -363,14 +307,6 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   };
 
   /** Nach jeder abgeschlossenen Aktion: Schnappschuss für Rückgängig + Autosave. */
-  const countLayers = () => {
-    const counts: Record<string, number> = {};
-    for (const f of source.current.getFeatures()) {
-      const id = layerOf(layersRef.current, f).id;
-      counts[id] = (counts[id] ?? 0) + 1;
-    }
-    setLayerCounts(counts);
-  };
   const commit = (layers?: PlanLayer[]) => {
     countLayers();
     syncSelection(); // z. B. nach Sperren/Entsperren
@@ -385,14 +321,42 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     syncSelectionRef.current = syncSelection;
   });
 
+  const {
+    tool,
+    setTool,
+    toolRef,
+    multi,
+    setMulti,
+    locked,
+    grid,
+    segment,
+    setSegment,
+    lineSign,
+    setLineSign,
+    control,
+    draw,
+    sketch,
+    continueRef,
+    lastDrawEnd,
+    toggleGrid,
+    toggleLock,
+    appendSegment,
+  } = useDrawTool(mapRef, source, editable, {
+    onStart: () => choose(null),
+    onEnd: (f, isNew, done) => {
+      if (isNew) toActiveLayer([f]);
+      commitRef.current();
+      if (done) choose(f);
+    },
+  });
+
   const restore = (state: string | null) => {
     if (state === null) return;
     choose(null);
     source.current.clear();
     const snap = JSON.parse(state) as { f: object; l: PlanLayer[] };
     source.current.addFeatures(geojson.readFeatures(snap.f));
-    setPlanLayers(snap.l);
-    if (!snap.l.some((l) => l.id === activeLayerRef.current)) setActiveLayer(snap.l[0]!.id);
+    replaceLayers(snap.l);
     countLayers();
     syncHistory();
     schedule();
@@ -596,71 +560,6 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     });
   }, [doc.exportAreas, exportOpen, preview, t]);
 
-  // Zeichen-Controller: Draw + Einrasten (Snap) für das gewählte Werkzeug
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !tool || !editable) return;
-    choose(null);
-    const c = control.current;
-    const d = createDraw(tool, source.current, c);
-    const snap = new Snap({ source: source.current });
-    const extending = continueRef.current;
-    continueRef.current = null;
-    const before = (extending?.getGeometry() as LineString | undefined)?.getCoordinates();
-    d.on('drawstart', (e) => (sketch.current = e.feature));
-    const restore = () => {
-      if (extending && before && !source.current.hasFeature(extending)) {
-        (extending.getGeometry() as LineString).setCoordinates(before);
-        source.current.addFeature(extending);
-      }
-    };
-    d.on('drawabort', () => {
-      sketch.current = null;
-      restore();
-    });
-    d.on('drawend', (e) => {
-      lastDrawEnd.current = Date.now();
-      sketch.current = null;
-      c.lockedAngle = null;
-      setLocked(false);
-      if (e.feature !== extending) {
-        e.feature.setProperties(
-          newProps(tool, { text: t('tools.textDefault'), signId: lineSignRef.current }),
-        );
-        toActiveLayer([e.feature as Feature]);
-      }
-      // Das Feature landet direkt nach diesem Ereignis in der Quelle
-      queueMicrotask(() => {
-        if (isDegenerate(e.feature)) return source.current.removeFeature(e.feature);
-        commitRef.current();
-        if (tool === 'text' || !multiRef.current) {
-          setTool(null);
-          choose(e.feature);
-        }
-      });
-    });
-    map.addInteraction(d);
-    map.addInteraction(snap);
-    draw.current = d;
-    if (extending && before) {
-      // Draw fügt die Linie beim Abschluss selbst wieder in die Quelle ein
-      source.current.removeFeature(extending);
-      d.extend(extending as Feature<LineString>);
-      // wie beim normalen Zeichnen: letzter Punkt = Mauszeiger (sonst setzt „Punkt setzen“ falsch an)
-      (extending.getGeometry() as LineString).setCoordinates([...before, before.at(-1)!]);
-    }
-    return () => {
-      map.removeInteraction(d);
-      map.removeInteraction(snap);
-      restore(); // Werkzeugwechsel mitten im Fortsetzen
-      draw.current = null;
-      sketch.current = null;
-      c.lockedAngle = null;
-      setLocked(false);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- choose/t sind stabil genug; nur bei Werkzeugwechsel neu aufbauen
-  }, [tool, editable]);
-
   /**
    * Katalog ein-/ausklappen: die Karte wird breiter/schmaler. Damit der Plan nicht springt, bleibt der
    * rechte Kartenrand (der sich nicht bewegt) fest: die Mitte wandert um die halbe Breitenänderung.
@@ -681,24 +580,6 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     const r = view.getRotation(); // Bildschirm-x zeigt in der Welt nach (cos r, sin r)
     view.adjustCenter([k * Math.cos(r), k * Math.sin(r)]);
   }, [catalogCollapsed]);
-  const toggleGrid = () => {
-    control.current.grid = !grid;
-    setGrid(!grid);
-  };
-  const toggleLock = () => {
-    const seg = currentSegment(sketch.current);
-    if (control.current.lockedAngle !== null || !seg) control.current.lockedAngle = null;
-    else control.current.lockedAngle = bearing(seg[0], seg[1]);
-    setLocked(control.current.lockedAngle !== null);
-  };
-  const appendSegment = () => {
-    const seg = currentSegment(sketch.current);
-    if (!seg || !draw.current) return;
-    const saved = control.current.lockedAngle;
-    control.current.lockedAngle = null; // eingegebene Werte gelten exakt
-    draw.current.appendCoordinates([pointAt(seg[0], segment.angle, segment.lengthM)]);
-    control.current.lockedAngle = saved;
-  };
 
   // Tastatur: Werkzeuge (Shift+Buchstabe), Fertig/Abbrechen, Löschen, Rückgängig
   useEffect(() => {

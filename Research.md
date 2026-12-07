@@ -129,6 +129,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U52 | Ebenen: Legende je Blatt, Ebenen-Änderungen rückgängig | ✅ (M16) | gelöst |
 | U53 | Tablet: nur im Browser mit Touch-Emulation getestet (1024×768), nicht auf echten iPads/Android-Tablets; Rahmenauswahl und Ziehen aus dem Katalog gibt es per Touch nicht (Ersatz: Antippen); Hinweistexte nennen weiter Tastenkürzel (M17) | ⚠️ | auf einem echten Tablet von Hand prüfen |
 | U54 | Audit (nach M17) | ✅ | behoben: Lese-Links bei archiviertem/gelöschtem Projekt gesperrt; neues Projekt im Plan-Dialog vorgewählt; Kachel-Cache führt seine Größe mit statt den Ordner ständig zu durchsuchen; Leser, der die Sperre neu bekommt, wird bei veraltetem Stand zum Neuladen aufgefordert; Download-Namen mit deutschem Datum; fehlende Export-Datei → 404; Export-Ablauf und Lageplan aus dem Editor herausgelöst; dabei gefunden: „Lageplan entfernen“ blieb im Plan gespeichert |
+| U55 | Englisch (M18) | ✅ | Sprache je Browser in `localStorage` (`easyvzp.lang`), Wechsel lädt die Seite neu. Katalog-Schildnamen bleiben deutsch (amtliche StVO-Bezeichnungen). Englische CSV mit Komma und Dezimalpunkt. Offen: Standard-Ebenenname „Standard“ und Server-Dateinamen sind nicht übersetzt |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---
@@ -625,7 +626,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | 10 | KI-Entwurf | ✅ gestrichen |
 | 11 | DXF/DWG | ❓ 💤 |
 | 12 | Tablet | ✅ Desktop zuerst |
-| 13 | Nur Deutsch | ✅ zunächst Deutsch, i18n vorbereitet |
+| 13 | Nur Deutsch | ✅ Deutsch, seit M18 auch Englisch |
 | 14 | Offline/Intranet | ✅ offenes Internet |
 | 15 | Was ist „Prinzipzeichnung“? | ✅ Straßen-Generator (Runde 8), P2 |
 | 16 | GPX | ❓ 💤 |
