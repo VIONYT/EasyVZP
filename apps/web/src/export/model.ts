@@ -14,6 +14,8 @@ export interface ExportArea {
   scale: number;
   /** Drehung in Grad wie die Kartendrehung (0 = Norden oben) */
   rotation: number;
+  /** gedruckte Ebenen (IDs); fehlt = alle sichtbaren */
+  layers?: string[];
 }
 
 export interface Revision {

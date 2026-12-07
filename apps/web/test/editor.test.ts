@@ -112,3 +112,30 @@ describe('Formstabile Rechtecke und Kreise', () => {
     expect(segmentLength(o, ring[0]!)).toBeCloseTo(12, 3);
   });
 });
+
+describe('Ebenen', () => {
+  it('Zuordnung, Auswählbarkeit und Zeichenreihenfolge', async () => {
+    const { default: Feature } = await import('ol/Feature');
+    const { DEFAULT_LAYER, editableIn, layerOf, layersOf, renderOrder } =
+      await import('../src/editor/planLayers');
+    expect(layersOf({})).toEqual([DEFAULT_LAYER]);
+    const layers = [
+      { id: 'a', name: 'Bestand', visible: true, locked: true },
+      { id: 'b', name: 'Bauphase 1', visible: true, locked: false },
+      { id: 'c', name: 'Bauphase 2', visible: false, locked: false },
+    ];
+    const fa = new Feature({ layer: 'a' });
+    const fb = new Feature({ layer: 'b' });
+    const fc = new Feature({ layer: 'c' });
+    const none = new Feature({});
+    const gone = new Feature({ layer: 'geloescht' });
+    expect(layerOf(layers, none).id).toBe('a');
+    expect(layerOf(layers, gone).id).toBe('a');
+    expect([fa, fb, fc].map((f) => editableIn(layers, f))).toEqual([false, true, false]);
+    expect([fc, fb, fa].sort(renderOrder(layers)).map((f) => f.get('layer'))).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+});

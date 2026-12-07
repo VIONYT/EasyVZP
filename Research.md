@@ -126,6 +126,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U49 | Excel-Export als CSV (Semikolon, UTF-8 mit BOM) statt echter .xlsx-Datei – öffnet direkt in Excel, ohne neue Abhängigkeit (M12) | 💤 | .xlsx nur falls Formatierung gewünscht |
 | U50 | Wird eine Zeichnung weniger als 250 ms nach dem letzten Klick mit Enter beendet, hebt der nachlaufende Einzelklick die Auswahl wieder auf (kein Datenverlust) (M14) | 💤 | Einzelklick kurz nach `drawend` ignorieren |
 | U51 | Rechte Panels liegen jetzt über der Karte (verdecken ~260–360 px am rechten Rand) statt sie zu verkleinern (M14) | 💤 | Panels einklappbar machen |
+| U52 | Ebenen: Legende und Schilderübersicht umfassen alles, was auf irgendeinem Blatt gedruckt wird (nicht je Blatt getrennt); Ebenen-Änderungen (anlegen, ausblenden …) sind nicht Teil von Rückgängig (M15) | 💤 | Legende je Blatt; Ebenen in den Undo-Stapel |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

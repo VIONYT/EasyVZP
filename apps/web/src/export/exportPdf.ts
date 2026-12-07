@@ -30,6 +30,8 @@ export interface ExportJob {
   /** kalibrierter Lageplan (sichtbar), wird mit dem Hintergrund gerastert */
   overlay?: { overlay: Overlay; img: HTMLImageElement };
   features: Feature[];
+  /** Elemente eines Blatts (Ebenenauswahl); ohne = alle `features` */
+  pageFeatures?: (area: ExportArea) => Feature[];
   settings: ExportSettings;
   planName: string;
   projectName: string;
@@ -147,7 +149,7 @@ async function drawMapPage(
   pdf.rect(f.x, f.y, f.w, f.h, null);
   pdf.clip();
   pdf.discardPath();
-  await drawFeatures(pdf, job.features, {
+  await drawFeatures(pdf, job.pageFeatures?.(area) ?? job.features, {
     toPaper,
     mm: (m) => (m * 1000) / area.scale,
     mm3857: (d) => (d / W) * f.w,

@@ -301,8 +301,9 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | **M12** ✅ | Hintergrund & Teilen (aus P1) | Lageplan als Hintergrund: PNG/JPEG oder PDF (erste Seite, im Browser mit pdf.js gerendert), Einpassen über 2 Passpunkte (Maßstab, Drehung, Lage), Deckkraft, im PDF-Export mitgerastert, beim Plan-Kopieren mitkopiert; Lese-Links ohne Konto (Token nur als SHA-256 gespeichert, 1–365 Tage, widerrufbar, Nur-Ansicht + neuestes Export-PDF); Schilderübersicht als Excel-CSV | Browsertest „Lageplan & Teilen“ (Chromium), API-Tests |
 | **M13** ✅ | Browsertests & Release-Vorbereitung | Playwright-Tests im Repo (`e2e/`), CI-Job für Chromium, Firefox, WebKit gegen den gebauten Server mit frischer Datenbank; CI bei jedem Push; Release v0.1.0 nach Freigabe | CI grün in allen drei Browsern |
 | **M14** ✅ | Pläne verbessern | Plan aus früherem Export als neuen Plan öffnen; gemeinsame Größe/Farbe bei Mehrfachauswahl; Rechteck/Kreis formstabil (Maße im Panel statt Eckpunkte); Vorlagen umbenennen; Zusatzzeichen mit eigenem Text; Panels liegen über der Karte (kein Springen beim Auswählen) | Browsertest „Verbesserungen“ in Chromium/Firefox/WebKit |
+| **M15** ✅ | Ebenen (aus P1) | Ebenen je Plan (`content.layers`, Element-Eigenschaft `layer`): anlegen, umbenennen, Reihenfolge = Zeichenreihenfolge, ein-/ausblenden, sperren, löschen (Elemente wandern in die erste Ebene); aktive Ebene für neue Elemente; Ebene im Element-/Mehrfach-Panel ändern; ausgeblendete/gesperrte Ebenen nicht auswählbar; je Exportblatt wählbare Ebenen; Lese-Link zeigt nur sichtbare Ebenen | Browsertest „Ebenen“ in Chromium/Firefox/WebKit |
 
-**Danach (P1, Reihenfolge nach Bedarf):** Ebenen, Regelplan-Pakete.
+**Danach (P1, Reihenfolge nach Bedarf):** Regelplan-Pakete.
 **P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.
 
 ## 15. Risiken und Gegenmaßnahmen

@@ -63,6 +63,15 @@ import '../map/proj';
 import { blankSheet, sheetExtent } from '../map/sheet';
 import { History } from './history';
 import { recordUse } from './usage';
+import { LayersPanel } from './LayersPanel';
+import {
+  DEFAULT_LAYER,
+  editableIn,
+  layerOf,
+  layersOf,
+  renderOrder,
+  type PlanLayer,
+} from './planLayers';
 import { OverlayPanel } from './OverlayPanel';
 import { ShareDialog } from './ShareDialog';
 import { fileToImageBlob, loadImage } from './overlayFile';
@@ -187,6 +196,30 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const calibRef = useRef(false);
   const overlayLayerRef = useRef<BaseLayer | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  // Ebenen (Bestand, Bauphasen …); Refs für Stil-/Filterfunktionen der Karte
+  const [planLayers, setPlanLayers] = useState<PlanLayer[]>(() =>
+    layersOf(plan.content as { layers?: PlanLayer[] }),
+  );
+  const [activeLayer, setActiveLayer] = useState(planLayers[0]!.id);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [layerCounts, setLayerCounts] = useState<Record<string, number>>(() => {
+    const counts: Record<string, number> = {};
+    for (const f of (plan.content.features as { features: { properties?: { layer?: string } }[] })
+      .features) {
+      const id = planLayers.some((l) => l.id === f.properties?.layer)
+        ? f.properties!.layer!
+        : planLayers[0]!.id;
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
+  });
+  const layersRef = useRef(planLayers);
+  const activeLayerRef = useRef(activeLayer);
+  const featureLayerRef = useRef<VectorLayer | null>(null);
+  useEffect(() => {
+    layersRef.current = planLayers;
+    activeLayerRef.current = activeLayer;
+  });
   const [exportsRev, setExportsRev] = useState(0);
   /** Elemente, die gerade als Vorlage gespeichert werden (Dialog offen) */
   const [saveTemplate, setSaveTemplate] = useState<Feature[] | null>(null);
@@ -224,6 +257,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       },
       ...doc,
       ...(overlay && { overlay }),
+      layers: planLayers,
       features: geojson.writeFeaturesObject(source.current.getFeatures()),
     };
   };
@@ -245,6 +279,33 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     multiRef.current = multi;
     lineSignRef.current = lineSign;
   }, [selectedSign, editable, tool, multi, lineSign]);
+
+  /** Neue Elemente in die aktive Ebene legen (Standard-Ebene ohne Eintrag). */
+  const toActiveLayer = (fs: Feature[]) => {
+    const id = activeLayerRef.current;
+    fs.forEach((f) => (id === DEFAULT_LAYER.id ? f.unset('layer') : f.set('layer', id)));
+    return fs;
+  };
+  /** Ebenen ändern: neu zeichnen, nicht mehr bearbeitbare Elemente abwählen, speichern. */
+  const updateLayers = (next: PlanLayer[]) => {
+    layersRef.current = next;
+    setPlanLayers(next);
+    if (!next.some((l) => l.id === activeLayer)) setActiveLayer(next[0]!.id);
+    featureLayerRef.current?.changed();
+    const still = selection.filter((f) => editableIn(next, f));
+    if (still.length !== selection.length) choose(still);
+    if (editable) schedule();
+  };
+  /** Ebene löschen: ihre Elemente wandern in die erste verbleibende Ebene. */
+  const deleteLayer = (id: string) => {
+    const next = planLayers.filter((l) => l.id !== id);
+    const target = next[0]!.id;
+    source.current.getFeatures().forEach((f) => {
+      if (layerOf(planLayers, f).id === id) f.set('layer', target);
+    });
+    updateLayers(next);
+    commit();
+  };
 
   /** Exportbereiche/Schriftfeld ändern; nur mit Sperre wird gespeichert (sonst nur lokal für den Export). */
   const updateDoc = (patch: Partial<ExportDoc>) => {
@@ -276,7 +337,16 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   };
 
   /** Nach jeder abgeschlossenen Aktion: Schnappschuss für Rückgängig + Autosave. */
+  const countLayers = () => {
+    const counts: Record<string, number> = {};
+    for (const f of source.current.getFeatures()) {
+      const id = layerOf(layersRef.current, f).id;
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    setLayerCounts(counts);
+  };
   const commit = () => {
+    countLayers();
     syncSelection(); // z. B. nach Sperren/Entsperren
     history.current?.push(serialize());
     syncHistory();
@@ -293,6 +363,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     choose(null);
     source.current.clear();
     source.current.addFeatures(geojson.readFeatures(JSON.parse(state)));
+    countLayers();
     syncHistory();
     schedule();
   };
@@ -326,16 +397,23 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 
   useEffect(() => {
     history.current = new History(serialize());
-    const featureLayer = new VectorLayer({ source: source.current, style: featureStyle });
+    const featureLayer = new VectorLayer({
+      source: source.current,
+      // ausgeblendete Ebenen nicht zeichnen; Reihenfolge der Ebenen = Zeichenreihenfolge
+      style: (f, res) => (layerOf(layersRef.current, f).visible ? featureStyle(f, res) : []),
+      renderOrder: (a, b) => renderOrder(layersRef.current)(a, b),
+    });
+    featureLayerRef.current = featureLayer;
     select.current = new SelectInteraction({
       layers: [featureLayer],
       style: selectedStyle,
       hitTolerance: 6,
+      filter: (f) => editableIn(layersRef.current, f),
     });
     translate.current = new Translate({
       layers: [featureLayer],
       hitTolerance: 6,
-      filter: (f) => !f.get('locked'),
+      filter: (f) => !f.get('locked') && editableIn(layersRef.current, f),
     });
     // Rahmenauswahl mit Strg/Cmd + Ziehen; ergänzt die Auswahl (Shift+Klick schaltet einzelne um)
     dragBox.current = new DragBox({ condition: platformModifierKeyOnly });
@@ -343,7 +421,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       const box = dragBox.current.getGeometry();
       const sel = select.current.getFeatures();
       source.current.forEachFeatureIntersectingExtent(box.getExtent(), (f) => {
-        if (!sel.getArray().includes(f)) sel.push(f);
+        if (!sel.getArray().includes(f) && editableIn(layersRef.current, f)) sel.push(f);
       });
       syncSelectionRef.current();
     });
@@ -432,7 +510,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     map.on('singleclick', (e) => {
       if (calibRef.current) return calibClickRef.current(e.coordinate);
       if (!selectedRef.current || !editableRef.current || toolRef.current) return;
-      const placed = place(source.current, selectedRef.current, e.coordinate, user.id);
+      const placed = toActiveLayer(
+        place(source.current, selectedRef.current, e.coordinate, user.id),
+      );
       choose(placed);
       if (placed.length) commitRef.current();
     });
@@ -585,10 +665,12 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       sketch.current = null;
       c.lockedAngle = null;
       setLocked(false);
-      if (e.feature !== extending)
+      if (e.feature !== extending) {
         e.feature.setProperties(
           newProps(tool, { text: t('tools.textDefault'), signId: lineSignRef.current }),
         );
+        toActiveLayer([e.feature as Feature]);
+      }
       // Das Feature landet direkt nach diesem Ereignis in der Quelle
       queueMicrotask(() => {
         if (isDegenerate(e.feature)) return source.current.removeFeature(e.feature);
@@ -723,6 +805,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 
   const openExport = () => {
     if (!exportOpen) prefetch();
+    setLayersOpen(false);
     setOverlayOpen(false);
     setCalib(null);
     setExportOpen((o) => !o);
@@ -744,7 +827,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     setError(null);
     setProgress(0);
     try {
-      const features = source.current.getFeatures();
+      // Ebenen: je Blatt die gewählten, sonst alle sichtbaren; Legende/Übersicht über alles Gedruckte
+      const layerIds = (a: ExportArea) =>
+        a.layers ?? planLayers.filter((l) => l.visible).map((l) => l.id);
+      const all = source.current.getFeatures();
+      const pageFeatures = (a: ExportArea) =>
+        all.filter((f) => layerIds(a).includes(layerOf(planLayers, f).id));
+      const printed = new Set(doc.exportAreas.flatMap(pageFeatures));
+      const features = all.filter((f) => printed.has(f));
       const bg = plan.background === 'blank' ? 'blank' : background;
       const s = doc.exportSettings;
       const settings = await api<{ settings: Company; hasLogo: boolean }>('/api/settings');
@@ -760,6 +850,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         background: bg,
         overlay: overlay?.visible && overlayImg ? { overlay, img: overlayImg } : undefined,
         features,
+        pageFeatures,
         settings: s,
         planName: plan.name,
         projectName: plan.project_name,
@@ -877,6 +968,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           onClick={() => {
             setOverlayOpen((o) => !o);
             setExportOpen(false);
+            setLayersOpen(false);
             setCalib(null);
             setTool(null);
             setSelectedSign(null);
@@ -884,6 +976,19 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           }}
         >
           {t('overlay.open')}
+        </Button>
+        <Button
+          size="xs"
+          variant={layersOpen ? 'filled' : 'default'}
+          aria-pressed={layersOpen}
+          onClick={() => {
+            setLayersOpen((o) => !o);
+            setExportOpen(false);
+            setOverlayOpen(false);
+            setCalib(null);
+          }}
+        >
+          {t('layers.open', { name: planLayers.find((l) => l.id === activeLayer)?.name })}
         </Button>
         <Button size="xs" variant="default" onClick={() => setShareOpen(true)}>
           {t('share.open')}
@@ -1019,11 +1124,13 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               const id = e.dataTransfer.getData(SIGN_DRAG_TYPE);
               if (!id || !editable) return;
               e.preventDefault();
-              const placed = place(
-                source.current,
-                id,
-                mapRef.current!.getEventCoordinate(e.nativeEvent),
-                user.id,
+              const placed = toActiveLayer(
+                place(
+                  source.current,
+                  id,
+                  mapRef.current!.getEventCoordinate(e.nativeEvent),
+                  user.id,
+                ),
               );
               choose(placed);
               if (placed.length) commit();
@@ -1100,7 +1207,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             </Card>
           )}
         </div>
-        {(overlayOpen || exportOpen || selection.length > 0) && (
+        {(layersOpen || overlayOpen || exportOpen || selection.length > 0) && (
           // Panels liegen über der Karte: die Karte behält ihre Größe und springt beim Auswählen nicht
           <div
             style={{
@@ -1114,6 +1221,17 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               boxShadow: '-2px 0 8px rgba(0,0,0,0.08)',
             }}
           >
+            {layersOpen && (
+              <LayersPanel
+                layers={planLayers}
+                active={activeLayer}
+                counts={layerCounts}
+                editable={editable}
+                onActive={setActiveLayer}
+                onChange={updateLayers}
+                onDelete={deleteLayer}
+              />
+            )}
             {overlayOpen && (
               <OverlayPanel
                 overlay={overlay}
@@ -1154,6 +1272,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                 planId={plan.id}
                 exportsRev={exportsRev}
                 onShowAreas={showAreas}
+                layers={planLayers}
                 onCsv={() => {
                   const csv = overviewCsv(
                     signOverview(source.current.getFeatures()),
@@ -1170,7 +1289,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                 error={error}
               />
             )}
-            {selected && !exportOpen && !overlayOpen && (
+            {selected && !exportOpen && !overlayOpen && !layersOpen && (
               <PropertiesPanel
                 onContinue={() => {
                   continueRef.current = selected;
@@ -1182,10 +1301,11 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                 onChange={commit}
                 onDuplicate={() => duplicate([selected])}
                 onSaveTemplate={() => setSaveTemplate([selected])}
+                layers={planLayers}
                 onDelete={() => remove([selected])}
               />
             )}
-            {selection.length > 1 && !exportOpen && !overlayOpen && (
+            {selection.length > 1 && !exportOpen && !overlayOpen && !layersOpen && (
               <Stack
                 gap="xs"
                 p="xs"
@@ -1197,7 +1317,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                 <Text size="xs" c="dimmed">
                   {t('props.multiHint')}
                 </Text>
-                {editable && <MultiProps features={selection} onChange={commit} />}
+                {editable && (
+                  <MultiProps features={selection} layers={planLayers} onChange={commit} />
+                )}
                 {editable && (
                   <Group gap="xs">
                     <Button
@@ -1336,7 +1458,15 @@ function SaveTemplateDialog({
 }
 
 /** Gemeinsame Eigenschaften mehrerer Elemente: Größe aller Schilder, Farbe; gesperrte bleiben unverändert. */
-function MultiProps({ features, onChange }: { features: Feature[]; onChange: () => void }) {
+function MultiProps({
+  features,
+  layers,
+  onChange,
+}: {
+  features: Feature[];
+  layers: PlanLayer[];
+  onChange: () => void;
+}) {
   const { t } = useTranslation();
   const free = features.filter((f) => !f.get('locked'));
   const signs = free.filter((f) => ['sign', 'signLine'].includes(f.get('kind')));
@@ -1350,6 +1480,20 @@ function MultiProps({ features, onChange }: { features: Feature[]; onChange: () 
   const colors = new Set(colored.map((f) => f.get('color') as string | undefined));
   return (
     <>
+      {layers.length > 1 && (
+        <Select
+          size="xs"
+          label={t('props.layer')}
+          placeholder={t('props.mixed')}
+          value={
+            new Set(features.map((f) => layerOf(layers, f).id)).size === 1
+              ? layerOf(layers, features[0]!).id
+              : null
+          }
+          data={layers.map((l) => ({ value: l.id, label: l.name }))}
+          onChange={(v) => v && apply(features, 'layer', v)}
+        />
+      )}
       {signs.length > 0 && (
         <NumberInput
           size="xs"

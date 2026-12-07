@@ -5,6 +5,7 @@ import {
   Button,
   Checkbox,
   Group,
+  MultiSelect,
   NumberInput,
   Paper as Card,
   Progress,
@@ -19,6 +20,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { PAPER_SIZES_MM, defaultDpi, type Paper } from '@easyvzp/shared';
 import { api, type User } from '../api';
+import type { PlanLayer } from './planLayers';
 import type {
   ExportArea,
   ExportSettings,
@@ -62,6 +64,7 @@ export function ExportPanel({
   exportsRev,
   onShowAreas,
   onCsv,
+  layers,
 }: {
   doc: ExportDoc;
   update: (patch: Partial<ExportDoc>) => void;
@@ -82,6 +85,7 @@ export function ExportPanel({
   exportsRev: number;
   onShowAreas: (areas: ExportArea[]) => void;
   onCsv: () => void;
+  layers: PlanLayer[];
 }) {
   const { t } = useTranslation();
   const [users, setUsers] = useState<UserName[]>([]);
@@ -214,6 +218,17 @@ export function ExportPanel({
                   checked={a.landscape}
                   onChange={(e) => setArea(a.id, { landscape: e.currentTarget.checked })}
                 />
+                {layers.length > 1 && (
+                  <MultiSelect
+                    size="xs"
+                    mt={6}
+                    label={t('export.layers')}
+                    disabled={!editable}
+                    data={layers.map((l) => ({ value: l.id, label: l.name }))}
+                    value={a.layers ?? layers.filter((l) => l.visible).map((l) => l.id)}
+                    onChange={(v) => setArea(a.id, { layers: v })}
+                  />
+                )}
               </Card>
             ))}
             <Button size="xs" variant="default" onClick={onAddArea}>

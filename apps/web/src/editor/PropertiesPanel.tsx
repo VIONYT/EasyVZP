@@ -27,6 +27,7 @@ import {
 } from '@easyvzp/shared';
 import { loadCatalog, parseSub, signById, type SignEntry } from '../catalog';
 import { circleRadius, rectSize, resizeCircle, resizeRect } from './shapes';
+import { layerOf, type PlanLayer } from './planLayers';
 
 const SWATCHES = ['#1c1c1c', '#d32f2f', '#f59f00', '#2f9e44', '#1971c2', '#ffffff'];
 
@@ -39,12 +40,14 @@ export function PropertiesPanel({
   onDelete,
   onContinue,
   onSaveTemplate,
+  layers,
 }: {
   feature: Feature;
   editable: boolean;
   onChange: () => void;
   onContinue: () => void;
   onSaveTemplate: () => void;
+  layers: PlanLayer[];
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
@@ -362,6 +365,17 @@ export function PropertiesPanel({
       {body}
       {editable && (
         <>
+          {layers.length > 1 && (
+            <Select
+              size="xs"
+              mt="xs"
+              label={t('props.layer')}
+              allowDeselect={false}
+              value={layerOf(layers, feature).id}
+              data={layers.map((l) => ({ value: l.id, label: l.name }))}
+              onChange={(v) => v && set('layer', v)}
+            />
+          )}
           <Switch
             size="xs"
             mt="xs"

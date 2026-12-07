@@ -15,6 +15,7 @@ import { blankSheet } from '../map/sheet';
 import { overlayLayer, type Overlay } from '../map/overlay';
 import { loadImage } from '../editor/overlayFile';
 import { loadCatalog } from '../catalog';
+import { layerOf, layersOf, renderOrder, type PlanLayer } from '../editor/planLayers';
 
 interface SharedPlan {
   name: string;
@@ -25,6 +26,7 @@ interface SharedPlan {
     blankSize?: { widthM: number; lengthM: number };
     features: object;
     overlay?: Overlay;
+    layers?: PlanLayer[];
   };
   expires_at: string;
   hasImage: boolean;
@@ -51,9 +53,12 @@ export function ShareView({ token }: { token: string }) {
     if (!plan || plan === 'error' || !mapEl.current) return;
     const c = plan.content;
     const center = fromLonLat(c.view.center);
+    const layers = layersOf(c);
     const features = new VectorLayer({
       source: new VectorSource({ features: geojson.readFeatures(c.features) }),
-      style: featureStyle,
+      // nur sichtbare Ebenen, in Ebenen-Reihenfolge
+      style: (f, res) => (layerOf(layers, f).visible ? featureStyle(f, res) : []),
+      renderOrder: renderOrder(layers),
     });
     const map = new OlMap({
       target: mapEl.current,
