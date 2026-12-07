@@ -381,7 +381,8 @@
     "saveFailed": "PDF wurde erzeugt, aber nicht unter „Frühere“ gespeichert.",
     "csv": "Schilderübersicht als Excel (CSV)",
     "restore": "Als neuen Plan öffnen",
-    "layers": "Ebenen auf diesem Blatt"
+    "layers": "Ebenen auf diesem Blatt",
+    "dxf": "DXF für CAD (UTM 32)"
   },
   "overlay": {
     "open": "Lageplan",

@@ -59,6 +59,7 @@ import { blankSheet, sheetExtent } from '../map/sheet';
 import { History } from './history';
 import { useOverlay } from './useOverlay';
 import { runExport } from './runExport';
+import { planDxf } from '../export/dxf';
 import { recordUse } from './usage';
 import { LayersPanel } from './LayersPanel';
 import { usePlanLayers } from './usePlanLayers';
@@ -126,6 +127,15 @@ const STATE_COLOR: Record<SaveState, string> = {
   stale: 'orange',
   readonly: 'gray',
 };
+
+/** Text als Datei herunterladen. */
+function download(text: string, type: string, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 
 function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const { t } = useTranslation();
@@ -1160,19 +1170,23 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                   exportsRev={exportsRev}
                   onShowAreas={showAreas}
                   layers={planLayers}
-                  onCsv={() => {
-                    const csv = overviewCsv(
-                      signOverview(source.current.getFeatures()),
-                      `${plan.project_name} – ${plan.name}`,
-                    );
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(
-                      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-                    );
-                    a.download = `${plan.name}-Schilderuebersicht.csv`;
-                    a.click();
-                    URL.revokeObjectURL(a.href);
-                  }}
+                  onCsv={() =>
+                    download(
+                      overviewCsv(
+                        signOverview(source.current.getFeatures()),
+                        `${plan.project_name} – ${plan.name}`,
+                      ),
+                      'text/csv;charset=utf-8',
+                      `${plan.name}-Schilderuebersicht.csv`,
+                    )
+                  }
+                  onDxf={() =>
+                    download(
+                      planDxf(source.current.getFeatures(), planLayers),
+                      'application/dxf',
+                      `${plan.name}.dxf`,
+                    )
+                  }
                   onExport={() => void startExport()}
                   progress={progress}
                   error={error}

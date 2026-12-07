@@ -71,6 +71,14 @@ test('Vollsperrung zeichnen, rückgängig machen, neu laden und als PDF exportie
   const pdf = readFileSync((await download.path())!, 'latin1');
   expect(pdf.startsWith('%PDF-')).toBe(true);
   expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2); // Kartenblatt + Schilderübersicht
+  const [dxfDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('button', { name: 'DXF für CAD (UTM 32)' }).click(),
+  ]);
+  expect(dxfDownload.suggestedFilename()).toMatch(/\.dxf$/);
+  const dxf = readFileSync((await dxfDownload.path())!, 'latin1');
+  expect(dxf).toContain('AC1009');
+  expect(dxf.match(/\r\nPOLYLINE\r\n/g)?.length).toBeGreaterThan(0);
   await panel.getByRole('tab', { name: 'Frühere' }).click();
   await expect(
     panel.getByTestId('export-history').getByRole('link', { name: 'PDF' }),

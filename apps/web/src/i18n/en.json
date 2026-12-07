@@ -381,7 +381,8 @@
     "saveFailed": "The PDF was created but not stored under “Earlier”.",
     "csv": "Sign schedule as Excel (CSV)",
     "restore": "Open as new plan",
-    "layers": "Layers on this sheet"
+    "layers": "Layers on this sheet",
+    "dxf": "DXF for CAD (UTM 32)"
   },
   "overlay": {
     "open": "Site plan",

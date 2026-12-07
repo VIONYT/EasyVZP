@@ -305,9 +305,10 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | **M16** ✅ | Bedienung verfeinern | Auswahl gemeinsam drehen (±15°); rechte Seitenleiste einklappbar; Vorlagen mit Vorschaubild; Ebenen-Änderungen im Rückgängig-Stapel; Legende je Exportblatt; nachlaufender Einzelklick nach dem Zeichnen ignoriert | Browsertest „Feinschliff“ in Chromium/Firefox/WebKit |
 | **M17** ✅ | Tablet-Bedienung | Zeichnen ohne Tastatur (Fertig, Letzten Punkt entfernen, Abbrechen, 15°-Raster als Schalter), Hinweis mit „Fertig“ beim Schildsetzen, Mehrfachauswahl per Antippen, Katalog einklappbar (unter 1100 px automatisch eingeklappt), größere Bedienelemente bei Touch; Länge/Richtung nur noch bei Werkzeugen mit mehreren Punkten | Browsertest „Tablet“ (1024×768, Touch) in Chromium/Firefox/WebKit |
 | **M18** ✅ | Englisch & Editor aufteilen | Oberfläche auf Englisch (`en.json`), Sprachwahl in Profil und Anmeldung (sonst Browsersprache), PDF-Schriftfeld/Legende/Schilderübersicht/CSV und Zahlen-/Datumsformat folgen der Sprache; Schildnamen bleiben amtlich deutsch. Ebenen (`usePlanLayers`) und Zeichen-Controller (`useDrawTool`) aus dem Editor herausgelöst | Unit-Test englische CSV, Browsertest „Sprache“; alle bisherigen Browsertests unverändert grün |
+| **M19** ✅ | DXF-Export | Plan als DXF (R12, ASCII) für CAD-Programme im Export-Panel: Koordinaten in UTM 32 / ETRS89 (Meter), je Planebene ein DXF-Layer (ausgeblendete Ebenen ausgeschaltet), Linien/Flächen als Polylinien mit Strichbreite, Schilder als Kreis in Schildgröße mit Zeichennummer und Zusatzzeichen, Texte als TEXT; Farben auf AutoCAD-Grundfarben abgebildet, Umlaute als `\U+XXXX` | Unit-Test (Aufbau, UTM-Koordinaten, Layer, Farben), Browsertest lädt die DXF herunter; Datei von ezdxf ohne Fehler gelesen |
 
 **Danach (P1, Reihenfolge nach Bedarf):** Regelplan-Pakete.
-**P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.
+**P2:** Prinzipzeichnung, GPX, DXF-Import, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.
 
 ## 15. Risiken und Gegenmaßnahmen
 

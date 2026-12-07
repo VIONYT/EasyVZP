@@ -65,6 +65,7 @@ export function ExportPanel({
   exportsRev,
   onShowAreas,
   onCsv,
+  onDxf,
   layers,
 }: {
   doc: ExportDoc;
@@ -86,6 +87,8 @@ export function ExportPanel({
   exportsRev: number;
   onShowAreas: (areas: ExportArea[]) => void;
   onCsv: () => void;
+  /** Plan als DXF (CAD) herunterladen */
+  onDxf: () => void;
   layers: PlanLayer[];
 }) {
   const { t } = useTranslation();
@@ -429,9 +432,14 @@ export function ExportPanel({
       <Button onClick={onExport} loading={progress !== null} disabled={!doc.exportAreas.length}>
         {t('export.create', { count: doc.exportAreas.length })}
       </Button>
-      <Button size="xs" variant="default" onClick={onCsv}>
-        {t('export.csv')}
-      </Button>
+      <Group grow gap="xs">
+        <Button size="xs" variant="default" onClick={onCsv}>
+          {t('export.csv')}
+        </Button>
+        <Button size="xs" variant="default" onClick={onDxf}>
+          {t('export.dxf')}
+        </Button>
+      </Group>
     </Stack>
   );
 }

@@ -130,6 +130,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U53 | Tablet: nur im Browser mit Touch-Emulation getestet (1024×768), nicht auf echten iPads/Android-Tablets; Rahmenauswahl und Ziehen aus dem Katalog gibt es per Touch nicht (Ersatz: Antippen); Hinweistexte nennen weiter Tastenkürzel (M17) | ⚠️ | auf einem echten Tablet von Hand prüfen |
 | U54 | Audit (nach M17) | ✅ | behoben: Lese-Links bei archiviertem/gelöschtem Projekt gesperrt; neues Projekt im Plan-Dialog vorgewählt; Kachel-Cache führt seine Größe mit statt den Ordner ständig zu durchsuchen; Leser, der die Sperre neu bekommt, wird bei veraltetem Stand zum Neuladen aufgefordert; Download-Namen mit deutschem Datum; fehlende Export-Datei → 404; Export-Ablauf und Lageplan aus dem Editor herausgelöst; dabei gefunden: „Lageplan entfernen“ blieb im Plan gespeichert |
 | U55 | Englisch (M18) | ✅ | Sprache je Browser in `localStorage` (`easyvzp.lang`), Wechsel lädt die Seite neu. Katalog-Schildnamen bleiben deutsch (amtliche StVO-Bezeichnungen). Englische CSV mit Komma und Dezimalpunkt. Offen: Standard-Ebenenname „Standard“ und Server-Dateinamen sind nicht übersetzt |
+| U56 | DXF-Export (M19) | ⚠️ | Schilder nur als Kreis + Zeichennummer, keine Schildgrafik; Drehwinkel ohne Meridiankonvergenz (im Osten Deutschlands bis ca. 3° Abweichung); Linienarten (gestrichelt) und Schraffuren nicht übernommen; Lageplan/Hintergrund nicht enthalten. In echten CAD-Programmen (AutoCAD, BricsCAD, LibreCAD, QGIS) noch von Hand prüfen |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---
@@ -292,7 +293,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 2. **Prototyp:** Kachel-Proxy + Cache, basemap.de + 1–2 DOP-Dienste, Export einer Teilbild-Karte mit Vektor-Schriftfeld als PDF (A4 und A0).
 3. **MVP (P0):** Docker/GHCR, Login + Admin, Projekte/Pläne inkl. Archiv/Papierkorb, Sperre, Autosave, Editor (Katalog, Schilder mit Zusatzzeichen, Zeichen-Controller, Linien/Flächen/Pfeile/Text/Maßband, Schilder entlang einer Linie, Kartendrehung, Undo/Redo), Export mit Schriftfeld/Legende/Revisionen, Schilderübersicht.
 4. **P1:** Ebenen, Mehrfachauswahl + Vorlagen, Favoriten, Kombinationen, Regelplan-Pakete, eigene Schilder, PDF/Bild- und weißer Hintergrund, Lese-Link, frühere Exporte, Element sperren.
-5. **P2:** Prinzipzeichnung, GPX, DXF, Volumen/Material, Antrag § 45 StVO.
+5. **P2:** Prinzipzeichnung, GPX, DXF-Import (Export seit M19), Volumen/Material, Antrag § 45 StVO.
 
 ---
 
@@ -624,7 +625,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | 8 | Antrag § 45 StVO | ❓ 💤 |
 | 9 | Street View | ✅ gestrichen |
 | 10 | KI-Entwurf | ✅ gestrichen |
-| 11 | DXF/DWG | ❓ 💤 |
+| 11 | DXF/DWG | Export ✅ (M19), Import ❓ 💤 |
 | 12 | Tablet | ✅ Desktop zuerst |
 | 13 | Nur Deutsch | ✅ Deutsch, seit M18 auch Englisch |
 | 14 | Offline/Intranet | ✅ offenes Internet |
