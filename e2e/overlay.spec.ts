@@ -27,7 +27,7 @@ test('Lageplan: Bild hochladen und mit zwei Passpunkten einpassen', async ({
     return Array.from(bytes);
   });
 
-  await page.getByRole('button', { name: 'Lageplan' }).click();
+  await page.getByRole('button', { name: 'Lageplan', exact: true }).click();
   const panel = page.getByTestId('overlay-panel');
   await panel
     .locator('input[type=file]')
@@ -58,7 +58,7 @@ test('Lageplan: Bild hochladen und mit zwei Passpunkten einpassen', async ({
   // Neu laden: Lageplan bleibt, Entfernen löscht ihn
   await page.reload();
   await saved(page);
-  await page.getByRole('button', { name: 'Lageplan' }).click();
+  await page.getByRole('button', { name: 'Lageplan', exact: true }).click();
   await panel.getByRole('button', { name: 'Lageplan entfernen' }).click();
   await saved(page);
   expect((await content()).overlay).toBeUndefined();
