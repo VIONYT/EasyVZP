@@ -14,7 +14,12 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: `http://localhost:${PORT}`, trace: 'off', acceptDownloads: true },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'off',
+    acceptDownloads: true,
+    locale: 'de-DE', // Oberfläche folgt der Browsersprache
+  },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     ...(

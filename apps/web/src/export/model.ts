@@ -4,6 +4,7 @@ import type Polygon from 'ol/geom/Polygon';
 import { fromLonLat } from 'ol/proj';
 import { exportPage, groundArea, groundLength, placeAlongLine, type Paper } from '@easyvzp/shared';
 import { parseSub, signById } from '../catalog';
+import i18n, { locale } from '../i18n';
 
 /** Exportbereich = eine PDF-Seite (Umsetzungsplan §5.2 `exportAreas`). */
 export interface ExportArea {
@@ -97,22 +98,10 @@ export interface LegendEntry {
   point?: { color: string };
 }
 
-const oneLine = (text = '') => text.split('\n').join(' ').trim() || 'Tafel';
+const oneLine = (text = '') => text.split('\n').join(' ').trim() || i18n.t('pdf.board');
 
-const LINE_LABEL: Record<string, string> = {
-  barrier: 'Absperrung',
-  guardrail: 'Schutzplanke',
-  roadMarking: 'Fahrbahnmarkierung (gelb)',
-  line: 'Linie',
-  arrow: 'Pfeil',
-  ruler: 'Maßband',
-};
-const AREA_LABEL: Record<string, string> = {
-  workArea: 'Arbeitsbereich',
-  area: 'Fläche',
-  rectangle: 'Rechteck',
-  circle: 'Kreis',
-};
+const lineLabel = (style: string) => i18n.t(`pdf.line.${style}`, { defaultValue: style });
+const areaLabel = (style: string) => i18n.t(`pdf.area.${style}`, { defaultValue: style });
 
 /** Verwendete Schilder (inkl. Zusatzzeichen und Schilderlinien), Linien- und Flächenarten. */
 export function legendEntries(features: Feature[]): LegendEntry[] {
@@ -142,7 +131,7 @@ export function legendEntries(features: Feature[]): LegendEntry[] {
       if (!out.has(key))
         out.set(key, {
           key,
-          label: LINE_LABEL[p.style] ?? p.style,
+          label: lineLabel(p.style),
           line: { style: p.style, color: p.color ?? '#1c1c1c' },
         });
     } else if (p.kind === 'area') {
@@ -150,17 +139,17 @@ export function legendEntries(features: Feature[]): LegendEntry[] {
       if (!out.has(key))
         out.set(key, {
           key,
-          label: AREA_LABEL[p.style] ?? p.style,
+          label: areaLabel(p.style),
           area: { fill: p.fill ?? 'none', color: p.color ?? '#1c1c1c' },
         });
     } else if (p.kind === 'point') {
       const key = `point:${p.color ?? ''}`;
       if (!out.has(key))
-        out.set(key, { key, label: 'Punkt', point: { color: p.color ?? '#d32f2f' } });
+        out.set(key, { key, label: i18n.t('pdf.point'), point: { color: p.color ?? '#d32f2f' } });
     }
   }
   return [...out.values()].sort(
-    (a, b) => Number(!a.signId) - Number(!b.signId) || a.label.localeCompare(b.label, 'de'),
+    (a, b) => Number(!a.signId) - Number(!b.signId) || a.label.localeCompare(b.label, locale()),
   );
 }
 
@@ -192,20 +181,19 @@ export function signOverview(features: Feature[]): OverviewRow[] {
         placeAlongLine((f.getGeometry() as LineString).getCoordinates(), p.gapM).length,
       );
     } else if (p.kind === 'line' && p.style !== 'ruler' && p.style !== 'arrow') {
-      const l = LINE_LABEL[p.style] ?? p.style;
+      const l = lineLabel(p.style);
       lengths.set(
         l,
         (lengths.get(l) ?? 0) + groundLength((f.getGeometry() as LineString).getCoordinates()),
       );
     } else if (p.kind === 'area' && p.style === 'workArea') {
       const ring = (f.getGeometry() as Polygon).getCoordinates()[0]!;
-      areas.set(
-        'Arbeitsbereich',
-        (areas.get('Arbeitsbereich') ?? 0) + groundArea(ring.slice(0, -1)),
-      );
+      const l = areaLabel('workArea');
+      areas.set(l, (areas.get(l) ?? 0) + groundArea(ring.slice(0, -1)));
     }
   }
-  const de = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  const num = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
+  const pcs = i18n.t('pdf.pieces');
   return [
     ...[...signs]
       .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }))
@@ -216,22 +204,22 @@ export function signOverview(features: Feature[]): OverviewRow[] {
           signId: id,
           text,
           label: s?.panel ? `${s.name}: ${oneLine(text)}` : s ? `${id} – ${s.name}` : id,
-          quantity: `${n} Stk.`,
+          quantity: `${n} ${pcs}`,
           count: n,
           amount: n,
-          unit: 'Stk.',
+          unit: pcs,
         };
       }),
     ...[...lengths].map(([l, m]) => ({
       label: l,
-      quantity: `${de(m)} m`,
+      quantity: `${num(m)} m`,
       count: 0,
       amount: m,
       unit: 'm',
     })),
     ...[...areas].map(([l, m]) => ({
       label: l,
-      quantity: `${de(m)} m²`,
+      quantity: `${num(m)} m²`,
       count: 0,
       amount: m,
       unit: 'm²',
@@ -240,20 +228,23 @@ export function signOverview(features: Feature[]): OverviewRow[] {
 }
 
 /**
- * Schilderübersicht als CSV für Excel (deutsch): Semikolon, Dezimalkomma, UTF-8 mit BOM.
+ * Schilderübersicht als CSV für Excel: UTF-8 mit BOM; deutsch Semikolon + Dezimalkomma,
+ * englisch Komma + Dezimalpunkt (wie Excel es je Sprache erwartet).
  * Zellen, die mit = + - @ beginnen, werden entschärft (keine Formeln aus Planinhalten).
  */
 export function overviewCsv(rows: OverviewRow[], title: string): string {
+  const sep = locale() === 'de-DE' ? ';' : ',';
   const cell = (v: string) => {
     const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return /[;"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    return /[;,"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const num = (v: number) =>
-    v.toLocaleString('de-DE', { maximumFractionDigits: 1, useGrouping: false });
+    v.toLocaleString(locale(), { maximumFractionDigits: 1, useGrouping: false });
+  const t = (k: string) => i18n.t(`pdf.${k}`);
   const lines = [
     [cell(title)],
-    ['Zeichen', 'Bezeichnung', 'Menge', 'Einheit'],
+    [t('csvSign'), t('csvName'), t('csvQuantity'), t('csvUnit')].map(cell),
     ...rows.map((r) => [cell(r.signId ?? ''), cell(r.label), num(r.amount), r.unit]),
   ];
-  return '\uFEFF' + lines.map((l) => l.join(';')).join('\r\n') + '\r\n';
+  return '\uFEFF' + lines.map((l) => l.join(sep)).join('\r\n') + '\r\n';
 }

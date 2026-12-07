@@ -16,6 +16,7 @@ import {
   type PointProps,
   dashMeters,
 } from '../map/style';
+import { locale } from '../i18n';
 
 export interface Frame {
   /** EPSG:3857 → Papier-mm */
@@ -109,7 +110,10 @@ function drawLine(pdf: jsPDF, p: LineProps, coords: number[][], f: Frame) {
       if (rest <= seg || i === coords.length - 1) {
         const t = seg ? rest / seg : 0;
         const [a, b] = [pts[i - 1]!, pts[i]!];
-        label(pdf, formatMeters(total), [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        label(pdf, formatMeters(total, locale()), [
+          a[0] + (b[0] - a[0]) * t,
+          a[1] + (b[1] - a[1]) * t,
+        ]);
         break;
       }
       rest -= seg;
@@ -146,7 +150,7 @@ function drawArea(pdf: jsPDF, p: AreaProps, ring: number[][], f: Frame) {
   if (p.showSideLengths) {
     for (let i = 0; i < ring.length - 1; i++) {
       const [a, b] = [pts[i]!, pts[(i + 1) % pts.length]!];
-      label(pdf, formatMeters(groundLength([ring[i]!, ring[i + 1]!])), [
+      label(pdf, formatMeters(groundLength([ring[i]!, ring[i + 1]!]), locale()), [
         (a[0] + b[0]) / 2,
         (a[1] + b[1]) / 2,
       ]);
@@ -157,7 +161,7 @@ function drawArea(pdf: jsPDF, p: AreaProps, ring: number[][], f: Frame) {
       pts.reduce((s, q) => s + q[0], 0) / pts.length,
       pts.reduce((s, q) => s + q[1], 0) / pts.length,
     ];
-    label(pdf, formatArea(groundArea(ring.slice(0, -1))), c);
+    label(pdf, formatArea(groundArea(ring.slice(0, -1)), locale()), c);
   }
 }
 

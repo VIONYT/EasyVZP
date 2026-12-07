@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
 import LineString from 'ol/geom/LineString';
 import { fromLonLat } from 'ol/proj';
 import { pointAt, segmentLength } from '@easyvzp/shared';
 import { areaFrame, legendEntries, signOverview, type ExportArea } from '../src/export/model';
+import i18n from '../src/i18n';
+
+beforeAll(() => i18n.changeLanguage('de')); // Node meldet meist „en-US“
 
 const area: ExportArea = {
   id: 'a',
@@ -102,6 +105,23 @@ describe('Schilderübersicht als CSV', () => {
     expect(lines[2]).toBe('250;250 – Verbot;2;Stk.');
     expect(lines[3]).toBe(';Absperrung;12,5;m');
     expect(lines[4]).toBe('tafel-gelb;"\'=HYPERLINK(""x"")";1;Stk.');
+  });
+  it('englisch: Komma, Dezimalpunkt, englische Kopfzeile', async () => {
+    const { overviewCsv } = await import('../src/export/model');
+    await i18n.changeLanguage('en');
+    try {
+      const csv = overviewCsv(
+        [{ label: 'Barrier, red', quantity: '', count: 0, amount: 1234.5, unit: 'm' }],
+        'P',
+      );
+      expect(csv.slice(1).trim().split('\r\n')).toEqual([
+        'P',
+        'Sign,Name,Quantity,Unit',
+        ',"Barrier, red",1234.5,m',
+      ]);
+    } finally {
+      await i18n.changeLanguage('de');
+    }
   });
 });
 

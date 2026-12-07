@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Center, Group, Loader, SegmentedControl, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { locale } from '../i18n';
 import OlMap from 'ol/Map';
 import View from 'ol/View';
 import VectorLayer from 'ol/layer/Vector';
@@ -120,7 +121,7 @@ export function ShareView({ token }: { token: string }) {
         {plan.pdfDate && (
           <Button size="xs" component="a" href={`/api/share/${token}/pdf`} download>
             {t('share.pdf', {
-              date: new Date(plan.pdfDate).toLocaleDateString('de-DE', {
+              date: new Date(plan.pdfDate).toLocaleDateString(locale(), {
                 day: '2-digit',
                 month: '2-digit',
                 year: 'numeric',
@@ -129,7 +130,7 @@ export function ShareView({ token }: { token: string }) {
           </Button>
         )}
         <Text size="xs" c="dimmed" ml="auto">
-          {t('share.validUntil', { date: new Date(plan.expires_at).toLocaleDateString('de-DE') })}
+          {t('share.validUntil', { date: new Date(plan.expires_at).toLocaleDateString(locale()) })}
         </Text>
       </Group>
       <div

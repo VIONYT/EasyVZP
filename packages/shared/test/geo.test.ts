@@ -50,6 +50,7 @@ describe('Geometrie in echten Metern', () => {
     expect(formatMeters(4.84)).toBe('4,84 m');
     expect(formatMeters(1530)).toBe('1,53 km');
     expect(formatArea(47.99)).toBe('48,0 m²');
+    expect(formatMeters(1530, 'en-GB')).toBe('1.53 km');
   });
 });
 

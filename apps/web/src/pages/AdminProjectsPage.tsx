@@ -11,6 +11,7 @@ import {
   Title,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { locale } from '../i18n';
 import { api } from '../api';
 import { useError } from './useError';
 
@@ -139,7 +140,7 @@ export function AdminProjectsPage() {
               <Table.Td>{r.name}</Table.Td>
               <Table.Td>{r.createdByName}</Table.Td>
               <Table.Td>{r.planCount}</Table.Td>
-              <Table.Td>{new Date(r.lastActivity).toLocaleDateString('de-DE')}</Table.Td>
+              <Table.Td>{new Date(r.lastActivity).toLocaleDateString(locale())}</Table.Td>
               <Table.Td>{t(`admin.statusValue.${r.status}`)}</Table.Td>
             </Table.Tr>
           ))}

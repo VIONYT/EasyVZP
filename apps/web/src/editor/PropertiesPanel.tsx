@@ -28,6 +28,7 @@ import {
 import { loadCatalog, parseSub, signById, type SignEntry } from '../catalog';
 import { circleRadius, rectSize, resizeCircle, resizeRect } from './shapes';
 import { layerOf, type PlanLayer } from './planLayers';
+import { locale } from '../i18n';
 
 const SWATCHES = ['#1c1c1c', '#d32f2f', '#f59f00', '#2f9e44', '#1971c2', '#ffffff'];
 
@@ -201,7 +202,7 @@ export function PropertiesPanel({
         {p.style !== 'barrier' && sw('dashed', t('props.dashed'))}
         {p.style !== 'ruler' && sw('showLength', t('props.showLength'))}
         <Text size="sm">
-          {t('props.length')}: {formatMeters(groundLength(coords))}
+          {t('props.length')}: {formatMeters(groundLength(coords), locale())}
         </Text>
       </>
     );
@@ -225,7 +226,7 @@ export function PropertiesPanel({
         {sw('showSideLengths', t('props.showSideLengths'))}
         {sw('showArea', t('props.showArea'))}
         <Text size="sm">
-          {t('props.area')}: {formatArea(groundArea(ring.slice(0, -1)))}
+          {t('props.area')}: {formatArea(groundArea(ring.slice(0, -1)), locale())}
         </Text>
         {p.style === 'circle' && (
           <NumberInput
@@ -304,7 +305,7 @@ export function PropertiesPanel({
         {sw('showLine', t('props.showLine'))}
         {p.showLine === true && color('color', '#1c1c1c')}
         <Text size="sm">
-          {t('props.signCount', { count: n })} · {formatMeters(groundLength(coords))}
+          {t('props.signCount', { count: n })} · {formatMeters(groundLength(coords), locale())}
         </Text>
         {canEdit && (
           <Button size="compact-xs" variant="default" w="fit-content" onClick={onContinue}>

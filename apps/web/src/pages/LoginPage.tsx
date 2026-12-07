@@ -11,6 +11,7 @@ import {
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { api, type User } from '../api';
+import { LanguageSelect } from './LanguageSelect';
 import { useError } from './useError';
 
 export function LoginPage({ onLogin }: { onLogin: (u: User) => void }) {
@@ -37,6 +38,7 @@ export function LoginPage({ onLogin }: { onLogin: (u: User) => void }) {
         >
           <Stack>
             <Title order={2}>{t('app.title')}</Title>
+            <LanguageSelect />
             <TextInput
               label={t('auth.email')}
               type="email"

@@ -11,6 +11,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { locale } from '../i18n';
 import { api } from '../api';
 
 interface Share {
@@ -21,7 +22,7 @@ interface Share {
 }
 
 const date = (d: string) =>
-  new Date(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  new Date(d).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 /** Lese-Links eines Plans: anlegen (Link wird nur einmal angezeigt), gültige Links sehen, widerrufen. */
 export function ShareDialog({ planId, onClose }: { planId: string; onClose: () => void }) {

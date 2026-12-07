@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { api, readAsDataUrl, type User } from '../api';
 import { PasswordForm } from './PasswordForm';
+import { LanguageSelect } from './LanguageSelect';
 import { SignaturePad } from './SignaturePad';
 import { useError } from './useError';
 
@@ -100,6 +101,8 @@ export function ProfilePage({ user, onChange }: { user: User; onChange: (u: User
         )}
       </FileButton>
 
+      <Title order={3}>{t('profile.language')}</Title>
+      <LanguageSelect />
       <Title order={3}>{t('auth.changePassword')}</Title>
       <PasswordForm />
     </Stack>

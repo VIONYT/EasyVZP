@@ -14,6 +14,7 @@ import {
   placeAlongLine,
 } from '@easyvzp/shared';
 import { parseSub, signById, signUrl, type SignEntry } from '../catalog';
+import { locale } from '../i18n';
 
 /** Eigenschaften der Elemente im Plan (Research.md / Umsetzungsplan §5.3). */
 export interface SignProps {
@@ -288,7 +289,7 @@ function lineStyles(p: LineProps, g: LineString, resolution: number): Style[] {
     styles.push(
       new Style({
         geometry: new Point(g.getCoordinateAt(0.5)),
-        text: label(formatMeters(groundLength(coords))),
+        text: label(formatMeters(groundLength(coords), locale())),
       }),
     );
   }
@@ -317,7 +318,7 @@ function areaStyles(p: AreaProps, g: Polygon, resolution: number): Style[] {
       styles.push(
         new Style({
           geometry: new Point([(a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2]),
-          text: label(formatMeters(groundLength([a, b]))),
+          text: label(formatMeters(groundLength([a, b]), locale())),
         }),
       );
     }
@@ -326,7 +327,7 @@ function areaStyles(p: AreaProps, g: Polygon, resolution: number): Style[] {
     styles.push(
       new Style({
         geometry: g.getInteriorPoint(),
-        text: label(formatArea(groundArea(ring.slice(0, -1)))),
+        text: label(formatArea(groundArea(ring.slice(0, -1)), locale())),
       }),
     );
   return styles;

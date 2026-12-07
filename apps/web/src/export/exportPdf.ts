@@ -16,6 +16,9 @@ import { signById, signSvg } from '../catalog';
 import { toUtm32 } from '../map/proj';
 import { overlayLayer, type Overlay } from '../map/overlay';
 import type { Basemap } from '../map/layers';
+import i18n, { locale } from '../i18n';
+
+const t = (k: string, o: Record<string, unknown> = {}) => i18n.t(`pdf.${k}`, o);
 
 export interface Company {
   companyName?: string;
@@ -54,7 +57,8 @@ export interface ExportJob {
 type Box = { x: number; y: number; w: number; h: number };
 const PT = 72 / 25.4;
 const DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
-const de = (d?: string) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('de-DE', DATE) : '');
+const fmtDate = (d?: string) =>
+  d ? new Date(`${d}T00:00:00`).toLocaleDateString(locale(), DATE) : '';
 
 export async function exportPdf(job: ExportJob): Promise<Blob> {
   if (job.areas.length === 0) throw new Error('Kein Exportbereich');
@@ -80,7 +84,7 @@ export async function exportPdf(job: ExportJob): Promise<Blob> {
   }
   pdf!.setProperties({
     title: job.planName,
-    subject: `${job.projectName} – Verkehrszeichenplan`,
+    subject: `${job.projectName} – ${t('subject')}`,
     creator: 'EasyVZP',
   });
   // Plan-JSON für späteres Wiederöffnen/Nachvollziehen (XMP, von jsPDF XML-maskiert)
@@ -280,8 +284,8 @@ function drawTitleBlock(
   pdf.setFontSize(6.5);
   const firm = [
     c.email,
-    c.vatId && `USt-IdNr. ${c.vatId}`,
-    c.approvalNumber && `Zulassungsnr. ${c.approvalNumber}`,
+    c.vatId && `${t('vatId')} ${c.vatId}`,
+    c.approvalNumber && `${t('approval')} ${c.approvalNumber}`,
   ].filter(Boolean) as string[];
   firm.forEach((l, i) => pdf.text(l, tx, y + 8 + i * 2.8));
   y += headH;
@@ -294,26 +298,27 @@ function drawTitleBlock(
     y += ROW;
     hline(y);
   };
-  row('Plan', job.planName, 'Projekt', job.projectName, 9, 8);
-  row('Ort / Adresse', m.address ?? '', 'Bauherr', m.client ?? '');
-  const period = m.periodFrom || m.periodTo ? `${de(m.periodFrom)} – ${de(m.periodTo)}` : '';
-  row('Zeitraum der Maßnahme', period, 'Beschreibung', m.description ?? '', 8, 6, 2);
+  row(t('plan'), job.planName, t('project'), job.projectName, 9, 8);
+  row(t('address'), m.address ?? '', t('client'), m.client ?? '');
+  const period =
+    m.periodFrom || m.periodTo ? `${fmtDate(m.periodFrom)} – ${fmtDate(m.periodTo)}` : '';
+  row(t('period'), period, t('description'), m.description ?? '', 8, 6, 2);
   row(
-    'Maßstab / Format',
-    `1 : ${area.scale.toLocaleString('de-DE')}   ${area.paper} ${area.landscape ? 'quer' : 'hoch'}`,
-    'Mitte UTM 32 (ETRS89)',
-    `E ${e!.toLocaleString('de-DE')}  N ${n!.toLocaleString('de-DE')}`,
+    t('scaleFormat'),
+    `1 : ${area.scale.toLocaleString(locale())}   ${area.paper} ${t(area.landscape ? 'landscape' : 'portrait')}`,
+    t('centre'),
+    `E ${e!.toLocaleString(locale())}  N ${n!.toLocaleString(locale())}`,
     8,
     7.5,
   );
   // Maßstabsleiste | Datum, Version, Blatt
-  cell(pdf, { x: b.x, y, w: half, h: ROW }, 'Maßstabsleiste', ' ');
+  cell(pdf, { x: b.x, y, w: half, h: ROW }, t('scaleBar'), ' ');
   drawScaleBar(pdf, b.x + 1.5, y + 4.2, area.scale, half - 8);
   cell(
     pdf,
     { x: b.x + half, y, w: half, h: ROW },
-    'Datum · Version · Blatt',
-    `${de(m.drawingDate) || new Date().toLocaleDateString('de-DE', DATE)} · ${m.version || '1'} · ${index + 1}/${pages}`,
+    t('dateVersionSheet'),
+    `${fmtDate(m.drawingDate) || new Date().toLocaleDateString(locale(), DATE)} · ${m.version || '1'} · ${index + 1}/${pages}`,
     7.5,
   );
   pdf.line(b.x + half, y, b.x + half, y + ROW);
@@ -324,7 +329,7 @@ function drawTitleBlock(
     const cols = [0, 10, 28, 95, TB_W];
     pdf.setFontSize(5.5);
     pdf.setTextColor(110);
-    ['Rev.', 'Datum', 'Änderung', 'Name'].forEach((t, i) =>
+    [t('rev'), t('revDate'), t('revText'), t('revName')].forEach((t, i) =>
       pdf.text(t, b.x + cols[i]! + 1.2, y + 3),
     );
     pdf.setTextColor(0);
@@ -332,7 +337,7 @@ function drawTitleBlock(
     revs.forEach((r, k) => {
       const ry = y + REV * (k + 2) - 1.2;
       const fit = (t: string, w: number) => (pdf.splitTextToSize(t, w - 2) as string[])[0] ?? '';
-      [r.index, de(r.date), r.text, r.author].forEach((t, i) =>
+      [r.index, fmtDate(r.date), r.text, r.author].forEach((t, i) =>
         pdf.text(fit(t, cols[i + 1]! - cols[i]!), b.x + cols[i]! + 1.2, ry),
       );
     });
@@ -340,15 +345,10 @@ function drawTitleBlock(
     hline(y);
   }
 
-  cell(
-    pdf,
-    { x: b.x, y, w: half, h: respH },
-    'Verantwortlich (Aufsteller)',
-    job.responsibleName ?? '',
-  );
+  cell(pdf, { x: b.x, y, w: half, h: respH }, t('responsible'), job.responsibleName ?? '');
   pdf.setFontSize(5.5);
   pdf.setTextColor(110);
-  pdf.text('Unterschrift', b.x + half + 1.2, y + 2.3);
+  pdf.text(t('signature'), b.x + half + 1.2, y + 2.3);
   if (images.signature)
     placeImage(pdf, images.signature, { x: b.x + half + 2, y: y + 3, w: half - 4, h: respH - 4 });
   pdf.line(b.x + half, y, b.x + half, y + respH);
@@ -391,7 +391,9 @@ async function drawLegend(pdf: jsPDF, entries: LegendEntry[], tb: Box, f: Box) {
   pdf.setFontSize(7);
   pdf.setTextColor(0);
   pdf.text(
-    entries.length > shown.length ? `Legende (${shown.length} von ${entries.length})` : 'Legende',
+    entries.length > shown.length
+      ? t('legendPartial', { shown: shown.length, total: entries.length })
+      : t('legend'),
     b.x + 1.5,
     b.y + 3.5,
   );
@@ -465,7 +467,7 @@ async function drawOverview(pdf: jsPDF, job: ExportJob, pages: number) {
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(14);
   pdf.setTextColor(0);
-  pdf.text('Schilderübersicht', x, y);
+  pdf.text(t('overview'), x, y);
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
   pdf.text(`${job.projectName} – ${job.planName}`, x, y + 6);
@@ -474,9 +476,9 @@ async function drawOverview(pdf: jsPDF, job: ExportJob, pages: number) {
   const head = () => {
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(8);
-    pdf.text('Bild', cols[0]! + 1, y + 4);
-    pdf.text('Zeichen / Element', cols[1]! + 1, y + 4);
-    pdf.text('Menge', cols[3]! - 1, y + 4, { align: 'right' });
+    pdf.text(t('image'), cols[0]! + 1, y + 4);
+    pdf.text(t('element'), cols[1]! + 1, y + 4);
+    pdf.text(t('quantity'), cols[3]! - 1, y + 4, { align: 'right' });
     pdf.setLineWidth(0.3);
     pdf.line(x, y + 6, 195, y + 6);
     y += 7;
@@ -515,5 +517,5 @@ async function drawOverview(pdf: jsPDF, job: ExportJob, pages: number) {
   }
   pdf.setFontSize(7);
   pdf.setTextColor(110);
-  pdf.text(`Anlage zu ${pages - 1} Kartenblatt/-blättern · erstellt mit EasyVZP`, x, 290);
+  pdf.text(t('appendix', { n: pages - 1 }), x, 290);
 }

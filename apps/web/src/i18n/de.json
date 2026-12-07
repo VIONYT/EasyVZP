@@ -53,7 +53,8 @@
     "signaturePad": "Unterschrift hier zeichnen",
     "clear": "Leeren",
     "saveSignature": "Unterschrift speichern",
-    "uploadSignature": "Unterschrift als Bild hochladen"
+    "uploadSignature": "Unterschrift als Bild hochladen",
+    "language": "Sprache"
   },
   "settings": {
     "title": "Firmendaten",
@@ -436,5 +437,60 @@
     "newPrompt": "Name der neuen Ebene",
     "newDefault": "Bauphase {{n}}",
     "add": "+ Ebene"
+  },
+  "pdf": {
+    "plan": "Plan",
+    "project": "Projekt",
+    "address": "Ort / Adresse",
+    "client": "Bauherr",
+    "period": "Zeitraum der Maßnahme",
+    "description": "Beschreibung",
+    "scaleFormat": "Maßstab / Format",
+    "landscape": "quer",
+    "portrait": "hoch",
+    "centre": "Mitte UTM 32 (ETRS89)",
+    "scaleBar": "Maßstabsleiste",
+    "dateVersionSheet": "Datum · Version · Blatt",
+    "rev": "Rev.",
+    "revDate": "Datum",
+    "revText": "Änderung",
+    "revName": "Name",
+    "responsible": "Verantwortlich (Aufsteller)",
+    "signature": "Unterschrift",
+    "legend": "Legende",
+    "legendPartial": "Legende ({{shown}} von {{total}})",
+    "overview": "Schilderübersicht",
+    "image": "Bild",
+    "element": "Zeichen / Element",
+    "quantity": "Menge",
+    "pieces": "Stk.",
+    "appendix": "Anlage zu {{n}} Kartenblatt/-blättern · erstellt mit EasyVZP",
+    "csvSign": "Zeichen",
+    "csvName": "Bezeichnung",
+    "csvQuantity": "Menge",
+    "csvUnit": "Einheit",
+    "line": {
+      "barrier": "Absperrung",
+      "guardrail": "Schutzplanke",
+      "roadMarking": "Fahrbahnmarkierung (gelb)",
+      "line": "Linie",
+      "arrow": "Pfeil",
+      "ruler": "Maßband"
+    },
+    "area": {
+      "workArea": "Arbeitsbereich",
+      "area": "Fläche",
+      "rectangle": "Rechteck",
+      "circle": "Kreis"
+    },
+    "point": "Punkt",
+    "board": "Tafel",
+    "subject": "Verkehrszeichenplan",
+    "vatId": "USt-IdNr.",
+    "approval": "Zulassungsnr."
+  },
+  "lang": {
+    "de": "Deutsch",
+    "en": "English"
   }
 }

@@ -18,6 +18,7 @@ import {
   Textarea,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { locale } from '../i18n';
 import { PAPER_SIZES_MM, defaultDpi, type Paper } from '@easyvzp/shared';
 import { api, type User } from '../api';
 import type { PlanLayer } from './planLayers';
@@ -488,7 +489,7 @@ function ExportHistory({
     <Stack gap="xs" data-testid="export-history">
       {list.map((x) => {
         const areas = x.params.areas ?? [];
-        const when = new Date(x.created_at).toLocaleString('de-DE', {
+        const when = new Date(x.created_at).toLocaleString(locale(), {
           dateStyle: 'medium',
           timeStyle: 'short',
         });
@@ -499,7 +500,7 @@ function ExportHistory({
             </Text>
             <Text size="xs" c="dimmed">
               {x.created_by_name ?? '–'} ·{' '}
-              {areas.map((a) => `${a.paper} 1:${a.scale.toLocaleString('de-DE')}`).join(', ') ||
+              {areas.map((a) => `${a.paper} 1:${a.scale.toLocaleString(locale())}`).join(', ') ||
                 '–'}
               {x.pdf_size !== null && ` · ${fileSize(x.pdf_size)}`}
             </Text>
@@ -567,4 +568,4 @@ function ExportHistory({
 const fileSize = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
+    : `${(bytes / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;

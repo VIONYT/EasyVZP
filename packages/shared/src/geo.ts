@@ -58,11 +58,12 @@ export function snapToAngle(from: P, to: P, stepDeg = 15): [number, number] {
   return pointAt(from, snapped, segmentLength(from, to));
 }
 
-const de = (v: number, digits: number) =>
-  v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-export const formatMeters = (m: number) =>
-  m >= 1000 ? `${de(m / 1000, 2)} km` : `${de(m, m < 10 ? 2 : 1)} m`;
-export const formatArea = (m2: number) => `${de(m2, m2 < 100 ? 1 : 0)} m²`;
+const fixed = (v: number, digits: number, locale: string) =>
+  v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const formatMeters = (m: number, locale = 'de-DE') =>
+  m >= 1000 ? `${fixed(m / 1000, 2, locale)} km` : `${fixed(m, m < 10 ? 2 : 1, locale)} m`;
+export const formatArea = (m2: number, locale = 'de-DE') =>
+  `${fixed(m2, m2 < 100 ? 1 : 0, locale)} m²`;
 
 export interface AlongPosition {
   /** Position in EPSG:3857 */
