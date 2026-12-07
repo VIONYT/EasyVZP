@@ -45,6 +45,21 @@ export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
     return reply.code(201).send({ template });
   });
 
+  app.patch('/api/templates/:id', async (req) => {
+    const user = requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const body = parse(z.object({ name }), req.body);
+    const row = await db
+      .selectFrom('templates')
+      .select('created_by')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (!row) throw new HttpError(404, 'not_found');
+    if (row.created_by !== user.id && user.role !== 'admin') throw new HttpError(403, 'forbidden');
+    await db.updateTable('templates').set({ name: body.name }).where('id', '=', id).execute();
+    return { ok: true };
+  });
+
   app.delete('/api/templates/:id', async (req) => {
     const user = requireUser(req);
     const { id } = parse(idParam, req.params);

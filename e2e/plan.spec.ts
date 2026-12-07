@@ -23,6 +23,7 @@ test('Vollsperrung zeichnen, rückgängig machen, neu laden und als PDF exportie
   await page.keyboard.press('Shift+B');
   await map.click(at(-100, -150));
   await map.click(at(-100, 50));
+  await page.waitForTimeout(400); // nachlaufenden Einzelklick abwarten (sonst hebt er die Auswahl auf)
   await page.keyboard.press('Enter');
   await expect(props.getByText('Linie', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');

@@ -103,6 +103,56 @@ export async function exportRoutes(
       .send(createReadStream(file(opts.dir, id)));
   });
 
+  // Stand eines früheren Exports als neuen Plan anlegen (der aktuelle Plan bleibt unverändert)
+  app.post('/api/exports/:id/restore', async (req, reply) => {
+    const user = requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const src = await db
+      .selectFrom('exports')
+      .innerJoin('plans', 'plans.id', 'exports.plan_id')
+      .innerJoin('projects', 'projects.id', 'plans.project_id')
+      .select([
+        'exports.snapshot',
+        'exports.created_at',
+        'plans.id as plan_id',
+        'plans.name',
+        'plans.project_id',
+        'plans.background',
+        'plans.responsible_user_id',
+        'projects.status as project_status',
+      ])
+      .where('exports.id', '=', id)
+      .executeTakeFirst();
+    if (!src) throw new HttpError(404, 'not_found');
+    if (src.project_status === 'deleted') throw new HttpError(409, 'not_active');
+    const day = src.created_at.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+    const plan = await db
+      .insertInto('plans')
+      .values({
+        project_id: src.project_id,
+        name: `${src.name} (Stand ${day})`.slice(0, 100),
+        background: src.background,
+        content: src.snapshot,
+        responsible_user_id: src.responsible_user_id,
+        created_by: user.id,
+      })
+      .returning(['id', 'name'])
+      .executeTakeFirstOrThrow();
+    // shortcut: Lageplan-Bild wird im aktuellen Stand übernommen (nicht je Export gesichert)
+    const image = await db
+      .selectFrom('plan_images')
+      .select(['data', 'mime'])
+      .where('plan_id', '=', src.plan_id)
+      .executeTakeFirst();
+    if (image)
+      await db
+        .insertInto('plan_images')
+        .values({ plan_id: plan.id, ...image })
+        .execute();
+    await audit(db, user.id, 'export_restored', { exportId: id, planId: plan.id });
+    return reply.code(201).send({ plan });
+  });
+
   // Löschen: wer exportiert hat oder ein Admin
   app.delete('/api/exports/:id', async (req) => {
     const user = requireUser(req);

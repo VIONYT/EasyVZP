@@ -3,7 +3,7 @@ import type LineString from 'ol/geom/LineString';
 import type Polygon from 'ol/geom/Polygon';
 import { fromLonLat } from 'ol/proj';
 import { exportPage, groundArea, groundLength, placeAlongLine, type Paper } from '@easyvzp/shared';
-import { signById } from '../catalog';
+import { parseSub, signById } from '../catalog';
 
 /** Exportbereich = eine PDF-Seite (Umsetzungsplan §5.2 `exportAreas`). */
 export interface ExportArea {
@@ -130,7 +130,10 @@ export function legendEntries(features: Feature[]): LegendEntry[] {
     const p = f.getProperties();
     if (p.kind === 'sign') {
       sign(p.signId, p.text);
-      (p.subSigns as string[] | undefined)?.forEach((id) => sign(id));
+      (p.subSigns as string[] | undefined)?.forEach((e) => {
+        const { id, text } = parseSub(e);
+        sign(id, text);
+      });
     } else if (p.kind === 'signLine') sign(p.signId);
     else if (p.kind === 'line' && p.style !== 'ruler') {
       const key = `line:${p.style}:${p.color ?? ''}`;
@@ -180,7 +183,7 @@ export function signOverview(features: Feature[]): OverviewRow[] {
     if (p.kind === 'sign') {
       // eigene Tafeln je Text getrennt zählen (Schlüssel „id|Text“; Nummern enthalten kein „|“)
       add(signById(p.signId)?.panel ? `${p.signId}|${p.text ?? ''}` : p.signId);
-      (p.subSigns as string[] | undefined)?.forEach((id) => add(id));
+      (p.subSigns as string[] | undefined)?.forEach((e) => add(e)); // „id|Text“ = Schlüssel eigener Tafeln
     } else if (p.kind === 'signLine') {
       add(
         p.signId,

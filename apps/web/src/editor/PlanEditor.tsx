@@ -3,6 +3,7 @@ import {
   ActionIcon,
   Alert,
   Badge,
+  ColorInput,
   Button,
   Center,
   Group,
@@ -262,7 +263,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     const all = [...select.current.getFeatures().getArray()];
     modifyFeatures.current.clear();
     const one = all.length === 1 ? all[0]! : null;
-    if (one && !(one.getGeometry() instanceof Point) && !one.get('locked'))
+    // Rechteck/Kreis behalten ihre Form: Maße im Panel statt Eckpunkte ziehen
+    const shaped = ['rectangle', 'circle'].includes(one?.get('style'));
+    if (one && !(one.getGeometry() instanceof Point) && !one.get('locked') && !shaped)
       modifyFeatures.current.push(one);
     setSelection(all);
   };
@@ -987,7 +990,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           </Group>
         </Alert>
       )}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
         <CatalogSidebar
           selected={selectedSign}
           userId={user.id}
@@ -1097,121 +1100,144 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             </Card>
           )}
         </div>
-        {overlayOpen && (
-          <OverlayPanel
-            overlay={overlay}
-            editable={editable}
-            busy={overlayBusy}
-            error={overlayError}
-            calibStep={calib?.step ?? null}
-            onUpload={(f) => void uploadOverlay(f)}
-            onChange={(patch) => overlay && updateOverlay({ ...overlay, ...patch })}
-            onCalibrate={() => {
-              setOverlayError(null);
-              setCalib({ step: 0, pairs: [] });
+        {(overlayOpen || exportOpen || selection.length > 0) && (
+          // Panels liegen über der Karte: die Karte behält ihre Größe und springt beim Auswählen nicht
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: 3,
+              display: 'flex',
+              background: '#fff',
+              boxShadow: '-2px 0 8px rgba(0,0,0,0.08)',
             }}
-            onCancelCalibrate={() => setCalib(null)}
-            onRemove={() => {
-              void api(`/api/plans/${plan.id}/background-image`, 'DELETE');
-              setOverlayImg(null);
-              setCalib(null);
-              updateOverlay(undefined);
-            }}
-          />
-        )}
-        {exportOpen && (
-          <ExportPanel
-            doc={doc}
-            update={updateDoc}
-            editable={editable}
-            userName={user.name}
-            responsibleId={responsibleId}
-            onResponsible={(id) => {
-              setResponsibleId(id);
-              void api(`/api/plans/${plan.id}`, 'PATCH', { responsibleUserId: id });
-            }}
-            legendCandidates={() => legendEntries(source.current.getFeatures())}
-            onAddArea={addArea}
-            onShowArea={showArea}
-            user={user}
-            planId={plan.id}
-            exportsRev={exportsRev}
-            onShowAreas={showAreas}
-            onCsv={() => {
-              const csv = overviewCsv(
-                signOverview(source.current.getFeatures()),
-                `${plan.project_name} – ${plan.name}`,
-              );
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-              a.download = `${plan.name}-Schilderuebersicht.csv`;
-              a.click();
-              URL.revokeObjectURL(a.href);
-            }}
-            onExport={() => void runExport()}
-            progress={progress}
-            error={error}
-          />
-        )}
-        {selected && !exportOpen && !overlayOpen && (
-          <PropertiesPanel
-            onContinue={() => {
-              continueRef.current = selected;
-              setTool('signLine');
-            }}
-            key={(selected as unknown as { ol_uid: string }).ol_uid}
-            feature={selected}
-            editable={editable}
-            onChange={commit}
-            onDuplicate={() => duplicate([selected])}
-            onSaveTemplate={() => setSaveTemplate([selected])}
-            onDelete={() => remove([selected])}
-          />
-        )}
-        {selection.length > 1 && !exportOpen && !overlayOpen && (
-          <Stack
-            gap="xs"
-            p="xs"
-            w={260}
-            style={{ borderLeft: '1px solid #dee2e6' }}
-            data-testid="properties"
           >
-            <Text fw={600}>{t('props.multi', { count: selection.length })}</Text>
-            <Text size="xs" c="dimmed">
-              {t('props.multiHint')}
-            </Text>
-            {editable && (
-              <Group gap="xs">
-                <Button
-                  size="compact-xs"
-                  variant="default"
-                  onClick={() => setSaveTemplate(selection)}
-                >
-                  {t('props.saveTemplate')}
-                </Button>
-                <Button size="compact-xs" variant="default" onClick={() => duplicate(selection)}>
-                  {t('props.duplicate')}
-                </Button>
-                <Button
-                  size="compact-xs"
-                  variant="default"
-                  onClick={() => setLockedAll(selection, !selection.every((f) => f.get('locked')))}
-                >
-                  {selection.every((f) => f.get('locked'))
-                    ? t('props.unlockAll')
-                    : t('props.lockAll')}
-                </Button>
-                <Button
-                  size="compact-xs"
-                  color="red"
-                  variant="light"
-                  onClick={() => remove(selection)}
-                >
-                  {t('common.delete')}
-                </Button>
-              </Group>
+            {overlayOpen && (
+              <OverlayPanel
+                overlay={overlay}
+                editable={editable}
+                busy={overlayBusy}
+                error={overlayError}
+                calibStep={calib?.step ?? null}
+                onUpload={(f) => void uploadOverlay(f)}
+                onChange={(patch) => overlay && updateOverlay({ ...overlay, ...patch })}
+                onCalibrate={() => {
+                  setOverlayError(null);
+                  setCalib({ step: 0, pairs: [] });
+                }}
+                onCancelCalibrate={() => setCalib(null)}
+                onRemove={() => {
+                  void api(`/api/plans/${plan.id}/background-image`, 'DELETE');
+                  setOverlayImg(null);
+                  setCalib(null);
+                  updateOverlay(undefined);
+                }}
+              />
             )}
-          </Stack>
+            {exportOpen && (
+              <ExportPanel
+                doc={doc}
+                update={updateDoc}
+                editable={editable}
+                userName={user.name}
+                responsibleId={responsibleId}
+                onResponsible={(id) => {
+                  setResponsibleId(id);
+                  void api(`/api/plans/${plan.id}`, 'PATCH', { responsibleUserId: id });
+                }}
+                legendCandidates={() => legendEntries(source.current.getFeatures())}
+                onAddArea={addArea}
+                onShowArea={showArea}
+                user={user}
+                planId={plan.id}
+                exportsRev={exportsRev}
+                onShowAreas={showAreas}
+                onCsv={() => {
+                  const csv = overviewCsv(
+                    signOverview(source.current.getFeatures()),
+                    `${plan.project_name} – ${plan.name}`,
+                  );
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                  a.download = `${plan.name}-Schilderuebersicht.csv`;
+                  a.click();
+                  URL.revokeObjectURL(a.href);
+                }}
+                onExport={() => void runExport()}
+                progress={progress}
+                error={error}
+              />
+            )}
+            {selected && !exportOpen && !overlayOpen && (
+              <PropertiesPanel
+                onContinue={() => {
+                  continueRef.current = selected;
+                  setTool('signLine');
+                }}
+                key={(selected as unknown as { ol_uid: string }).ol_uid}
+                feature={selected}
+                editable={editable}
+                onChange={commit}
+                onDuplicate={() => duplicate([selected])}
+                onSaveTemplate={() => setSaveTemplate([selected])}
+                onDelete={() => remove([selected])}
+              />
+            )}
+            {selection.length > 1 && !exportOpen && !overlayOpen && (
+              <Stack
+                gap="xs"
+                p="xs"
+                w={260}
+                style={{ borderLeft: '1px solid #dee2e6' }}
+                data-testid="properties"
+              >
+                <Text fw={600}>{t('props.multi', { count: selection.length })}</Text>
+                <Text size="xs" c="dimmed">
+                  {t('props.multiHint')}
+                </Text>
+                {editable && <MultiProps features={selection} onChange={commit} />}
+                {editable && (
+                  <Group gap="xs">
+                    <Button
+                      size="compact-xs"
+                      variant="default"
+                      onClick={() => setSaveTemplate(selection)}
+                    >
+                      {t('props.saveTemplate')}
+                    </Button>
+                    <Button
+                      size="compact-xs"
+                      variant="default"
+                      onClick={() => duplicate(selection)}
+                    >
+                      {t('props.duplicate')}
+                    </Button>
+                    <Button
+                      size="compact-xs"
+                      variant="default"
+                      onClick={() =>
+                        setLockedAll(selection, !selection.every((f) => f.get('locked')))
+                      }
+                    >
+                      {selection.every((f) => f.get('locked'))
+                        ? t('props.unlockAll')
+                        : t('props.lockAll')}
+                    </Button>
+                    <Button
+                      size="compact-xs"
+                      color="red"
+                      variant="light"
+                      onClick={() => remove(selection)}
+                    >
+                      {t('common.delete')}
+                    </Button>
+                  </Group>
+                )}
+              </Stack>
+            )}
+          </div>
         )}
       </div>
       {shareOpen && <ShareDialog planId={plan.id} onClose={() => setShareOpen(false)} />}
@@ -1306,5 +1332,48 @@ function SaveTemplateDialog({
         </Stack>
       </form>
     </Modal>
+  );
+}
+
+/** Gemeinsame Eigenschaften mehrerer Elemente: Größe aller Schilder, Farbe; gesperrte bleiben unverändert. */
+function MultiProps({ features, onChange }: { features: Feature[]; onChange: () => void }) {
+  const { t } = useTranslation();
+  const free = features.filter((f) => !f.get('locked'));
+  const signs = free.filter((f) => ['sign', 'signLine'].includes(f.get('kind')));
+  // Absperrungen haben feste Farben (rot/weiß)
+  const colored = free.filter((f) => f.get('kind') !== 'sign' && f.get('style') !== 'barrier');
+  const apply = (list: Feature[], key: string, value: unknown) => {
+    list.forEach((f) => f.set(key, value));
+    onChange();
+  };
+  const sizes = new Set(signs.map((f) => f.get('sizeM') as number));
+  const colors = new Set(colored.map((f) => f.get('color') as string | undefined));
+  return (
+    <>
+      {signs.length > 0 && (
+        <NumberInput
+          size="xs"
+          label={t('props.allSizes', { count: signs.length })}
+          min={0.5}
+          max={50}
+          step={0.5}
+          suffix=" m"
+          placeholder={t('props.mixed')}
+          value={sizes.size === 1 ? [...sizes][0] : ''}
+          onChange={(v) => typeof v === 'number' && v >= 0.5 && v <= 50 && apply(signs, 'sizeM', v)}
+        />
+      )}
+      {colored.length > 0 && (
+        <ColorInput
+          size="xs"
+          label={t('props.allColors', { count: colored.length })}
+          format="hex"
+          placeholder={t('props.mixed')}
+          swatches={['#1c1c1c', '#d32f2f', '#f59f00', '#2f9e44', '#1971c2', '#ffffff']}
+          value={colors.size === 1 ? ([...colors][0] ?? '') : ''}
+          onChange={(v) => /^#[0-9a-f]{6}$/i.test(v) && apply(colored, 'color', v)}
+        />
+      )}
+    </>
   );
 }

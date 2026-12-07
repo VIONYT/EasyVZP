@@ -97,7 +97,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U20 | **Wikimedia drosselt Original-Downloads** von geteilten Cloud-IPs („429, Retry-After 600 s“); die Metadaten-API funktioniert (M4) | ✅ gelöst | Import läuft per GitHub Actions (`.github/workflows/catalog.yml`, startet bei Änderung von `catalog/selection.json`) und committet Katalog + `LICENSES.md`; lokal: `npm run catalog:import` (fortsetzbar) |
 | U21 | Darstellungsgröße neuer Schilder fest 6 m (längere Seite), unabhängig vom Zeichentyp (M4) | 💤 | im Schild-Panel änderbar (M5); offen: globaler Faktor „Standard-Schildergröße“ |
 | U22 | Wikimedia-SVGs uneinheitlich (Ränder/Proportionen); Zusatzzeichen-Breite passt nicht automatisch zum Hauptschild (M4) | ✅ (M5) | gelöst: Zusatzzeichen werden in Breite des Hauptschilds darunter gestapelt; Ränder der SVGs weiter uneinheitlich |
-| U23 | Rechteck: Eckpunkt ziehen (Modify) macht daraus ein beliebiges Viereck (M5) | 💤 | eigene Griffe für Rechtecke (Breite/Länge-Eingabe im Panel) |
+| U23 | Rechteck verformt sich beim Eckpunkt-Ziehen | ✅ (M14) | gelöst: Rechteck/Kreis nur verschieben, Maße (Breite/Länge, Radius) im Panel |
 | U24 | Eigenschaften-Panel: jede Tasteneingabe (Beschriftung, Text) ist ein eigener Rückgängig-Schritt (M5) | 💤 | Schnappschuss erst beim Verlassen des Feldes |
 | U25 | Werkzeugleiste bricht unter ca. 1600 px Breite um (M5) | ✅ (M7) | gelöst: Papier/Maßstab/dpi sind ins Export-Panel gewandert |
 | U26 | Kartendrehung: Exportrahmen bleibt nordausgerichtet (M5) | ✅ (M7) | gelöst: Bereiche mit Drehung (übernimmt die Kartendrehung), Nordpfeil gedreht |
@@ -112,18 +112,20 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U35 | Image nur für amd64 (kein arm64, z. B. Raspberry Pi) (M8) | 💤 | `platforms: linux/amd64,linux/arm64` im Release, argon2-Build für arm64 prüfen |
 | U36 | Vorab-Laden: Luftbild bis z19, Grundkarte bis z15; läuft nur im Prozess (Neustart bricht ab), Fortschritt nicht in der Oberfläche (M8) | 💤 | Fortschrittsanzeige/Abbruch, falls gewünscht |
 | U37 | Leere Variablen aus compose (`ADMIN_EMAIL=` nach dem ersten Start) ließen den Start scheitern (M8) | ✅ (M8) | gelöst: leere Werte gelten als nicht gesetzt |
-| U38 | Kreis wird als 64-Eck gespeichert; Eckpunkt ziehen verformt ihn (wie U23 beim Rechteck) (M9) | 💤 | Radius-Eingabe im Panel bzw. eigene Kreis-Geometrie |
+| U38 | Kreis verformt sich beim Eckpunkt-Ziehen | ✅ (M14) | gelöst wie U23 |
 | U39 | „Häufig verwendet“ zählt nur je Browser (localStorage), Favoriten dagegen am Konto (M9) | 💤 | Zähler bei Bedarf ebenfalls am Konto speichern |
-| U40 | Mehrfachauswahl: keine gemeinsame Eigenschaftenänderung (z. B. Größe aller Schilder), kein Drehen der Gruppe (M9) | 💤 | bei Bedarf gemeinsame Felder im Mehrfach-Panel |
+| U40 | Mehrfachauswahl: gemeinsame Eigenschaften | ✅ (M14) | Größe aller Schilder und Farbe gemeinsam; Drehen der Gruppe weiterhin offen 💤 |
 | U41 | Export-PDF wird beim Hochladen im Speicher gepuffert (Grenze `EXPORT_MAX_MB`, Standard 200) (M10) | 💤 | bei sehr großen A0-Exporten auf Streaming umstellen |
-| U42 | „Plan aus früherem Export wiederherstellen“ (Schnappschuss als neuen Plan öffnen) fehlt; nur Bereiche werden übernommen (M10) | 💤 | Kopie des Plans aus dem Schnappschuss anlegen |
+| U42 | Plan aus früherem Export wiederherstellen | ✅ (M14) | „Als neuen Plan öffnen“; Lageplan-Bild kommt im aktuellen Stand mit (nicht je Export gesichert) |
 | U43 | Download-Dateiname ohne Umlaute (ä → ae …): Chromium verwirft UTF-8-Namen (`filename*`) teils ganz (M10) | 💤 | — |
-| U44 | Eigene Tafeln: nur Text, keine Pfeile/Symbole auf der Tafel; Zusatzzeichen mit eigenem Text gibt es nicht (nur Hauptschild) (M11) | 💤 | Pfeil-Bausteine bzw. Text auch für Zusatzzeichen |
-| U45 | Vorlagen: keine Vorschaugrafik, nicht umbenennbar, nicht in Ordner sortierbar (M11) | 💤 | bei vielen Vorlagen Vorschaubild + Umbenennen |
+| U44 | Eigene Tafeln: nur Text, keine Pfeile/Symbole | 💤 | Zusatzzeichen mit eigenem Text gibt es seit M14 |
+| U45 | Vorlagen: keine Vorschaugrafik, keine Ordner | 💤 | Umbenennen seit M14 |
 | U46 | Regelplan-Pakete (RSA-Regelpläne als fertige Vorlagen) fehlen noch – Frage 33 offen (M11) | ⚠️ | mit Frage 33 klären; technisch sind es Vorlagen (M11) |
 | U47 | Lageplan: nur erste PDF-Seite, max. 20 MB bzw. 4800 px Kantenlänge; Bild liegt in der Datenbank (von `pg_dump` erfasst) (M12) | 💤 | Seitenwahl bei mehrseitigen PDFs |
 | U48 | Lese-Link-Ansicht zeigt Planinhalt inkl. Schriftfeld-Angaben (Bauherr, Zeitraum) – gewollt; Kacheln, Schriften und Katalog waren schon immer ohne Anmeldung abrufbar (feste Quellen, kein offener Proxy) (M12) | 💤 | bei Bedarf Kacheln nur mit Sitzung oder gültigem Lese-Link |
 | U49 | Excel-Export als CSV (Semikolon, UTF-8 mit BOM) statt echter .xlsx-Datei – öffnet direkt in Excel, ohne neue Abhängigkeit (M12) | 💤 | .xlsx nur falls Formatierung gewünscht |
+| U50 | Wird eine Zeichnung weniger als 250 ms nach dem letzten Klick mit Enter beendet, hebt der nachlaufende Einzelklick die Auswahl wieder auf (kein Datenverlust) (M14) | 💤 | Einzelklick kurz nach `drawend` ignorieren |
+| U51 | Rechte Panels liegen jetzt über der Karte (verdecken ~260–360 px am rechten Rand) statt sie zu verkleinern (M14) | 💤 | Panels einklappbar machen |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

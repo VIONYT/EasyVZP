@@ -213,7 +213,9 @@
     "noTemplates": "Noch keine Vorlagen. Elemente auswählen und „Als Vorlage speichern“.",
     "templateInfo_one": "{{count}} Element · {{name}}",
     "templateInfo_other": "{{count}} Elemente · {{name}}",
-    "deleteTemplate": "Vorlage {{name}} löschen"
+    "deleteTemplate": "Vorlage {{name}} löschen",
+    "renameTemplate": "Vorlage {{name}} umbenennen",
+    "renamePrompt": "Neuer Name der Vorlage"
   },
   "tools": {
     "title": "Zeichnen",
@@ -264,7 +266,7 @@
     "up": "Nach oben",
     "down": "Nach unten",
     "style": "Art",
-    "widthM": "Breite",
+    "widthM": "Strichstärke",
     "dashed": "Gestrichelt",
     "showLength": "Länge anzeigen",
     "length": "Länge",
@@ -302,7 +304,16 @@
     "saveTemplate": "Als Vorlage",
     "templateName": "Name der Vorlage",
     "templateHint_one": "{{count}} Element wird gespeichert und steht allen im Katalog unter „Vorlagen“ zur Verfügung.",
-    "templateHint_other": "{{count}} Elemente werden gespeichert und stehen allen im Katalog unter „Vorlagen“ zur Verfügung."
+    "templateHint_other": "{{count}} Elemente werden gespeichert und stehen allen im Katalog unter „Vorlagen“ zur Verfügung.",
+    "rectWidth": "Breite",
+    "rectLength": "Länge",
+    "allSizes_one": "Größe ({{count}} Schild)",
+    "allSizes_other": "Größe (alle {{count}} Schilder)",
+    "allColors_one": "Farbe ({{count}} Element)",
+    "allColors_other": "Farbe (alle {{count}} Elemente)",
+    "mixed": "unterschiedlich",
+    "subText": "Text des Zusatzzeichens",
+    "subPanel": "Zusatzzeichen mit eigenem Text"
   },
   "export": {
     "open": "Export …",
@@ -350,7 +361,8 @@
     "takeAreas": "Bereiche übernehmen",
     "previousSheet": "Früher {{n}}",
     "saveFailed": "PDF wurde erzeugt, aber nicht unter „Frühere“ gespeichert.",
-    "csv": "Schilderübersicht als Excel (CSV)"
+    "csv": "Schilderübersicht als Excel (CSV)",
+    "restore": "Als neuen Plan öffnen"
   },
   "overlay": {
     "open": "Lageplan",

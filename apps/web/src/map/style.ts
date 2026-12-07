@@ -13,7 +13,7 @@ import {
   mercatorScaleX,
   placeAlongLine,
 } from '@easyvzp/shared';
-import { signById, signUrl, type SignEntry } from '../catalog';
+import { parseSub, signById, signUrl, type SignEntry } from '../catalog';
 
 /** Eigenschaften der Elemente im Plan (Research.md / Umsetzungsplan §5.3). */
 export interface SignProps {
@@ -155,7 +155,8 @@ export function signStack(p: SignProps, center: number[]) {
   const down = [-Math.sin(r), -Math.cos(r)]; // „nach unten“ im gedrehten Schild
   const out = [{ sign: main, center, w, h, text: p.text }];
   let offset = h / 2;
-  for (const id of p.subSigns ?? []) {
+  for (const entry of p.subSigns ?? []) {
+    const { id, text } = parseSub(entry);
     const sub = signById(id);
     if (!sub) continue;
     const sh = (w * sub.height) / sub.width;
@@ -165,7 +166,7 @@ export function signStack(p: SignProps, center: number[]) {
       center: [center[0]! + down[0]! * d, center[1]! + down[1]! * d],
       w,
       h: sh,
-      text: undefined as string | undefined,
+      text,
     });
     offset += sh;
   }

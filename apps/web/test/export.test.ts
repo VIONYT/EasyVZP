@@ -104,3 +104,36 @@ describe('Schilderübersicht als CSV', () => {
     expect(lines[4]).toBe('tafel-gelb;"\'=HYPERLINK(""x"")";1;Stk.');
   });
 });
+
+describe('Zusatzzeichen mit eigenem Text', () => {
+  it('erscheint in Legende und Übersicht mit seinem Text', async () => {
+    globalThis.fetch = (async () => ({
+      ok: true,
+      json: async () => ({ signs: [] }),
+    })) as unknown as typeof fetch;
+    const { loadCatalog, parseSub } = await import('../src/catalog');
+    await loadCatalog(); // registriert die eigenen Tafeln
+    expect(parseSub('tafel-weiss|Anlieger frei | bis 18 Uhr')).toEqual({
+      id: 'tafel-weiss',
+      text: 'Anlieger frei | bis 18 Uhr',
+    });
+    expect(parseSub('1020-30')).toEqual({ id: '1020-30' });
+    const o = fromLonLat([9.8, 52.3]);
+    const f = new Feature({
+      geometry: new Point(o),
+      kind: 'sign',
+      signId: '250',
+      sizeM: 6,
+      subSigns: ['tafel-weiss|Bus frei'],
+    });
+    const rows = signOverview([f, f.clone()]);
+    expect(rows.find((r) => r.signId === 'tafel-weiss')).toMatchObject({
+      label: 'Tafel weiß, eigener Text: Bus frei',
+      amount: 2,
+    });
+    expect(legendEntries([f]).find((e) => e.signId === 'tafel-weiss')).toMatchObject({
+      label: 'Bus frei',
+      text: 'Bus frei',
+    });
+  });
+});

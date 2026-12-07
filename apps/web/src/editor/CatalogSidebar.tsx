@@ -157,6 +157,22 @@ export function CatalogSidebar({
                     <ActionIcon
                       size="sm"
                       variant="subtle"
+                      aria-label={t('catalog.renameTemplate', { name: tpl.name })}
+                      onClick={() => {
+                        const name = window.prompt(t('catalog.renamePrompt'), tpl.name)?.trim();
+                        if (name && name !== tpl.name)
+                          void api(`/api/templates/${tpl.id}`, 'PATCH', {
+                            name: name.slice(0, 100),
+                          }).then(() => setTemplatesDeleted((n) => n + 1));
+                      }}
+                    >
+                      ✎
+                    </ActionIcon>
+                  )}
+                  {(tpl.created_by === userId || isAdmin) && (
+                    <ActionIcon
+                      size="sm"
+                      variant="subtle"
                       color="red"
                       aria-label={t('catalog.deleteTemplate', { name: tpl.name })}
                       onClick={() =>

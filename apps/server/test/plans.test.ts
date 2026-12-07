@@ -335,6 +335,16 @@ describe('Vorlagen (M11)', () => {
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ name: 'Vollsperrung B6', created_by_name: expect.any(String) });
     expect(list[0].data.features).toHaveLength(2);
+    expect((await req(app, ben, 'PATCH', `/api/templates/${id}`, { name: 'x' })).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await req(app, anna, 'PATCH', `/api/templates/${id}`, { name: '  Sperre B6 neu ' }))
+        .statusCode,
+    ).toBe(200);
+    expect((await req(app, ben, 'GET', '/api/templates')).json().templates[0].name).toBe(
+      'Sperre B6 neu',
+    );
     expect((await req(app, ben, 'DELETE', `/api/templates/${id}`)).statusCode).toBe(403);
     expect((await req(app, admin, 'DELETE', `/api/templates/${id}`)).statusCode).toBe(200);
     const bad = await req(app, anna, 'POST', '/api/templates', {

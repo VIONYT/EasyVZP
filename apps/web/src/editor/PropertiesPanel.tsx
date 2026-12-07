@@ -25,7 +25,8 @@ import {
   groundLength,
   placeAlongLine,
 } from '@easyvzp/shared';
-import { loadCatalog, signById, type SignEntry } from '../catalog';
+import { loadCatalog, parseSub, signById, type SignEntry } from '../catalog';
+import { circleRadius, rectSize, resizeCircle, resizeRect } from './shapes';
 
 const SWATCHES = ['#1c1c1c', '#d32f2f', '#f59f00', '#2f9e44', '#1971c2', '#ffffff'];
 
@@ -58,6 +59,11 @@ export function PropertiesPanel({
   const p = feature.getProperties();
   // Gesperrte Elemente: nur Entsperren und Duplizieren möglich
   const canEdit = editable && !p.locked;
+  /** Rechteck/Kreis: Geometrie aus Maßen neu erzeugen (statt Eckpunkte zu ziehen) */
+  const setRing = (ring: number[][]) => {
+    (feature.getGeometry() as Polygon).setCoordinates([ring]);
+    onChange();
+  };
   const set = (key: string, value: unknown) => {
     feature.set(key, value);
     onChange();
@@ -219,14 +225,41 @@ export function PropertiesPanel({
           {t('props.area')}: {formatArea(groundArea(ring.slice(0, -1)))}
         </Text>
         {p.style === 'circle' && (
-          <Text size="sm">
-            {t('props.radius')}: {formatMeters(Math.sqrt(groundArea(ring.slice(0, -1)) / Math.PI))}
-          </Text>
+          <NumberInput
+            size="xs"
+            label={t('props.radius')}
+            disabled={!canEdit}
+            min={0.1}
+            max={2000}
+            step={0.5}
+            decimalScale={2}
+            suffix=" m"
+            value={+circleRadius(ring).toFixed(2)}
+            onChange={(v) => typeof v === 'number' && v > 0 && setRing(resizeCircle(ring, v))}
+          />
         )}
         {p.style === 'rectangle' && sides.length === 4 && (
-          <Text size="sm">
-            {formatMeters(sides[0]!)} × {formatMeters(sides[1]!)}
-          </Text>
+          <Group grow gap={6}>
+            {(['widthM', 'lengthM'] as const).map((k) => (
+              <NumberInput
+                key={k}
+                size="xs"
+                label={t(`props.${k === 'widthM' ? 'rectWidth' : 'rectLength'}`)}
+                disabled={!canEdit}
+                min={0.1}
+                max={5000}
+                step={0.5}
+                decimalScale={2}
+                suffix=" m"
+                value={+rectSize(ring)[k].toFixed(2)}
+                onChange={(v) => {
+                  if (typeof v !== 'number' || v <= 0) return;
+                  const size = { ...rectSize(ring), [k]: v };
+                  setRing(resizeRect(ring, size.widthM, size.lengthM));
+                }}
+              />
+            ))}
+          </Group>
         )}
       </>
     );
@@ -368,7 +401,9 @@ function SubSigns({
   const { t } = useTranslation();
   const [options, setOptions] = useState<SignEntry[]>([]);
   useEffect(() => {
-    void loadCatalog().then((all) => setOptions(all.filter((s) => s.category === 'zusatz')));
+    void loadCatalog().then((all) =>
+      setOptions(all.filter((s) => s.category === 'zusatz' || s.id === 'tafel-weiss')),
+    );
   }, []);
   const move = (i: number, d: number) => {
     const next = [...ids];
@@ -380,44 +415,62 @@ function SubSigns({
       <Text size="xs" fw={600}>
         {t('props.subSigns')}
       </Text>
-      {ids.map((id, i) => (
-        <Group key={`${id}-${i}`} gap={4} wrap="nowrap">
-          <Text size="xs" style={{ flex: 1 }} truncate>
-            {id} {signById(id)?.name}
-          </Text>
-          {editable && (
-            <>
-              <ActionIcon
+      {ids.map((entry, i) => {
+        const { id, text } = parseSub(entry);
+        return (
+          <Group key={`${id}-${i}`} gap={4} wrap="nowrap">
+            {signById(id)?.panel ? (
+              <TextInput
                 size="xs"
-                variant="subtle"
-                disabled={i === 0}
-                aria-label={t('props.up')}
-                onClick={() => move(i, -1)}
-              >
-                ↑
-              </ActionIcon>
-              <ActionIcon
-                size="xs"
-                variant="subtle"
-                disabled={i === ids.length - 1}
-                aria-label={t('props.down')}
-                onClick={() => move(i, 1)}
-              >
-                ↓
-              </ActionIcon>
-              <ActionIcon
-                size="xs"
-                variant="subtle"
-                color="red"
-                aria-label={t('common.remove')}
-                onClick={() => onChange(ids.filter((_, k) => k !== i))}
-              >
-                ✕
-              </ActionIcon>
-            </>
-          )}
-        </Group>
-      ))}
+                style={{ flex: 1 }}
+                aria-label={t('props.subText')}
+                disabled={!editable}
+                maxLength={80}
+                value={text ?? ''}
+                onChange={(e) => {
+                  const v = e.currentTarget.value.replace(/\|/g, '/'); // „|“ trennt Nummer und Text
+                  onChange(ids.map((x, k) => (k === i ? `${id}|${v}` : x)));
+                }}
+              />
+            ) : (
+              <Text size="xs" style={{ flex: 1 }} truncate>
+                {id} {signById(id)?.name}
+              </Text>
+            )}
+            {editable && (
+              <>
+                <ActionIcon
+                  size="xs"
+                  variant="subtle"
+                  disabled={i === 0}
+                  aria-label={t('props.up')}
+                  onClick={() => move(i, -1)}
+                >
+                  ↑
+                </ActionIcon>
+                <ActionIcon
+                  size="xs"
+                  variant="subtle"
+                  disabled={i === ids.length - 1}
+                  aria-label={t('props.down')}
+                  onClick={() => move(i, 1)}
+                >
+                  ↓
+                </ActionIcon>
+                <ActionIcon
+                  size="xs"
+                  variant="subtle"
+                  color="red"
+                  aria-label={t('common.remove')}
+                  onClick={() => onChange(ids.filter((_, k) => k !== i))}
+                >
+                  ✕
+                </ActionIcon>
+              </>
+            )}
+          </Group>
+        );
+      })}
       {editable && (
         <Select
           size="xs"
@@ -425,8 +478,11 @@ function SubSigns({
           placeholder={t('props.addSubSign')}
           searchable
           value={null}
-          data={options.map((s) => ({ value: s.id, label: `${s.id} ${s.name}` }))}
-          onChange={(v) => v && onChange([...ids, v])}
+          data={options.map((s) => ({
+            value: s.id,
+            label: s.panel ? t('props.subPanel') : `${s.id} ${s.name}`,
+          }))}
+          onChange={(v) => v && onChange([...ids, signById(v)?.panel ? `${v}|Text` : v])}
         />
       )}
     </Stack>

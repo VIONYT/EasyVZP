@@ -105,3 +105,21 @@ describe('asciiName', () => {
     expect(asciiName('   ')).toBe('export');
   });
 });
+
+describe('Plan aus früherem Export wiederherstellen', () => {
+  it('legt einen neuen Plan mit dem damaligen Stand an; der aktuelle bleibt unverändert', async () => {
+    const { anna, ben, plan, call, newExport } = await scenario();
+    const id = await newExport(anna); // Schnappschuss: leere FeatureCollection
+    const r = await call(ben, 'POST', `/api/exports/${id}/restore`);
+    expect(r.statusCode).toBe(201);
+    const restored = r.json().plan;
+    expect(restored.name).toMatch(/^Sperrung B6 \(Stand \d\d?\.\d\d?\.\d{4}\)$/);
+    expect(restored.id).not.toBe(plan.id);
+    const got = (await call(ben, 'GET', `/api/plans/${restored.id}`)).json().plan;
+    expect(got.content).toEqual(content);
+    expect(
+      (await call(ben, 'POST', `/api/exports/00000000-0000-4000-8000-000000000000/restore`))
+        .statusCode,
+    ).toBe(404);
+  });
+});

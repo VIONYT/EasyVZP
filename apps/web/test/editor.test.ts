@@ -86,3 +86,29 @@ describe('Vorlagen', () => {
     expect(l2!.get('locked')).toBeUndefined(); // Sperre wird nicht übernommen
   });
 });
+
+describe('Formstabile Rechtecke und Kreise', () => {
+  it('Rechteck: neue Maße um dieselbe Mitte, Ausrichtung bleibt', async () => {
+    const { rectSize, resizeRect } = await import('../src/editor/shapes');
+    const o = fromLonLat([9.8, 52.3]);
+    const c1 = pointAt(o, 30, 20);
+    const c2 = pointAt(c1, 120, 10);
+    const c3 = pointAt(o, 120, 10);
+    const ring = [o, c1, c2, c3, o];
+    expect(rectSize(ring).widthM).toBeCloseTo(20, 3);
+    const r = resizeRect(ring, 8, 4);
+    expect(rectSize(r).widthM).toBeCloseTo(8, 3);
+    expect(rectSize(r).lengthM).toBeCloseTo(4, 3);
+    expect(bearing(r[0]!, r[1]!)).toBeCloseTo(30, 3);
+    const center = (pts: number[][]) =>
+      pts.slice(0, 4).reduce((s, p) => [s[0]! + p[0]! / 4, s[1]! + p[1]! / 4], [0, 0]);
+    expect(segmentLength(center(ring), center(r))).toBeLessThan(0.01);
+  });
+  it('Kreis: Radius in echten Metern', async () => {
+    const { circleRadius, resizeCircle } = await import('../src/editor/shapes');
+    const o = fromLonLat([9.8, 52.3]);
+    const ring = resizeCircle([o, o, o], 12);
+    expect(circleRadius(ring)).toBeCloseTo(12, 1); // 64-Eck: Fläche minimal kleiner als Kreis
+    expect(segmentLength(o, ring[0]!)).toBeCloseTo(12, 3);
+  });
+});

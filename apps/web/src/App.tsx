@@ -35,6 +35,18 @@ export function App() {
   useEffect(() => {
     void loadMe();
   }, []);
+  // Pläne können auch per Link/Hash geöffnet werden (z. B. „Als neuen Plan öffnen“ im Editor)
+  useEffect(() => {
+    const onHash = () => {
+      const id = planFromHash();
+      if (id) {
+        setPlanId(id);
+        setView('map');
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   if (user === undefined)
     return (

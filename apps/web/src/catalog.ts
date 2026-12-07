@@ -95,6 +95,12 @@ export function loadCatalog(): Promise<SignEntry[]> {
 
 export const signById = (id: string) => byId.get(id);
 
+/** Zusatzzeichen-Eintrag: Katalognummer oder eigene Tafel mit Text („tafel-weiss|Text“). */
+export function parseSub(entry: string): { id: string; text?: string } {
+  const i = entry.indexOf('|');
+  return i < 0 ? { id: entry } : { id: entry.slice(0, i), text: entry.slice(i + 1) };
+}
+
 const svgText = new Map<string, Promise<string>>();
 export const signSvg = (e: SignEntry, text?: string) => {
   if (e.panel) return Promise.resolve(panelSvg(e, text));

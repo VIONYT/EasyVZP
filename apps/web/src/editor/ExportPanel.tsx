@@ -509,6 +509,18 @@ function ExportHistory({
                   {t('export.showOnMap')}
                 </Button>
               )}
+              <Button
+                size="compact-xs"
+                variant="default"
+                onClick={() =>
+                  void api<{ plan: { id: string } }>(`/api/exports/${x.id}/restore`, 'POST').then(
+                    (r) => (location.hash = `plan=${r.plan.id}`),
+                    () => setError(true),
+                  )
+                }
+              >
+                {t('export.restore')}
+              </Button>
               {areas.length > 0 && editable && (
                 <Button size="compact-xs" variant="default" onClick={() => onTakeAreas(areas)}>
                   {t('export.takeAreas')}
