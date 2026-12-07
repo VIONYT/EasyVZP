@@ -172,6 +172,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const tapMultiRef = useRef(false);
   const [grid, setGrid] = useState(false);
   const [catalogCollapsed, setCatalogCollapsed] = useState(() => window.innerWidth < 1100);
+  const catalogWidth = useRef<number | null>(null);
   useEffect(() => {
     tapMultiRef.current = tapMulti;
   });
@@ -437,8 +438,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       filter: (f) => editableIn(layersRef.current, f),
       // Der letzte Klick einer Zeichnung kommt ~250 ms später noch als Einzelklick an → ignorieren
       condition: (e) => singleClick(e) && Date.now() - lastDrawEnd.current > 400,
-      // Tablet: Schalter „Mehrfachauswahl“ ersetzt Shift + Klick
-      toggleCondition: (e) => shiftKeyOnly(e) || tapMultiRef.current,
+      // Tablet: Schalter „Mehrfachauswahl“ ersetzt Shift + Klick; Tipp ins Leere hebt die Auswahl auf
+      toggleCondition: (e) =>
+        shiftKeyOnly(e) ||
+        (tapMultiRef.current &&
+          e.map.hasFeatureAtPixel(e.pixel, {
+            layerFilter: (l) => l === featureLayer,
+            hitTolerance: 6,
+          })),
     });
     translate.current = new Translate({
       layers: [featureLayer],
@@ -734,6 +741,26 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- choose/t sind stabil genug; nur bei Werkzeugwechsel neu aufbauen
   }, [tool, editable]);
 
+  /**
+   * Katalog ein-/ausklappen: die Karte wird breiter/schmaler. Damit der Plan nicht springt, bleibt der
+   * rechte Kartenrand (der sich nicht bewegt) fest: die Mitte wandert um die halbe Breitenänderung.
+   */
+  const toggleCatalog = () => {
+    catalogWidth.current = mapRef.current?.getSize()?.[0] ?? null;
+    setCatalogCollapsed((c) => !c);
+  };
+  useEffect(() => {
+    const map = mapRef.current;
+    const before = catalogWidth.current;
+    if (!map || before === null) return;
+    catalogWidth.current = null;
+    map.updateSize();
+    const dw = map.getSize()![0]! - before; // > 0: Karte breiter geworden
+    const view = map.getView();
+    const k = (-dw / 2) * view.getResolution()!;
+    const r = view.getRotation(); // Bildschirm-x zeigt in der Welt nach (cos r, sin r)
+    view.adjustCenter([k * Math.cos(r), k * Math.sin(r)]);
+  }, [catalogCollapsed]);
   const toggleGrid = () => {
     control.current.grid = !grid;
     setGrid(!grid);
@@ -1141,7 +1168,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       )}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
         <div style={{ position: 'relative', display: 'flex' }}>
-          {!catalogCollapsed && (
+          <div style={{ display: catalogCollapsed ? 'none' : 'flex' }}>
             <CatalogSidebar
               selected={selectedSign}
               userId={user.id}
@@ -1153,14 +1180,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               }}
               disabled={!editable}
             />
-          )}
+          </div>
           <ActionIcon
             variant="default"
             size="md"
             style={{ position: 'absolute', bottom: 16, left: '100%', marginLeft: 8, zIndex: 4 }}
             aria-label={t(catalogCollapsed ? 'catalog.expand' : 'catalog.collapse')}
             aria-expanded={!catalogCollapsed}
-            onClick={() => setCatalogCollapsed((c) => !c)}
+            onClick={toggleCatalog}
           >
             {catalogCollapsed ? '›' : '‹'}
           </ActionIcon>
@@ -1277,7 +1304,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                     </Button>
                   </>
                 )}
-                {tool !== 'text' && tool !== 'point' && (
+                {isLineTool && (
                   <Button
                     size="xs"
                     variant={grid ? 'filled' : 'default'}

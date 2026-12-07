@@ -6,8 +6,10 @@ test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
 
 test('Tablet: Schild setzen, Absperrung und Linie mit 15°-Raster, Mehrfachauswahl per Antippen', async ({
   page,
+  browserName,
 }) => {
-  await newBlankPlan(page, 'Tablet', 'Tablet-Plan');
+  // Namen je Browser: alle Browser laufen gegen dieselbe Testdatenbank
+  await newBlankPlan(page, `Tablet ${browserName}`, `Tablet-Plan ${browserName}`);
   const props = page.getByTestId('properties');
 
   // Schmaler Bildschirm: Katalog startet eingeklappt
@@ -25,6 +27,16 @@ test('Tablet: Schild setzen, Absperrung und Linie mit 15°-Raster, Mehrfachauswa
   await expect(props.getByText(/^250 – /)).toBeVisible();
   await page.getByTestId('place-hint').getByRole('button', { name: 'Fertig' }).tap();
   await expect(page.getByTestId('place-hint')).toHaveCount(0);
+
+  // Katalog einklappen: der Plan bleibt an seiner Bildschirmstelle (das Schild liegt noch unter dem Finger)
+  await tap(-250, 200); // freie Stelle: Auswahl aufheben
+  await expect(props).toHaveCount(0);
+  await page.getByRole('button', { name: 'Katalog einklappen' }).tap();
+  await page.waitForTimeout(300);
+  await tap(-150, -80);
+  await expect(props.getByText(/^250 – /)).toBeVisible();
+  await tap(-250, 200);
+  await expect(props).toHaveCount(0);
 
   // Absperrung: Punkte antippen, „Fertig“ statt Enter
   await page.getByRole('toolbar').getByRole('button', { name: 'Absperrung' }).tap();
@@ -59,6 +71,13 @@ test('Tablet: Schild setzen, Absperrung und Linie mit 15°-Raster, Mehrfachauswa
   await tap(-150, -80); // Schild
   await page.waitForTimeout(400);
   await tap(-130, 40); // Absperrung
+  await expect(props.getByText('2 Elemente ausgewählt')).toBeVisible();
+  await page.waitForTimeout(400);
+  await tap(-250, 200); // Tipp ins Leere hebt die Auswahl auch im Antipp-Modus auf
+  await expect(props).toHaveCount(0);
+  await tap(-150, -80);
+  await page.waitForTimeout(400);
+  await tap(-130, 40);
   await expect(props.getByText('2 Elemente ausgewählt')).toBeVisible();
   await props.getByRole('button', { name: 'Löschen' }).tap();
   await saved(page);
