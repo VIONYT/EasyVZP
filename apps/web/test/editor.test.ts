@@ -139,3 +139,19 @@ describe('Ebenen', () => {
     ]);
   });
 });
+
+describe('Gruppe drehen', () => {
+  it('dreht Lage und Schilder im Uhrzeigersinn um die gemeinsame Mitte', async () => {
+    const { default: Feature } = await import('ol/Feature');
+    const { default: Point } = await import('ol/geom/Point');
+    const { rotateGroup } = await import('../src/editor/shapes');
+    const a = new Feature({ geometry: new Point([0, 10]), kind: 'sign', rotation: 350 });
+    const b = new Feature({ geometry: new Point([0, -10]), kind: 'text' });
+    rotateGroup([a, b], 90);
+    const pa = (a.getGeometry() as InstanceType<typeof Point>).getCoordinates();
+    expect(pa[0]).toBeCloseTo(10, 9); // Norden → Osten
+    expect(pa[1]).toBeCloseTo(0, 9);
+    expect(a.get('rotation')).toBe(80);
+    expect(b.get('rotation')).toBeUndefined();
+  });
+});

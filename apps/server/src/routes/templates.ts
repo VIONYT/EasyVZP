@@ -12,6 +12,12 @@ const templateBody = z.object({
     type: z.literal('FeatureCollection'),
     features: z.array(feature).min(1).max(500),
   }),
+  // nur PNG als Data-URL; wird ausschließlich als <img src> angezeigt
+  preview: z
+    .string()
+    .max(200_000)
+    .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/)
+    .optional(),
 });
 
 export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
@@ -26,6 +32,7 @@ export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
         'templates.name',
         'templates.created_by',
         'templates.data',
+        'templates.preview',
         'users.name as created_by_name',
       ])
       .orderBy('templates.name')
@@ -39,7 +46,12 @@ export async function templateRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const body = parse(templateBody, req.body);
     const template = await db
       .insertInto('templates')
-      .values({ name: body.name, created_by: user.id, data: body.data })
+      .values({
+        name: body.name,
+        created_by: user.id,
+        data: body.data,
+        preview: body.preview ?? null,
+      })
       .returning(['id', 'name', 'created_by', 'data'])
       .executeTakeFirstOrThrow();
     return reply.code(201).send({ template });

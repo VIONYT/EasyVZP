@@ -143,6 +143,14 @@ export function CatalogSidebar({
                       opacity: disabled ? 0.5 : 1,
                     }}
                   >
+                    {tpl.preview && (
+                      <img
+                        src={tpl.preview}
+                        alt=""
+                        draggable={false}
+                        style={{ width: '100%', height: 'auto', display: 'block', marginBottom: 4 }}
+                      />
+                    )}
                     <Text size="sm" fw={600} truncate>
                       {tpl.name}
                     </Text>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
-import { authed, createUser, login, setup, type Session } from './helpers.js';
+import { PNG_BASE64, authed, createUser, login, setup, type Session } from './helpers.js';
 
 type App = Awaited<ReturnType<typeof setup>>['app'];
 
@@ -325,16 +325,28 @@ describe('Vorlagen (M11)', () => {
   });
   it('alle sehen alle Vorlagen; löschen nur Ersteller/Admin; Inhalt wird geprüft', async () => {
     const { app, admin, anna, ben } = await scenario();
+    const png = `data:image/png;base64,${PNG_BASE64}`;
     const created = await req(app, anna, 'POST', '/api/templates', {
       name: 'Vollsperrung B6',
       data: data(2),
+      preview: png,
     });
+    expect(
+      (
+        await req(app, anna, 'POST', '/api/templates', {
+          name: 'x',
+          data: data(1),
+          preview: 'data:image/svg+xml;base64,PHN2Zz4=',
+        })
+      ).statusCode,
+    ).toBe(400);
     expect(created.statusCode).toBe(201);
     const id = created.json().template.id;
     const list = (await req(app, ben, 'GET', '/api/templates')).json().templates;
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ name: 'Vollsperrung B6', created_by_name: expect.any(String) });
     expect(list[0].data.features).toHaveLength(2);
+    expect(list[0].preview).toBe(png);
     expect((await req(app, ben, 'PATCH', `/api/templates/${id}`, { name: 'x' })).statusCode).toBe(
       403,
     );

@@ -71,6 +71,7 @@ export interface DB {
     created_by: string | null;
     created_at: Generated<Date>;
     data: Record<string, unknown>;
+    preview: string | null;
   };
   plan_images: {
     plan_id: string;

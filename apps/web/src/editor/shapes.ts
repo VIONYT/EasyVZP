@@ -1,3 +1,5 @@
+import type Feature from 'ol/Feature';
+import { createEmpty, extend, getCenter } from 'ol/extent';
 import { bearing, groundArea, groundLength, pointAt } from '@easyvzp/shared';
 
 type P = number[];
@@ -32,4 +34,23 @@ export function resizeCircle(ring: P[], radiusM: number): P[] {
   const center = mid(ring.slice(0, -1));
   const pts = Array.from({ length: 64 }, (_, i) => pointAt(center, (i * 360) / 64, radiusM));
   return [...pts, pts[0]!];
+}
+
+/**
+ * Mehrere Elemente gemeinsam um ihre Mitte drehen (Grad, im Uhrzeigersinn). Schilder drehen sich
+ * mit; Schilder entlang einer Linie folgen der Linie ohnehin.
+ * shortcut: Drehung in EPSG:3857 (lokal winkeltreu, Abweichung < 0,3 % in Deutschland), genügt für Pläne.
+ */
+export function rotateGroup(features: Feature[], deg: number) {
+  const ext = createEmpty();
+  features.forEach((f) => extend(ext, f.getGeometry()!.getExtent()));
+  const center = getCenter(ext);
+  for (const f of features) {
+    f.getGeometry()!.rotate((-deg * Math.PI) / 180, center); // OL dreht gegen den Uhrzeigersinn
+    if (f.get('kind') === 'sign')
+      f.set(
+        'rotation',
+        (((((f.get('rotation') as number | undefined) ?? 0) + deg) % 360) + 360) % 360,
+      );
+  }
 }

@@ -114,19 +114,19 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U37 | Leere Variablen aus compose (`ADMIN_EMAIL=` nach dem ersten Start) ließen den Start scheitern (M8) | ✅ (M8) | gelöst: leere Werte gelten als nicht gesetzt |
 | U38 | Kreis verformt sich beim Eckpunkt-Ziehen | ✅ (M14) | gelöst wie U23 |
 | U39 | „Häufig verwendet“ zählt nur je Browser (localStorage), Favoriten dagegen am Konto (M9) | 💤 | Zähler bei Bedarf ebenfalls am Konto speichern |
-| U40 | Mehrfachauswahl: gemeinsame Eigenschaften | ✅ (M14) | Größe aller Schilder und Farbe gemeinsam; Drehen der Gruppe weiterhin offen 💤 |
+| U40 | Mehrfachauswahl: gemeinsame Eigenschaften und Drehen | ✅ (M14/M16) | Größe, Farbe, Ebene, Drehen ±15° |
 | U41 | Export-PDF wird beim Hochladen im Speicher gepuffert (Grenze `EXPORT_MAX_MB`, Standard 200) (M10) | 💤 | bei sehr großen A0-Exporten auf Streaming umstellen |
 | U42 | Plan aus früherem Export wiederherstellen | ✅ (M14) | „Als neuen Plan öffnen“; Lageplan-Bild kommt im aktuellen Stand mit (nicht je Export gesichert) |
 | U43 | Download-Dateiname ohne Umlaute (ä → ae …): Chromium verwirft UTF-8-Namen (`filename*`) teils ganz (M10) | 💤 | — |
 | U44 | Eigene Tafeln: nur Text, keine Pfeile/Symbole | 💤 | Zusatzzeichen mit eigenem Text gibt es seit M14 |
-| U45 | Vorlagen: keine Vorschaugrafik, keine Ordner | 💤 | Umbenennen seit M14 |
+| U45 | Vorlagen: Vorschaubild, Umbenennen | ✅ (M14/M16) | Ordner weiterhin offen 💤 |
 | U46 | Regelplan-Pakete (RSA-Regelpläne als fertige Vorlagen) fehlen noch – Frage 33 offen (M11) | ⚠️ | mit Frage 33 klären; technisch sind es Vorlagen (M11) |
 | U47 | Lageplan: nur erste PDF-Seite, max. 20 MB bzw. 4800 px Kantenlänge; Bild liegt in der Datenbank (von `pg_dump` erfasst) (M12) | 💤 | Seitenwahl bei mehrseitigen PDFs |
 | U48 | Lese-Link-Ansicht zeigt Planinhalt inkl. Schriftfeld-Angaben (Bauherr, Zeitraum) – gewollt; Kacheln, Schriften und Katalog waren schon immer ohne Anmeldung abrufbar (feste Quellen, kein offener Proxy) (M12) | 💤 | bei Bedarf Kacheln nur mit Sitzung oder gültigem Lese-Link |
 | U49 | Excel-Export als CSV (Semikolon, UTF-8 mit BOM) statt echter .xlsx-Datei – öffnet direkt in Excel, ohne neue Abhängigkeit (M12) | 💤 | .xlsx nur falls Formatierung gewünscht |
-| U50 | Wird eine Zeichnung weniger als 250 ms nach dem letzten Klick mit Enter beendet, hebt der nachlaufende Einzelklick die Auswahl wieder auf (kein Datenverlust) (M14) | 💤 | Einzelklick kurz nach `drawend` ignorieren |
-| U51 | Rechte Panels liegen jetzt über der Karte (verdecken ~260–360 px am rechten Rand) statt sie zu verkleinern (M14) | 💤 | Panels einklappbar machen |
-| U52 | Ebenen: Legende und Schilderübersicht umfassen alles, was auf irgendeinem Blatt gedruckt wird (nicht je Blatt getrennt); Ebenen-Änderungen (anlegen, ausblenden …) sind nicht Teil von Rückgängig (M15) | 💤 | Legende je Blatt; Ebenen in den Undo-Stapel |
+| U50 | Nachlaufender Einzelklick nach Enter hob die Auswahl auf | ✅ (M16) | gelöst: Einzelklicks bis 400 ms nach dem Zeichnen werden ignoriert |
+| U51 | Rechte Panels liegen über der Karte | ✅ (M16) | einklappbar (‹/›) |
+| U52 | Ebenen: Legende je Blatt, Ebenen-Änderungen rückgängig | ✅ (M16) | gelöst |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---

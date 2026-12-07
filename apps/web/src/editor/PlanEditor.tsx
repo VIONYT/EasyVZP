@@ -34,7 +34,7 @@ import Snap from 'ol/interaction/Snap';
 import type Draw from 'ol/interaction/Draw';
 import Collection from 'ol/Collection';
 import DragBox from 'ol/interaction/DragBox';
-import { platformModifierKeyOnly } from 'ol/events/condition';
+import { platformModifierKeyOnly, singleClick } from 'ol/events/condition';
 import Polygon from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
 import { Fill, Stroke, Style, Text as TextStyle } from 'ol/style';
@@ -83,7 +83,8 @@ import {
   type Overlay,
 } from '../map/overlay';
 import type BaseLayer from 'ol/layer/Base';
-import { placeTemplate, templateById, toTemplateData } from './templates';
+import { capturePreview, placeTemplate, templateById, toTemplateData } from './templates';
+import { rotateGroup } from './shapes';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
 import {
@@ -157,12 +158,15 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const source = useRef(
     new VectorSource({ features: geojson.readFeatures(plan.content.features) }),
   );
-  const serialize = () => JSON.stringify(geojson.writeFeaturesObject(source.current.getFeatures()));
+  // Schnappschuss für Rückgängig: Elemente und Ebenen
+  const serialize = (layers = layersRef.current) =>
+    JSON.stringify({ f: geojson.writeFeaturesObject(source.current.getFeatures()), l: layers });
   const history = useRef<History | null>(null);
   const select = useRef(new SelectInteraction());
   const modifyFeatures = useRef(new Collection<Feature>());
   const dragBox = useRef(new DragBox());
   const syncSelectionRef = useRef<() => void>(() => undefined);
+  const lastDrawEnd = useRef(0);
   const translate = useRef(new Translate({ layers: [] }));
   const areaSource = useRef(new VectorSource());
   const control = useRef<DrawControl>({ shift: false, lockedAngle: null });
@@ -202,6 +206,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   );
   const [activeLayer, setActiveLayer] = useState(planLayers[0]!.id);
   const [layersOpen, setLayersOpen] = useState(false);
+  const [panelsCollapsed, setPanelsCollapsed] = useState(false);
   const [layerCounts, setLayerCounts] = useState<Record<string, number>>(() => {
     const counts: Record<string, number> = {};
     for (const f of (plan.content.features as { features: { properties?: { layer?: string } }[] })
@@ -220,9 +225,21 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     layersRef.current = planLayers;
     activeLayerRef.current = activeLayer;
   });
+  // Sichtbarkeit/Reihenfolge der Ebenen geändert → Elemente neu zeichnen
+  useEffect(() => featureLayerRef.current?.changed(), [planLayers]);
   const [exportsRev, setExportsRev] = useState(0);
   /** Elemente, die gerade als Vorlage gespeichert werden (Dialog offen) */
-  const [saveTemplate, setSaveTemplate] = useState<Feature[] | null>(null);
+  const [saveTemplate, setSaveTemplate] = useState<{
+    features: Feature[];
+    preview?: string;
+  } | null>(null);
+  /** Vorlage speichern: vorher ohne Auswahlrahmen ein Vorschaubild aufnehmen */
+  const openSaveTemplate = async (features: Feature[]) => {
+    choose(null);
+    const preview = await capturePreview(mapRef.current!, features).catch(() => undefined);
+    choose(features);
+    setSaveTemplate({ features, preview });
+  };
   const [templatesRev, setTemplatesRev] = useState(0);
   const [responsibleId, setResponsibleId] = useState(plan.responsible_user_id);
   const areaTranslate = useRef(new Translate({ layers: [] }));
@@ -288,13 +305,11 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   };
   /** Ebenen ändern: neu zeichnen, nicht mehr bearbeitbare Elemente abwählen, speichern. */
   const updateLayers = (next: PlanLayer[]) => {
-    layersRef.current = next;
     setPlanLayers(next);
     if (!next.some((l) => l.id === activeLayer)) setActiveLayer(next[0]!.id);
-    featureLayerRef.current?.changed();
     const still = selection.filter((f) => editableIn(next, f));
     if (still.length !== selection.length) choose(still);
-    if (editable) schedule();
+    if (editable) commit(next); // Ebenen-Änderungen sind rückgängig machbar
   };
   /** Ebene löschen: ihre Elemente wandern in die erste verbleibende Ebene. */
   const deleteLayer = (id: string) => {
@@ -345,10 +360,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     }
     setLayerCounts(counts);
   };
-  const commit = () => {
+  const commit = (layers?: PlanLayer[]) => {
     countLayers();
     syncSelection(); // z. B. nach Sperren/Entsperren
-    history.current?.push(serialize());
+    history.current?.push(serialize(layers));
     syncHistory();
     schedule();
   };
@@ -362,7 +377,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     if (state === null) return;
     choose(null);
     source.current.clear();
-    source.current.addFeatures(geojson.readFeatures(JSON.parse(state)));
+    const snap = JSON.parse(state) as { f: object; l: PlanLayer[] };
+    source.current.addFeatures(geojson.readFeatures(snap.f));
+    setPlanLayers(snap.l);
+    if (!snap.l.some((l) => l.id === activeLayerRef.current)) setActiveLayer(snap.l[0]!.id);
     countLayers();
     syncHistory();
     schedule();
@@ -409,6 +427,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       style: selectedStyle,
       hitTolerance: 6,
       filter: (f) => editableIn(layersRef.current, f),
+      // Der letzte Klick einer Zeichnung kommt ~250 ms später noch als Einzelklick an → ignorieren
+      condition: (e) => singleClick(e) && Date.now() - lastDrawEnd.current > 400,
     });
     translate.current = new Translate({
       layers: [featureLayer],
@@ -662,6 +682,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       restore();
     });
     d.on('drawend', (e) => {
+      lastDrawEnd.current = Date.now();
       sketch.current = null;
       c.lockedAngle = null;
       setLocked(false);
@@ -860,6 +881,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         logo,
         signature,
         legend: legendFor(features),
+        pageLegend: (a) => legendFor(pageFeatures(a)),
         overview: signOverview(features),
         attribution: async (a) => {
           if (bg === 'blank') return '';
@@ -1217,155 +1239,196 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               bottom: 0,
               zIndex: 3,
               display: 'flex',
-              background: '#fff',
-              boxShadow: '-2px 0 8px rgba(0,0,0,0.08)',
+              background: panelsCollapsed ? undefined : '#fff',
+              boxShadow: panelsCollapsed ? undefined : '-2px 0 8px rgba(0,0,0,0.08)',
             }}
           >
-            {layersOpen && (
-              <LayersPanel
-                layers={planLayers}
-                active={activeLayer}
-                counts={layerCounts}
-                editable={editable}
-                onActive={setActiveLayer}
-                onChange={updateLayers}
-                onDelete={deleteLayer}
-              />
-            )}
-            {overlayOpen && (
-              <OverlayPanel
-                overlay={overlay}
-                editable={editable}
-                busy={overlayBusy}
-                error={overlayError}
-                calibStep={calib?.step ?? null}
-                onUpload={(f) => void uploadOverlay(f)}
-                onChange={(patch) => overlay && updateOverlay({ ...overlay, ...patch })}
-                onCalibrate={() => {
-                  setOverlayError(null);
-                  setCalib({ step: 0, pairs: [] });
-                }}
-                onCancelCalibrate={() => setCalib(null)}
-                onRemove={() => {
-                  void api(`/api/plans/${plan.id}/background-image`, 'DELETE');
-                  setOverlayImg(null);
-                  setCalib(null);
-                  updateOverlay(undefined);
-                }}
-              />
-            )}
-            {exportOpen && (
-              <ExportPanel
-                doc={doc}
-                update={updateDoc}
-                editable={editable}
-                userName={user.name}
-                responsibleId={responsibleId}
-                onResponsible={(id) => {
-                  setResponsibleId(id);
-                  void api(`/api/plans/${plan.id}`, 'PATCH', { responsibleUserId: id });
-                }}
-                legendCandidates={() => legendEntries(source.current.getFeatures())}
-                onAddArea={addArea}
-                onShowArea={showArea}
-                user={user}
-                planId={plan.id}
-                exportsRev={exportsRev}
-                onShowAreas={showAreas}
-                layers={planLayers}
-                onCsv={() => {
-                  const csv = overviewCsv(
-                    signOverview(source.current.getFeatures()),
-                    `${plan.project_name} – ${plan.name}`,
-                  );
-                  const a = document.createElement('a');
-                  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-                  a.download = `${plan.name}-Schilderuebersicht.csv`;
-                  a.click();
-                  URL.revokeObjectURL(a.href);
-                }}
-                onExport={() => void runExport()}
-                progress={progress}
-                error={error}
-              />
-            )}
-            {selected && !exportOpen && !overlayOpen && !layersOpen && (
-              <PropertiesPanel
-                onContinue={() => {
-                  continueRef.current = selected;
-                  setTool('signLine');
-                }}
-                key={(selected as unknown as { ol_uid: string }).ol_uid}
-                feature={selected}
-                editable={editable}
-                onChange={commit}
-                onDuplicate={() => duplicate([selected])}
-                onSaveTemplate={() => setSaveTemplate([selected])}
-                layers={planLayers}
-                onDelete={() => remove([selected])}
-              />
-            )}
-            {selection.length > 1 && !exportOpen && !overlayOpen && !layersOpen && (
-              <Stack
-                gap="xs"
-                p="xs"
-                w={260}
-                style={{ borderLeft: '1px solid #dee2e6' }}
-                data-testid="properties"
-              >
-                <Text fw={600}>{t('props.multi', { count: selection.length })}</Text>
-                <Text size="xs" c="dimmed">
-                  {t('props.multiHint')}
-                </Text>
-                {editable && (
-                  <MultiProps features={selection} layers={planLayers} onChange={commit} />
-                )}
-                {editable && (
-                  <Group gap="xs">
-                    <Button
-                      size="compact-xs"
-                      variant="default"
-                      onClick={() => setSaveTemplate(selection)}
-                    >
-                      {t('props.saveTemplate')}
-                    </Button>
-                    <Button
-                      size="compact-xs"
-                      variant="default"
-                      onClick={() => duplicate(selection)}
-                    >
-                      {t('props.duplicate')}
-                    </Button>
-                    <Button
-                      size="compact-xs"
-                      variant="default"
-                      onClick={() =>
-                        setLockedAll(selection, !selection.every((f) => f.get('locked')))
-                      }
-                    >
-                      {selection.every((f) => f.get('locked'))
-                        ? t('props.unlockAll')
-                        : t('props.lockAll')}
-                    </Button>
-                    <Button
-                      size="compact-xs"
-                      color="red"
-                      variant="light"
-                      onClick={() => remove(selection)}
-                    >
-                      {t('common.delete')}
-                    </Button>
-                  </Group>
-                )}
-              </Stack>
-            )}
+            <ActionIcon
+              variant="default"
+              size="md"
+              style={{ position: 'absolute', top: 8, left: -36 }}
+              aria-label={t(panelsCollapsed ? 'editor.expandPanel' : 'editor.collapsePanel')}
+              aria-expanded={!panelsCollapsed}
+              onClick={() => setPanelsCollapsed((c) => !c)}
+            >
+              {panelsCollapsed ? '‹' : '›'}
+            </ActionIcon>
+            <div style={{ display: panelsCollapsed ? 'none' : 'flex', height: '100%' }}>
+              {layersOpen && (
+                <LayersPanel
+                  layers={planLayers}
+                  active={activeLayer}
+                  counts={layerCounts}
+                  editable={editable}
+                  onActive={setActiveLayer}
+                  onChange={updateLayers}
+                  onDelete={deleteLayer}
+                />
+              )}
+              {overlayOpen && (
+                <OverlayPanel
+                  overlay={overlay}
+                  editable={editable}
+                  busy={overlayBusy}
+                  error={overlayError}
+                  calibStep={calib?.step ?? null}
+                  onUpload={(f) => void uploadOverlay(f)}
+                  onChange={(patch) => overlay && updateOverlay({ ...overlay, ...patch })}
+                  onCalibrate={() => {
+                    setOverlayError(null);
+                    setCalib({ step: 0, pairs: [] });
+                  }}
+                  onCancelCalibrate={() => setCalib(null)}
+                  onRemove={() => {
+                    void api(`/api/plans/${plan.id}/background-image`, 'DELETE');
+                    setOverlayImg(null);
+                    setCalib(null);
+                    updateOverlay(undefined);
+                  }}
+                />
+              )}
+              {exportOpen && (
+                <ExportPanel
+                  doc={doc}
+                  update={updateDoc}
+                  editable={editable}
+                  userName={user.name}
+                  responsibleId={responsibleId}
+                  onResponsible={(id) => {
+                    setResponsibleId(id);
+                    void api(`/api/plans/${plan.id}`, 'PATCH', { responsibleUserId: id });
+                  }}
+                  legendCandidates={() => legendEntries(source.current.getFeatures())}
+                  onAddArea={addArea}
+                  onShowArea={showArea}
+                  user={user}
+                  planId={plan.id}
+                  exportsRev={exportsRev}
+                  onShowAreas={showAreas}
+                  layers={planLayers}
+                  onCsv={() => {
+                    const csv = overviewCsv(
+                      signOverview(source.current.getFeatures()),
+                      `${plan.project_name} – ${plan.name}`,
+                    );
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(
+                      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+                    );
+                    a.download = `${plan.name}-Schilderuebersicht.csv`;
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                  }}
+                  onExport={() => void runExport()}
+                  progress={progress}
+                  error={error}
+                />
+              )}
+              {selected && !exportOpen && !overlayOpen && !layersOpen && (
+                <PropertiesPanel
+                  onContinue={() => {
+                    continueRef.current = selected;
+                    setTool('signLine');
+                  }}
+                  key={(selected as unknown as { ol_uid: string }).ol_uid}
+                  feature={selected}
+                  editable={editable}
+                  onChange={() => commit()}
+                  onDuplicate={() => duplicate([selected])}
+                  onSaveTemplate={() => void openSaveTemplate([selected])}
+                  layers={planLayers}
+                  onDelete={() => remove([selected])}
+                />
+              )}
+              {selection.length > 1 && !exportOpen && !overlayOpen && !layersOpen && (
+                <Stack
+                  gap="xs"
+                  p="xs"
+                  w={260}
+                  style={{ borderLeft: '1px solid #dee2e6' }}
+                  data-testid="properties"
+                >
+                  <Text fw={600}>{t('props.multi', { count: selection.length })}</Text>
+                  <Text size="xs" c="dimmed">
+                    {t('props.multiHint')}
+                  </Text>
+                  {editable && (
+                    <MultiProps
+                      features={selection}
+                      layers={planLayers}
+                      onChange={() => commit()}
+                    />
+                  )}
+                  {editable && (
+                    <Group gap={4}>
+                      <Text size="xs">{t('props.rotateGroup')}</Text>
+                      {[-15, 15].map((d) => (
+                        <ActionIcon
+                          key={d}
+                          variant="default"
+                          size="sm"
+                          aria-label={t(d < 0 ? 'props.rotateGroupLeft' : 'props.rotateGroupRight')}
+                          onClick={() => {
+                            rotateGroup(
+                              selection.filter((f) => !f.get('locked')),
+                              d,
+                            );
+                            commit();
+                          }}
+                        >
+                          {d < 0 ? '↺' : '↻'}
+                        </ActionIcon>
+                      ))}
+                    </Group>
+                  )}
+                  {editable && (
+                    <Group gap="xs">
+                      <Button
+                        size="compact-xs"
+                        variant="default"
+                        onClick={() => void openSaveTemplate(selection)}
+                      >
+                        {t('props.saveTemplate')}
+                      </Button>
+                      <Button
+                        size="compact-xs"
+                        variant="default"
+                        onClick={() => duplicate(selection)}
+                      >
+                        {t('props.duplicate')}
+                      </Button>
+                      <Button
+                        size="compact-xs"
+                        variant="default"
+                        onClick={() =>
+                          setLockedAll(selection, !selection.every((f) => f.get('locked')))
+                        }
+                      >
+                        {selection.every((f) => f.get('locked'))
+                          ? t('props.unlockAll')
+                          : t('props.lockAll')}
+                      </Button>
+                      <Button
+                        size="compact-xs"
+                        color="red"
+                        variant="light"
+                        onClick={() => remove(selection)}
+                      >
+                        {t('common.delete')}
+                      </Button>
+                    </Group>
+                  )}
+                </Stack>
+              )}
+            </div>
           </div>
         )}
       </div>
       {shareOpen && <ShareDialog planId={plan.id} onClose={() => setShareOpen(false)} />}
       {saveTemplate && (
         <SaveTemplateDialog
-          features={saveTemplate}
+          features={saveTemplate.features}
+          preview={saveTemplate.preview}
           onClose={() => setSaveTemplate(null)}
           onSaved={() => {
             setSaveTemplate(null);
@@ -1412,10 +1475,12 @@ async function dataUrl(url: string): Promise<string | undefined> {
 /** Ausgewählte Elemente unter einem Namen als Vorlage speichern (für alle in der Firma). */
 function SaveTemplateDialog({
   features,
+  preview,
   onClose,
   onSaved,
 }: {
   features: Feature[];
+  preview?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -1427,14 +1492,24 @@ function SaveTemplateDialog({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          api('/api/templates', 'POST', { name: name.trim(), data: toTemplateData(features) }).then(
-            onSaved,
-            () => setError(t('errors.internal')),
-          );
+          api('/api/templates', 'POST', {
+            name: name.trim(),
+            data: toTemplateData(features),
+            preview,
+          }).then(onSaved, () => setError(t('errors.internal')));
         }}
       >
         <Stack>
           <Text size="sm">{t('props.templateHint', { count: features.length })}</Text>
+          {preview && (
+            <img
+              src={preview}
+              alt={t('props.templatePreview')}
+              width={160}
+              height={100}
+              style={{ border: '1px solid #dee2e6' }}
+            />
+          )}
           <TextInput
             label={t('props.templateName')}
             required

@@ -32,6 +32,8 @@ export interface ExportJob {
   features: Feature[];
   /** Elemente eines Blatts (Ebenenauswahl); ohne = alle `features` */
   pageFeatures?: (area: ExportArea) => Feature[];
+  /** Legende je Blatt (nur dort gedruckte Zeichen); ohne = `legend` */
+  pageLegend?: (area: ExportArea) => LegendEntry[];
   settings: ExportSettings;
   planName: string;
   projectName: string;
@@ -173,7 +175,8 @@ async function drawMapPage(
     pdf.text(attr, f.x + 1.5, f.y + f.h - 1.2);
   }
   const tb = drawTitleBlock(pdf, job, area, f, toUtm32(center), index, pages, images);
-  if (job.settings.legend && job.legend.length) await drawLegend(pdf, job.legend, tb, f);
+  const legend = job.pageLegend?.(area) ?? job.legend;
+  if (job.settings.legend && legend.length) await drawLegend(pdf, legend, tb, f);
 }
 
 function drawNorthArrow(pdf: jsPDF, cx: number, cy: number, rotationDeg: number) {

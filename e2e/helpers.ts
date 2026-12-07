@@ -54,3 +54,27 @@ export async function placeSign(
   await map.click(pos);
   await expect(page.getByTestId('properties').getByText(new RegExp(`^${id} – `))).toBeVisible();
 }
+
+/** Fokus aus Eingabefeldern lösen, dann Platzieren beenden und Auswahl aufheben. */
+export async function blurEscape(page: Page) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+}
+
+/** Rahmenauswahl (Strg bzw. Cmd – WebKit meldet sich als Mac-Safari) relativ zur Kartenmitte. */
+export async function boxSelect(
+  page: Page,
+  browserName: string,
+  from: [number, number],
+  to: [number, number],
+) {
+  const b = (await page.getByTestId('map').boundingBox())!;
+  const mod = browserName === 'webkit' ? 'Meta' : 'Control';
+  await page.keyboard.down(mod);
+  await page.mouse.move(b.x + b.width / 2 + from[0], b.y + b.height / 2 + from[1]);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + to[0], b.y + b.height / 2 + to[1], { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.up(mod);
+}

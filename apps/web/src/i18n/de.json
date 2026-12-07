@@ -125,7 +125,9 @@
     "search": "Adresse oder Koordinaten suchen …",
     "noHits": "Keine Treffer",
     "rotation": "Kartendrehung",
-    "north": "Norden oben"
+    "north": "Norden oben",
+    "collapsePanel": "Seitenleiste einklappen",
+    "expandPanel": "Seitenleiste ausklappen"
   },
   "projects": {
     "title": "Pläne",
@@ -314,7 +316,11 @@
     "mixed": "unterschiedlich",
     "subText": "Text des Zusatzzeichens",
     "subPanel": "Zusatzzeichen mit eigenem Text",
-    "layer": "Ebene"
+    "layer": "Ebene",
+    "rotateGroup": "Gemeinsam drehen",
+    "rotateGroupLeft": "Auswahl 15° nach links drehen",
+    "rotateGroupRight": "Auswahl 15° nach rechts drehen",
+    "templatePreview": "Vorschau der Vorlage"
   },
   "export": {
     "open": "Export …",

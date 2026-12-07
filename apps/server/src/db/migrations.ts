@@ -164,4 +164,10 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  // Vorschaubild der Vorlagen (PNG als Data-URL, im Browser erzeugt)
+  '009_template_preview': {
+    async up(db: Kysely<unknown>) {
+      await db.schema.alterTable('templates').addColumn('preview', 'text').execute();
+    },
+  },
 };
