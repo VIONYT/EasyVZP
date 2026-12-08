@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { authed, createUser, login, testDb, type Session } from './helpers.js';
+import { PNG_BASE64, authed, createUser, login, testDb, type Session } from './helpers.js';
 
 const feature = (i: number) => ({
   type: 'Feature',
@@ -79,6 +79,11 @@ describe('Versionsverlauf', () => {
     versions = await s.list();
     expect(versions[0].elements).toBe(3); // Stand vor dem Wiederherstellen ist gesichert
 
+    // Lageplan-Bild: der neue Plan übernimmt es (die Lage steckt im Inhalt)
+    await s.db
+      .insertInto('plan_images')
+      .values({ plan_id: s.plan.id, data: Buffer.from(PNG_BASE64, 'base64'), mime: 'image/png' })
+      .execute();
     const copy = await s.call(
       s.anna,
       'POST',
@@ -91,6 +96,8 @@ describe('Versionsverlauf', () => {
     expect(copy.json().plan.name).toBe('Sperrung (Stand 08.12.2026)');
     const opened = (await s.call(s.anna, 'GET', `/api/plans/${copy.json().plan.id}`)).json().plan;
     expect(opened.content.features.features).toHaveLength(3);
+    const image = await s.call(s.anna, 'GET', `/api/plans/${opened.id}/background-image`);
+    expect(image.headers['content-type']).toBe('image/png');
   });
 
   it('hält den Mindestabstand ein und behält höchstens 50 Stände', async () => {

@@ -5,6 +5,7 @@ import { audit, type Db } from '../db/index.js';
 import { HttpError, name, parse, requireAdmin, requireUser, type User } from '../http.js';
 import { imageType } from '../images.js';
 import { snapshotPlan } from './versions.js';
+import { copyPlanImage } from './background.js';
 import { idParam, statusFields } from './projects.js';
 
 const LOCK_SECONDS = 90; // Heartbeat des Editors alle 30 s
@@ -311,17 +312,7 @@ export async function planRoutes(
       })
       .returning(PLAN_COLUMNS)
       .executeTakeFirstOrThrow();
-    // Lageplan-Bild mitkopieren (Kalibrierung steckt im Inhalt)
-    const image = await db
-      .selectFrom('plan_images')
-      .select(['data', 'mime'])
-      .where('plan_id', '=', id)
-      .executeTakeFirst();
-    if (image)
-      await db
-        .insertInto('plan_images')
-        .values({ plan_id: plan.id, ...image })
-        .execute();
+    await copyPlanImage(db, id, plan.id);
     return reply.code(201).send({ plan });
   });
 

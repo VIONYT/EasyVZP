@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { audit, type Db } from '../db/index.js';
 import { HttpError, parse, requireUser } from '../http.js';
 import { idParam } from './projects.js';
+import { copyPlanImage } from './background.js';
 
 export interface ExportOptions {
   dir: string;
@@ -169,16 +170,7 @@ export async function exportRoutes(
       .returning(['id', 'name'])
       .executeTakeFirstOrThrow();
     // shortcut: Lageplan-Bild wird im aktuellen Stand übernommen (nicht je Export gesichert)
-    const image = await db
-      .selectFrom('plan_images')
-      .select(['data', 'mime'])
-      .where('plan_id', '=', src.plan_id)
-      .executeTakeFirst();
-    if (image)
-      await db
-        .insertInto('plan_images')
-        .values({ plan_id: plan.id, ...image })
-        .execute();
+    await copyPlanImage(db, src.plan_id, plan.id);
     await audit(db, user.id, 'export_restored', { exportId: id, planId: plan.id });
     return reply.code(201).send({ plan });
   });

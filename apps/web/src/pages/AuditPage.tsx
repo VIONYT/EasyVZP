@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Group, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { api, type User } from '../api';
@@ -51,6 +51,7 @@ export function AuditPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const request = useRef(0);
   const [retention, setRetention] = useState<number | null>(null);
   const [ipDays, setIpDays] = useState(0);
 
@@ -64,8 +65,10 @@ export function AuditPage() {
     return `/api/admin/audit?${qs}`;
   };
   const fetchPage = (before?: number) => {
+    const n = ++request.current;
     return api<Page>(url(before)).then(
       (r) => {
+        if (n !== request.current) return; // ältere Antwort nach einem Filterwechsel verwerfen
         setEntries((prev) => (before ? [...prev, ...r.entries] : r.entries));
         setMore(r.more);
         setActions(r.actions);

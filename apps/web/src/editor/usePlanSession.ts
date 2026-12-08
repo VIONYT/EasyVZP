@@ -21,10 +21,14 @@ const csrf = () => document.cookie.match(/(?:^|; )easyvzp_csrf=([^;]*)/)?.[1] ??
  * Sperre (Heartbeat) und Autosave eines Plans.
  * `schedule()` nach jeder Änderung aufrufen; gespeichert wird entprellt mit Versionsprüfung.
  */
-export function usePlanSession(planId: string, initialVersion: number, getContent: () => unknown) {
+export function usePlanSession(
+  planId: string,
+  initialVersion: number,
+  getContent: () => unknown,
+  /** Sperr-Token dieses Editor-Fensters: Neuladen oder zweiter Tab übernimmt die Sperre sauber */
+  token: string,
+) {
   const [lock, setLock] = useState<Lock | null>(null);
-  // Sperr-Token dieses Editor-Fensters: Neuladen oder zweiter Tab übernimmt die Sperre sauber
-  const [token] = useState(() => crypto.randomUUID());
   const [state, setState] = useState<SaveState>('connecting');
   const version = useRef(initialVersion);
   const dirty = useRef(false);

@@ -637,7 +637,8 @@
       "versions_pruned": "Versions deleted",
       "audit_pruned": "Audit log cleaned up",
       "login_failed": "Sign-in failed",
-      "login_throttled": "Sign-in throttled"
+      "login_throttled": "Sign-in throttled",
+      "password_change_failed": "Password change failed"
     },
     "csv": "Download as CSV",
     "key": "Key",

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { audit, type DB, type Db } from '../db/index.js';
 import { HttpError, parse, requireUser } from '../http.js';
 import { idParam } from './projects.js';
+import { copyPlanImage } from './background.js';
 
 /** so viele Zwischenstände je Plan bleiben erhalten (die ältesten fallen weg) */
 export const KEEP_VERSIONS = 50;
@@ -110,7 +111,12 @@ export async function versionRoutes(app: FastifyInstance, { db }: { db: Db }) {
       await snapshotPlan(trx, id, user.id, body.lockToken, body.version, 0);
       const saved = await trx
         .updateTable('plans')
-        .set({ content: src.content, version: sql`version + 1`, updated_at: new Date() })
+        .set({
+          content: src.content,
+          version: sql`version + 1`,
+          updated_at: new Date(),
+          lock_expires_at: sql`now() + make_interval(secs => 90)`, // = LOCK_SECONDS (plans.ts), wie beim Speichern
+        })
         .where('id', '=', id)
         .where('version', '=', body.version)
         .where('locked_by', '=', user.id)
@@ -156,6 +162,8 @@ export async function versionRoutes(app: FastifyInstance, { db }: { db: Db }) {
       })
       .returning(['id', 'name'])
       .executeTakeFirstOrThrow();
+    // shortcut: Lageplan-Bild im aktuellen Stand (nicht je Zwischenstand gesichert), wie beim Export
+    await copyPlanImage(db, id, plan.id);
     return reply.code(201).send({ plan });
   });
 }

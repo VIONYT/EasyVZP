@@ -637,7 +637,8 @@
       "versions_pruned": "Zwischenstände gelöscht",
       "audit_pruned": "Protokoll bereinigt",
       "login_failed": "Anmeldung fehlgeschlagen",
-      "login_throttled": "Anmeldung gedrosselt"
+      "login_throttled": "Anmeldung gedrosselt",
+      "password_change_failed": "Passwortänderung fehlgeschlagen"
     },
     "csv": "Als CSV herunterladen",
     "key": "Schlüssel",

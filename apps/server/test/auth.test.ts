@@ -140,6 +140,28 @@ describe('Login und Session', () => {
 });
 
 describe('Startpasswort und Passwortwechsel', () => {
+  it('drosselt falsche aktuelle Passwörter beim Ändern (fremde Sitzung rät nicht durch)', async () => {
+    const { db, app } = await setup();
+    await createUser(db, 'anna@firma.de');
+    const s = await login(app, 'anna@firma.de');
+    const change = (current: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/auth/password',
+        headers: authed(s),
+        payload: { current, next: 'ganz-neues-passwort-1' },
+      });
+    for (let i = 0; i < 5; i++) expect((await change('falsch-geraten-' + i)).statusCode).toBe(400);
+    // auch das richtige Passwort hilft erst nach Ablauf der Sperre
+    expect((await change(PASSWORD)).statusCode).toBe(429);
+    const failed = await db
+      .selectFrom('audit_log')
+      .select('action')
+      .where('action', '=', 'password_change_failed')
+      .execute();
+    expect(failed).toHaveLength(5);
+  });
+
   it('sperrt alles außer Passwortwechsel, bis das Startpasswort geändert ist', async () => {
     const { db, app } = await setup();
     await createUser(db, 'neu@firma.de', 'user', { must_change_password: true });

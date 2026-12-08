@@ -37,7 +37,7 @@ async function scenario(appFor?: Awaited<ReturnType<typeof setup>>) {
   const putImage = (body: Buffer, type = 'image/png') =>
     app.inject({
       method: 'PUT',
-      url: `/api/plans/${plan.id}/background-image`,
+      url: `/api/plans/${plan.id}/background-image?token=anna-fenster-token-1`,
       headers: { ...authed(anna), 'content-type': type },
       payload: body,
     });
@@ -56,7 +56,17 @@ describe('Lageplan als Hintergrundbild', () => {
     expect((await call(anna, 'GET', `/api/plans/${copy.id}/background-image`)).statusCode).toBe(
       200,
     );
-    await call(anna, 'DELETE', `/api/plans/${plan.id}/background-image`);
+    // anderes Fenster derselben Person (anderes Token): darf nicht ändern
+    expect(
+      (
+        await call(
+          anna,
+          'DELETE',
+          `/api/plans/${plan.id}/background-image?token=altes-fenster-token-2`,
+        )
+      ).statusCode,
+    ).toBe(423);
+    await call(anna, 'DELETE', `/api/plans/${plan.id}/background-image?token=anna-fenster-token-1`);
     expect((await call(anna, 'GET', `/api/plans/${plan.id}/background-image`)).statusCode).toBe(
       404,
     );
@@ -71,14 +81,20 @@ describe('Lageplan als Hintergrundbild', () => {
     const ben = await login(app, 'ben@firma.de');
     const put = await app.inject({
       method: 'PUT',
-      url: `/api/plans/${plan.id}/background-image`,
+      url: `/api/plans/${plan.id}/background-image?token=anna-fenster-token-1`,
       headers: { ...authed(ben), 'content-type': 'image/png' },
       payload: PNG,
     });
     expect(put.statusCode).toBe(423);
-    expect((await call(ben, 'DELETE', `/api/plans/${plan.id}/background-image`)).statusCode).toBe(
-      423,
-    );
+    expect(
+      (
+        await call(
+          ben,
+          'DELETE',
+          `/api/plans/${plan.id}/background-image?token=anna-fenster-token-1`,
+        )
+      ).statusCode,
+    ).toBe(423);
   });
 });
 

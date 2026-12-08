@@ -18,11 +18,13 @@ import { fileToImageBlob, loadImage } from './overlayFile';
  */
 export function useOverlay({
   planId,
+  lockToken,
   initial,
   mapRef,
   onChange,
 }: {
   planId: string;
+  lockToken: string;
   initial: Overlay | undefined;
   mapRef: RefObject<OlMap | null>;
   onChange: () => void;
@@ -73,7 +75,7 @@ export function useOverlay({
     setOverlayBusy(true);
     try {
       const blob = await fileToImageBlob(file);
-      await api(`/api/plans/${planId}/background-image`, 'PUT', blob);
+      await api(`/api/plans/${planId}/background-image?token=${lockToken}`, 'PUT', blob);
       const url = URL.createObjectURL(blob);
       const img = await loadImage(url);
       URL.revokeObjectURL(url);
@@ -130,7 +132,7 @@ export function useOverlay({
   }, [calib]);
 
   const remove = () => {
-    void api(`/api/plans/${planId}/background-image`, 'DELETE');
+    void api(`/api/plans/${planId}/background-image?token=${lockToken}`, 'DELETE');
     setOverlayImg(null);
     setCalib(null);
     updateOverlay(undefined);

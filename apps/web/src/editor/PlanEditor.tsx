@@ -212,6 +212,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   // Speichern kommt erst aus usePlanSession (weiter unten); der Hook ruft es über diesen Ref
   const saveOverlay = useRef<() => void>(() => undefined);
+  // Sperr-Token dieses Editor-Fensters (Speichern und Lageplan ändern nur mit diesem Token)
+  const [lockToken] = useState(() => crypto.randomUUID());
   const {
     overlay,
     overlayImg,
@@ -227,6 +229,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     removeOverlay,
   } = useOverlay({
     planId: plan.id,
+    lockToken,
     initial: plan.content.overlay as Overlay | undefined,
     mapRef,
     onChange: () => saveOverlay.current(),
@@ -318,6 +321,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     plan.id,
     plan.version,
     content,
+    lockToken,
   );
   // Klick-Platzierung (Alternative zum Ziehen): gewähltes Schild per Klick auf die Karte setzen
   const [selectedSign, setSelectedSign] = useState<string | null>(null);
