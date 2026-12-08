@@ -8,6 +8,8 @@
   gesetzt werden.
 - **Login-Drosselung:** höchstens 10 Versuche je IP-Adresse und Minute und 5 Fehlversuche je Konto und IP in 15
   Minuten – so kann niemand ein fremdes Konto (etwa den Admin) durch absichtliche Fehlversuche aussperren.
+  Fehlversuche und Drosselungen stehen im Protokoll (Seite **Protokoll**, Aktion „Anmeldung fehlgeschlagen“
+  bzw. „Anmeldung gedrosselt“) – so fallen Angriffe auf.
   Hinter einem Proxy dafür `TRUST_PROXY=true` setzen, sonst sieht die App nur die Proxy-IP.
 - **Sitzungen:** zufälliger Schlüssel im Cookie (`HttpOnly`, `SameSite=Lax`, `Secure` bei HTTPS); in der Datenbank
   steht nur dessen SHA-256-Hash. Ende nach 12 Stunden Inaktivität, spätestens nach 30 Tagen, sofort beim

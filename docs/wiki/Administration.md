@@ -68,7 +68,9 @@ weiterarbeitet (sie sieht dann „Konflikt“).
 
 ## Protokoll
 
-Sicherheitsrelevante Vorgänge stehen in der Datenbanktabelle `audit_log`: Logins, Passwortänderungen, angelegte
+Sicherheitsrelevante Vorgänge stehen in der Datenbanktabelle `audit_log`: Logins, fehlgeschlagene Logins (mit
+eingegebener E-Mail, IP und Grund: `unknown_account`, `wrong_password` oder `inactive`; nie das Passwort),
+gedrosselte Logins (höchstens ein Eintrag je E-Mail/IP und Minute), Passwortänderungen, angelegte
 und geänderte Nutzer, Firmendaten und Logo, Status von Projekten und Plänen, Bereinigung, geleerter Papierkorb,
 Sperr-Übernahmen, Lese-Links, gelöschte Vorlagen und Exporte, wiederhergestellte Exporte und Zwischenstände, fremd
 verwendete Unterschriften (`signature_used`).

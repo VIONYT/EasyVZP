@@ -15,11 +15,22 @@ export async function authRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // aussperren. Verteiltes Raten bremsen Argon2id und die Mindestlänge von 12 Zeichen.
   const perAccount = new RateLimiter(5, 15 * 60_000);
   const accountKey = (email: string, ip: string) => `${email.toLowerCase()}|${ip}`;
+  // Drosselung je Konto/IP höchstens einmal pro Minute protokollieren (sonst füllt ein Angriff das Protokoll)
+  const throttleLogged = new Map<string, number>();
+  const logThrottle = async (email: string, ip: string) => {
+    const key = accountKey(email, ip);
+    if ((throttleLogged.get(key) ?? 0) > Date.now()) return;
+    if (throttleLogged.size > 10_000) throttleLogged.clear(); // shortcut: Speicher begrenzen, dann evtl. doppelt
+    throttleLogged.set(key, Date.now() + 60_000);
+    await audit(db, null, 'login_throttled', { email, ip });
+  };
 
   app.post('/api/auth/login', async (req, reply) => {
     const body = parse(loginBody, req.body);
-    if (!perIp.hit(req.ip) || !perAccount.hit(accountKey(body.email, req.ip)))
+    if (!perIp.hit(req.ip) || !perAccount.hit(accountKey(body.email, req.ip))) {
+      await logThrottle(body.email, req.ip);
       throw new HttpError(429, 'too_many_attempts');
+    }
     const user = await db
       .selectFrom('users')
       .selectAll()
@@ -30,6 +41,9 @@ export async function authRoutes(app: FastifyInstance, { db }: { db: Db }) {
       : await burnTime(body.password);
     if (!user || !ok || !user.active) {
       req.log.warn({ email: body.email, ip: req.ip }, 'Fehlgeschlagener Login'); // nie das Passwort loggen
+      // ohne Person (sie hat nichts getan); Grund nur für Admins sichtbar
+      const reason = !user ? 'unknown_account' : !ok ? 'wrong_password' : 'inactive';
+      await audit(db, null, 'login_failed', { email: body.email, ip: req.ip, reason });
       throw new HttpError(401, 'invalid_credentials');
     }
     perAccount.reset(accountKey(body.email, req.ip));

@@ -635,7 +635,9 @@
       "user_updated": "Nutzer geändert",
       "version_restored": "Zwischenstand wiederhergestellt",
       "versions_pruned": "Zwischenstände gelöscht",
-      "audit_pruned": "Protokoll bereinigt"
+      "audit_pruned": "Protokoll bereinigt",
+      "login_failed": "Anmeldung fehlgeschlagen",
+      "login_throttled": "Anmeldung gedrosselt"
     },
     "csv": "Als CSV herunterladen",
     "key": "Schlüssel",

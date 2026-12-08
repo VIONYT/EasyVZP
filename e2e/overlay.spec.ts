@@ -67,7 +67,8 @@ test('Lageplan: Bild hochladen und mit zwei Passpunkten einpassen', async ({
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'DXF + Lageplan (ZIP, UTM 32)' }).click(),
   ]);
-  expect(zip.suggestedFilename()).toBe(`Plan ${browserName}.zip`);
+  // WebKit meldet Leerzeichen im Downloadnamen als „_“
+  expect(zip.suggestedFilename()).toMatch(new RegExp(`^Plan[ _]${browserName}\\.zip$`));
   const files = unzipSync(readFileSync((await zip.path())!));
   const base = `Plan ${browserName}`;
   expect(Object.keys(files).sort()).toEqual(

@@ -57,6 +57,36 @@ describe('Login und Session', () => {
       });
     for (let i = 0; i < 5; i++) expect((await attempt()).statusCode).toBe(401);
     expect((await attempt()).statusCode).toBe(429);
+    expect((await attempt()).statusCode).toBe(429);
+    // Protokoll: jeder Fehlversuch, die Drosselung nur einmal je Minute; ohne Person, nie das Passwort
+    const log = await db
+      .selectFrom('audit_log')
+      .select(['action', 'actor_id', 'details'])
+      .orderBy('id')
+      .execute();
+    expect(log.map((e) => e.action)).toEqual([...Array(5).fill('login_failed'), 'login_throttled']);
+    expect(log[0]).toMatchObject({
+      actor_id: null,
+      details: { email: 'anna@firma.de', reason: 'wrong_password', ip: expect.any(String) },
+    });
+    expect(JSON.stringify(log)).not.toContain('falsch');
+    const unknown = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      remoteAddress: '198.51.100.9',
+      payload: { email: 'niemand@firma.de', password: 'egal-egal-egal' },
+    });
+    expect(unknown.statusCode).toBe(401);
+    const last = await db
+      .selectFrom('audit_log')
+      .select('details')
+      .orderBy('id', 'desc')
+      .executeTakeFirstOrThrow();
+    expect(last.details).toEqual({
+      email: 'niemand@firma.de',
+      ip: '198.51.100.9',
+      reason: 'unknown_account',
+    });
     // Fremde Fehlversuche sperren die echte Person (andere IP) nicht aus
     const real = await app.inject({
       method: 'POST',
