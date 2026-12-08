@@ -26,19 +26,26 @@ export async function backgroundRoutes(app: FastifyInstance, { db }: { db: Db })
       (_req, body, done) => done(null, body),
     );
 
-  app.put('/api/plans/:id/background-image', async (req) => {
-    requireUser(req);
-    const { id } = parse(idParam, req.params);
-    const body = req.body;
-    const mime = Buffer.isBuffer(body) ? imageType(body) : undefined;
-    if (!mime) throw new HttpError(400, 'image_type');
+  /** Ändern nur mit eigener Bearbeitungssperre – wie der Planinhalt (ein Bearbeiter je Plan). */
+  const requireLock = async (id: string, userId: string) => {
     const plan = await db
       .selectFrom('plans')
-      .select('status')
+      .select(['status', 'locked_by', 'lock_expires_at'])
       .where('id', '=', id)
       .executeTakeFirst();
     if (!plan) throw new HttpError(404, 'not_found');
     if (plan.status !== 'active') throw new HttpError(409, 'not_active');
+    if (plan.locked_by !== userId || !plan.lock_expires_at || plan.lock_expires_at < new Date())
+      throw new HttpError(423, 'not_locked');
+  };
+
+  app.put('/api/plans/:id/background-image', async (req) => {
+    const user = requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const body = req.body;
+    const mime = Buffer.isBuffer(body) ? imageType(body) : undefined;
+    if (!mime) throw new HttpError(400, 'image_type');
+    await requireLock(id, user.id);
     await db
       .insertInto('plan_images')
       .values({ plan_id: id, data: body as Buffer, mime })
@@ -56,8 +63,9 @@ export async function backgroundRoutes(app: FastifyInstance, { db }: { db: Db })
   });
 
   app.delete('/api/plans/:id/background-image', async (req) => {
-    requireUser(req);
+    const user = requireUser(req);
     const { id } = parse(idParam, req.params);
+    await requireLock(id, user.id);
     await db.deleteFrom('plan_images').where('plan_id', '=', id).execute();
     return { ok: true };
   });

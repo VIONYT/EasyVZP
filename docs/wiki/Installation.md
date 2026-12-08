@@ -99,7 +99,8 @@ bis 20 MB (Lageplan) bzw. `EXPORT_MAX_MB` (Export-PDF, Standard 200 MB) groß se
 Anfragegrößen im Proxy entsprechend einstellen (Nginx: `client_max_body_size`). HSTS setzt der Proxy, nicht die
 App.
 
-Ohne Proxy nur im internen Netz betreiben.
+Läuft der Proxy auf demselben Server, in `.env` `PORT=127.0.0.1:3000` setzen: Dann ist die App nur noch über den
+Proxy erreichbar und die Client-IP lässt sich nicht fälschen. Ohne Proxy nur im internen Netz betreiben.
 
 ## Was wo liegt
 

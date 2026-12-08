@@ -6,7 +6,8 @@
   Hashes werden beim nächsten Login automatisch neu berechnet. Mindestlänge 12 Zeichen.
 - **Startpasswörter** (neue Konten, Zurücksetzen) gelten nur bis zum ersten Login; dann muss ein eigenes Passwort
   gesetzt werden.
-- **Login-Drosselung:** höchstens 10 Versuche je IP-Adresse und Minute und 5 Fehlversuche je Konto in 15 Minuten.
+- **Login-Drosselung:** höchstens 10 Versuche je IP-Adresse und Minute und 5 Fehlversuche je Konto und IP in 15
+  Minuten – so kann niemand ein fremdes Konto (etwa den Admin) durch absichtliche Fehlversuche aussperren.
   Hinter einem Proxy dafür `TRUST_PROXY=true` setzen, sonst sieht die App nur die Proxy-IP.
 - **Sitzungen:** zufälliger Schlüssel im Cookie (`HttpOnly`, `SameSite=Lax`, `Secure` bei HTTPS); in der Datenbank
   steht nur dessen SHA-256-Hash. Ende nach 12 Stunden Inaktivität, spätestens nach 30 Tagen, sofort beim
@@ -22,13 +23,29 @@
 - Bilder (Logo, Unterschrift max. 512 KB; Lageplan max. 20 MB) werden am Dateiinhalt als PNG oder JPEG erkannt,
   nicht an der Endung. Vorlagen-Vorschauen nur als PNG.
 - Texte aus Plänen werden nie als HTML ausgegeben; CSV-Zellen werden gegen Formel-Einschleusung entschärft.
-- Der Kachel-Proxy akzeptiert nur feste Quellen und gültige Kachelnummern; Antworten werden auf Typ und Größe
+- Der Kachel-Proxy liefert nur an angemeldete Nutzer oder Empfänger eines gültigen Lese-Links (Cookie, gilt nur für
+  `/tiles`), akzeptiert nur feste Quellen und gültige Kachelnummern; Antworten werden auf Typ und Größe
   geprüft.
 
 ## Browser-Schutz
 
 Strenge Content-Security-Policy (nur eigene Quellen, keine fremden Skripte, kein Einbetten in fremde Seiten),
 weitere Sicherheits-Header über Helmet. HSTS setzt der Reverse-Proxy.
+
+## Bearbeitungssperre
+
+Planinhalt und Lageplan ändern nur, wer die Bearbeitungssperre des Plans hält (ein Bearbeiter je Plan).
+Umbenennen, Verschieben, Archivieren und die verantwortliche Person ändern alle Nutzer – alle sehen alle Projekte.
+
+## Bekannte, bewusst getragene Risiken
+
+- **Unterschriften:** Jede angemeldete Person kann die Unterschriften aller Nutzer abrufen, weil der Export im
+  Browser die Unterschrift der verantwortlichen Person ins PDF setzt. Nur vertrauenswürdige Personen anlegen.
+- **Gleiche Rechte für alle Nutzer:** Alle können alle Pläne lesen, Lese-Links erzeugen und widerrufen.
+- **Drosselung im Prozess:** Login-, Lese-Link- und Suchgrenzen gelten je App-Container (eine Instanz).
+- **Direkter Port hinter Proxy:** Mit `TRUST_PROXY=true` muss der App-Port vom Internet aus unerreichbar sein,
+  sonst lassen sich die Client-IP fälschen und die Drosselung umgehen. Läuft der Proxy auf demselben Server,
+  `PORT=127.0.0.1:3000` setzen; die Traefik-Vorlage veröffentlicht den Port gar nicht.
 
 ## Lese-Links
 

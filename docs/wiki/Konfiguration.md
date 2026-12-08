@@ -16,7 +16,7 @@ Ungültige Werte verhindern den Start; die Fehlermeldung nennt die Variable (`do
 | `ADMIN_EMAIL` | E-Mail des ersten Admins; nur beim allerersten Start (keine Konten vorhanden) | – |
 | `ADMIN_INITIAL_PASSWORD` | dessen Startpasswort (12–200 Zeichen); muss beim ersten Login geändert werden | – |
 | `EASYVZP_VERSION` | Image-Version, z. B. `0.1.0` | `latest` |
-| `PORT` | Port auf dem Server | `3000` |
+| `PORT` | Port auf dem Server; `127.0.0.1:3000` macht ihn nur lokal erreichbar (Reverse-Proxy auf demselben Server) | `3000` |
 | `TRUST_PROXY` | `true`, wenn ein Reverse-Proxy davor sitzt (Client-IP, HTTPS-Erkennung) | `false` |
 | `LOG_LEVEL` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` | `info` |
 | `TILE_UPSTREAM_CONCURRENCY` | gleichzeitige Anfragen je Kartendienst (1–16) | `4` |

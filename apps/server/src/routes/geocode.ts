@@ -29,6 +29,9 @@ export async function geocodeRoutes(app: FastifyInstance, opts: GeocodeOptions) 
   const cache = new Map<string, { at: number; hits: Hit[] }>();
   let queue: Promise<unknown> = Promise.resolve();
   let last = 0;
+  // Warteschlange begrenzen: sonst könnte eine Person mit vielen Anfragen alle anderen stundenlang aufhalten
+  let pending = 0;
+  const MAX_PENDING = 20;
 
   const lookup = (q: string) => {
     const run = queue.then(async () => {
@@ -61,7 +64,9 @@ export async function geocodeRoutes(app: FastifyInstance, opts: GeocodeOptions) 
     const key = q.toLowerCase();
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return { results: hit.hits };
-    const hits = await lookup(q);
+    if (pending >= MAX_PENDING) throw new HttpError(429, 'too_many_attempts');
+    pending++;
+    const hits = await lookup(q).finally(() => pending--);
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
     cache.set(key, { at: Date.now(), hits });
     return { results: hits };

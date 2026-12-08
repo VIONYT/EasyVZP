@@ -12,7 +12,8 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 - **Fehler** kommen als `{ "error": "<code>" }` mit passendem HTTP-Status, z. B. `400 invalid`,
   `401 unauthenticated`, `403 forbidden`, `403 csrf`, `404 not_found`, `409 version_conflict`, `423 not_locked`,
   `429 too_many_attempts`.
-- **Rechte:** *öffentlich* = ohne Anmeldung, *Nutzer* = angemeldet, *Admin* = Rolle Admin.
+- **Rechte:** *öffentlich* = ohne Anmeldung, *Nutzer* = angemeldet, *Admin* = Rolle Admin, *Nutzer/Lese-Link* =
+  angemeldet oder mit dem Cookie eines gültigen Lese-Links.
 
 ## Anmeldung und Profil
 
@@ -72,7 +73,7 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 | PATCH, DELETE | `/api/templates/:id` | Ersteller/Admin | umbenennen, Ordner ändern / löschen |
 | GET, POST | `/api/plans/:id/shares` | Nutzer | Lese-Links eines Plans / neuen Link (`{ days }`, Antwort einmalig mit Schlüssel) |
 | DELETE | `/api/shares/:id` | Nutzer | Lese-Link widerrufen |
-| GET | `/api/share/:token` | öffentlich | Plan über Lese-Link (gedrosselt) |
+| GET | `/api/share/:token` | öffentlich | Plan über Lese-Link (gedrosselt); setzt das Lese-Link-Cookie für `/tiles` |
 | GET | `/api/share/:token/background-image` | öffentlich | Lageplan über Lese-Link |
 | GET | `/api/share/:token/pdf` | öffentlich | neueste Export-PDF über Lese-Link |
 
@@ -90,12 +91,12 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 | Methode | Pfad | Recht | Zweck |
 |---|---|---|---|
 | GET | `/api/geocode?q=…` | Nutzer | Adresssuche (Nominatim, nur Deutschland) |
-| GET | `/tiles/basemap/style.json`, `/tiles/basemap/…` | öffentlich | Grundkarte: Stil, Vektorkacheln, Sprites, Schriften |
-| GET | `/tiles/dop/:z/:x/:y.jpg` | öffentlich | Luftbildkachel (Land automatisch) |
-| GET | `/tiles/attribution?bbox=…` | öffentlich | Quellenvermerke für einen Bereich |
+| GET | `/tiles/basemap/style.json`, `/tiles/basemap/…` | Nutzer/Lese-Link | Grundkarte: Stil, Vektorkacheln, Sprites, Schriften |
+| GET | `/tiles/dop/:z/:x/:y.jpg` | Nutzer/Lese-Link | Luftbildkachel (Land automatisch) |
+| GET | `/tiles/attribution?bbox=…` | Nutzer/Lese-Link | Quellenvermerke für einen Bereich |
 | GET | `/fonts/…` | öffentlich | Webschriften |
 | GET | `/catalog/…` | öffentlich | Schilderkatalog und SVGs |
 | GET | `/healthz` | öffentlich | Gesundheitsprüfung |
 
-Kacheln, Schriften und Katalog sind ohne Anmeldung abrufbar (feste Quellen, kein offener Proxy), damit
-Lese-Links funktionieren.
+Kartenkacheln gibt es nur mit Sitzung oder gültigem Lese-Link (sonst wäre der Server ein offener Proxy für die
+Luftbilder aller Länder). Schriften und Schilderkatalog sind statische Dateien und ohne Anmeldung abrufbar.

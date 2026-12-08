@@ -11,11 +11,14 @@ const passwordBody = z.object({ current: z.string().min(1).max(200), next: passw
 
 export async function authRoutes(app: FastifyInstance, { db }: { db: Db }) {
   const perIp = new RateLimiter(10, 60_000);
+  // je Konto *und* IP: sonst könnte jeder, der eine E-Mail kennt, das Konto (z. B. den Admin) dauerhaft
+  // aussperren. Verteiltes Raten bremsen Argon2id und die Mindestlänge von 12 Zeichen.
   const perAccount = new RateLimiter(5, 15 * 60_000);
+  const accountKey = (email: string, ip: string) => `${email.toLowerCase()}|${ip}`;
 
   app.post('/api/auth/login', async (req, reply) => {
     const body = parse(loginBody, req.body);
-    if (!perIp.hit(req.ip) || !perAccount.hit(body.email))
+    if (!perIp.hit(req.ip) || !perAccount.hit(accountKey(body.email, req.ip)))
       throw new HttpError(429, 'too_many_attempts');
     const user = await db
       .selectFrom('users')
@@ -29,7 +32,7 @@ export async function authRoutes(app: FastifyInstance, { db }: { db: Db }) {
       req.log.warn({ email: body.email, ip: req.ip }, 'Fehlgeschlagener Login'); // nie das Passwort loggen
       throw new HttpError(401, 'invalid_credentials');
     }
-    perAccount.reset(body.email);
+    perAccount.reset(accountKey(body.email, req.ip));
     if (needsRehash(user.password_hash)) {
       await db
         .updateTable('users')

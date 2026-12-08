@@ -46,7 +46,7 @@ describe('Login und Session', () => {
     expect(wrong.json()).toEqual(unknown.json());
   });
 
-  it('drosselt wiederholte Fehlversuche je Konto', async () => {
+  it('drosselt wiederholte Fehlversuche je Konto und IP', async () => {
     const { db, app } = await setup();
     await createUser(db, 'anna@firma.de');
     const attempt = () =>
@@ -57,6 +57,14 @@ describe('Login und Session', () => {
       });
     for (let i = 0; i < 5; i++) expect((await attempt()).statusCode).toBe(401);
     expect((await attempt()).statusCode).toBe(429);
+    // Fremde Fehlversuche sperren die echte Person (andere IP) nicht aus
+    const real = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      remoteAddress: '203.0.113.7',
+      payload: { email: 'anna@firma.de', password: PASSWORD },
+    });
+    expect(real.statusCode).toBe(200);
   });
 
   it('verlangt das CSRF-Token bei schreibenden Anfragen', async () => {

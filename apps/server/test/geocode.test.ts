@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { authed, createUser, login, testDb } from './helpers.js';
 
-function setupWith(fetchFn: typeof fetch) {
+function setupWith(fetchFn: typeof fetch, minIntervalMs = 300) {
   return testDb().then(async (db) => {
     const app = buildApp({
       db,
       logLevel: 'silent',
-      geocode: { url: 'https://nominatim.test', userAgent: 'test', minIntervalMs: 300, fetchFn },
+      geocode: { url: 'https://nominatim.test', userAgent: 'test', minIntervalMs, fetchFn },
     });
     await createUser(db, 'anna@firma.de');
     return { app, s: await login(app, 'anna@firma.de') };
@@ -47,5 +47,20 @@ describe('GET /api/geocode', () => {
     );
     const res = await app.inject({ url: '/api/geocode?q=Laatzen', headers: authed(s) });
     expect(res.statusCode).toBe(502);
+  });
+
+  it('begrenzt die Warteschlange: eine Person kann andere nicht stundenlang aufhalten', async () => {
+    const slow = (async () => {
+      await new Promise((r) => setTimeout(r, 50));
+      return new Response('[]', { headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    const { app, s } = await setupWith(slow, 1);
+    const codes = await Promise.all(
+      Array.from({ length: 25 }, (_, i) =>
+        app.inject({ url: `/api/geocode?q=Ort${i}`, headers: authed(s) }).then((r) => r.statusCode),
+      ),
+    );
+    expect(codes.filter((c) => c === 429)).toHaveLength(5);
+    expect(codes.filter((c) => c === 200)).toHaveLength(20);
   });
 });

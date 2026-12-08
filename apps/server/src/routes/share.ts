@@ -12,6 +12,30 @@ import { sendExportPdf } from './exports.js';
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const tokenParam = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
+/** Cookie des Lese-Links (nur für /tiles): erlaubt Empfängern ohne Konto, die Karte zu laden. */
+export const SHARE_COOKIE = 'easyvzp_share';
+
+/** Gültiger Lese-Link zum Token: nicht abgelaufen, Plan und Projekt aktiv. */
+export const findShare = (db: Db, token: string) =>
+  db
+    .selectFrom('share_links')
+    .innerJoin('plans', 'plans.id', 'share_links.plan_id')
+    .innerJoin('projects', 'projects.id', 'plans.project_id')
+    .select([
+      'plans.id',
+      'plans.name',
+      'plans.background',
+      'plans.content',
+      'projects.name as project_name',
+      'share_links.expires_at',
+    ])
+    .where('share_links.token_hash', '=', hash(token))
+    .where('share_links.expires_at', '>', sql<Date>`now()`)
+    .where('plans.status', '=', 'active')
+    // Projekt archiviert/im Papierkorb → Link wirkt nicht mehr
+    .where('projects.status', '=', 'active')
+    .executeTakeFirst();
+
 /** Lese-Links: ein Plan ohne Konto ansehen (z. B. Behörde, Bauherr), mit Ablaufdatum, widerrufbar. */
 export async function shareRoutes(
   app: FastifyInstance,
@@ -74,26 +98,9 @@ export async function shareRoutes(
   const resolve = async (ip: string, params: unknown) => {
     if (!perIp.hit(ip)) throw new HttpError(429, 'too_many_attempts');
     const { token } = parse(tokenParam, params);
-    const row = await db
-      .selectFrom('share_links')
-      .innerJoin('plans', 'plans.id', 'share_links.plan_id')
-      .innerJoin('projects', 'projects.id', 'plans.project_id')
-      .select([
-        'plans.id',
-        'plans.name',
-        'plans.background',
-        'plans.content',
-        'projects.name as project_name',
-        'share_links.expires_at',
-      ])
-      .where('share_links.token_hash', '=', hash(token))
-      .where('share_links.expires_at', '>', sql<Date>`now()`)
-      .where('plans.status', '=', 'active')
-      // Projekt archiviert/im Papierkorb → Link wirkt nicht mehr
-      .where('projects.status', '=', 'active')
-      .executeTakeFirst();
+    const row = await findShare(db, token);
     if (!row) throw new HttpError(404, 'not_found');
-    return row;
+    return { ...row, token };
   };
   const latestPdf = (planId: string) =>
     db
@@ -104,8 +111,16 @@ export async function shareRoutes(
       .orderBy('created_at', 'desc')
       .executeTakeFirst();
 
-  app.get('/api/share/:token', async (req) => {
-    const { id, ...plan } = await resolve(req.ip, req.params);
+  app.get('/api/share/:token', async (req, reply) => {
+    const { id, token, ...plan } = await resolve(req.ip, req.params);
+    // Karte des Lese-Links: Kacheln nur mit Sitzung oder gültigem Lese-Link (kein offener Proxy)
+    reply.setCookie(SHARE_COOKIE, token, {
+      path: '/tiles',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: req.protocol === 'https',
+      expires: plan.expires_at,
+    });
     const [image, pdf] = await Promise.all([
       db.selectFrom('plan_images').select('plan_id').where('plan_id', '=', id).executeTakeFirst(),
       latestPdf(id),

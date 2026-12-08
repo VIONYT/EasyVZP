@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { TileCache, UpstreamError, type Cached } from './cache.js';
 import { isValidTile, landAt } from './geo.js';
 import { BASEMAP, DOP, DOP_MAX_ZOOM } from './sources.js';
@@ -8,6 +8,9 @@ import type { Db } from '../db/index.js';
 import { HttpError, parse, requireAdmin, requireUser } from '../http.js';
 import { checkDop, type DopStatus } from './status.js';
 import { idParam } from '../routes/projects.js';
+import { SESSION_COOKIE, loadSession } from '../auth/session.js';
+import { SHARE_COOKIE, findShare } from '../routes/share.js';
+import { createHash } from 'node:crypto';
 
 // 1×1 transparentes PNG für Kacheln ohne Luftbild-Dienst.
 const EMPTY_PNG = Buffer.from(
@@ -44,6 +47,33 @@ export async function tileRoutes(app: FastifyInstance, opts: TileRouteOptions) {
   const timer = setInterval(() => void prune(), HOUR).unref();
   app.addHook('onClose', async () => clearInterval(timer));
   await app.register(fontRoutes);
+
+  // Kacheln nur mit Sitzung oder gültigem Lese-Link: sonst wäre der Server ein offener Proxy für die
+  // Luftbilder aller Länder (Bandbreite, Cache, Sperrung der Server-IP durch die Landesdienste).
+  const granted = new Map<string, number>(); // Hash des Cookies → gültig bis
+  const GRANT_MS = 60_000; // Widerruf/Abmeldung wirkt spätestens nach einer Minute
+  const allowed = async (req: FastifyRequest) => {
+    for (const name of [SESSION_COOKIE, SHARE_COOKIE]) {
+      const value = req.cookies[name];
+      if (!value) continue;
+      const key = createHash('sha256').update(`${name}:${value}`).digest('hex');
+      if ((granted.get(key) ?? 0) > Date.now()) return true;
+      const ok =
+        name === SESSION_COOKIE
+          ? (await loadSession(opts.db!, req), !!req.user)
+          : !!(await findShare(opts.db!, value));
+      if (ok) {
+        if (granted.size > 10_000) granted.clear();
+        granted.set(key, Date.now() + GRANT_MS);
+        return true;
+      }
+    }
+    return false;
+  };
+  app.addHook('onRequest', async (req) => {
+    if (req.url.startsWith('/tiles/') && opts.db && !(await allowed(req)))
+      throw new HttpError(401, 'unauthenticated');
+  });
 
   // Vorab-Laden: Plan-Ausdehnung + 1 km, im Hintergrund und gedrosselt (Research.md §1)
   app.post('/api/plans/:id/prefetch', async (req, reply) => {
