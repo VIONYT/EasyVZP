@@ -58,3 +58,37 @@ test('Verantwortliche Person: abgelehnte Auswahl wird nicht übernommen', async 
   ).toBeVisible();
   await expect(select).toHaveValue('');
 });
+
+test('Favoriten: schnell nacheinander gesetzt, beide landen auf dem Server', async ({
+  page,
+  browserName,
+}) => {
+  await newBlankPlan(page, `Favoriten ${browserName}`, `Plan ${browserName}`);
+  // erste Speicherung künstlich verzögern: ohne Reihenfolge überholt die zweite sie
+  let first = true;
+  await page.route('**/api/me/favorites', async (route) => {
+    if (route.request().method() === 'PUT' && first) {
+      first = false;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    return route.continue();
+  });
+  const search = page.getByLabel('Zeichen suchen (Nummer oder Name)');
+  await search.fill('250');
+  await page.getByRole('button', { name: 'Zeichen 250 zu den Favoriten' }).click();
+  await search.fill('205');
+  await page.getByRole('button', { name: 'Zeichen 205 zu den Favoriten' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Zeichen 205 aus den Favoriten entfernen' }),
+  ).toBeVisible();
+  await page.waitForTimeout(2500); // beide Anfragen abgeschlossen
+  const saved = await page.evaluate(
+    async () => (await (await fetch('/api/me/favorites')).json()).favorites,
+  );
+  expect(saved).toEqual(expect.arrayContaining(['250', '205']));
+  // aufräumen (Favoriten gehören zum gemeinsamen Admin-Konto der Tests)
+  await page.unroute('**/api/me/favorites');
+  await page.getByRole('button', { name: 'Zeichen 205 aus den Favoriten entfernen' }).click();
+  await search.fill('250');
+  await page.getByRole('button', { name: 'Zeichen 250 aus den Favoriten entfernen' }).click();
+});

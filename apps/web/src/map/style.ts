@@ -81,6 +81,12 @@ export interface PointProps {
   sizeM?: number;
   label?: string;
 }
+/** Farbe und Füllung einer Fläche (Karte, PDF, DXF); Arbeitsbereich ohne Angaben: rot schraffiert. */
+export const areaLook = (p: Pick<AreaProps, 'style' | 'color' | 'fill'>) => ({
+  color: p.color ?? (p.style === 'workArea' ? '#d32f2f' : '#1c1c1c'),
+  fill: p.fill ?? (p.style === 'workArea' ? 'hatch' : 'none'),
+});
+
 /** Strich/Lücke gestrichelter Linien in Metern (Fahrbahnmarkierung als Leitlinie 3/6 m). */
 export const dashMeters = (style?: string): [number, number] =>
   style === 'roadMarking' ? [3, 6] : [1.5, 1.5];
@@ -299,8 +305,7 @@ function lineStyles(p: LineProps, g: LineString, resolution: number): Style[] {
 function areaStyles(p: AreaProps, g: Polygon, resolution: number): Style[] {
   const ring = g.getCoordinates()[0]!;
   const lat = latFromY(ring[0]![1]!);
-  const color = p.color ?? (p.style === 'workArea' ? '#d32f2f' : '#1c1c1c');
-  const fillMode = p.fill ?? (p.style === 'workArea' ? 'hatch' : 'none');
+  const { color, fill: fillMode } = areaLook(p);
   const styles = [
     new Style({
       stroke: new Stroke({ color, width: Math.max(1.5, px(p.widthM ?? 0.15, lat, resolution)) }),

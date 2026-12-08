@@ -5,7 +5,7 @@ import type Polygon from 'ol/geom/Polygon';
 import { groundArea, placeAlongLine } from '@easyvzp/shared';
 import { parseSub, signById } from '../catalog';
 import { utm32 } from '../map/proj';
-import { dashMeters } from '../map/style';
+import { areaLook, dashMeters, type AreaProps } from '../map/style';
 import { layerOf, type PlanLayer } from '../editor/planLayers';
 import type { GraphicItem } from './signGraphic';
 import { pixelToWorld, type Overlay } from '../map/overlay';
@@ -315,8 +315,9 @@ export function planDxf(
       }
       case 'area': {
         const ring = (geom as Polygon).getCoordinates()[0]!.slice(0, -1);
+        const { color: areaColor, fill } = areaLook(p as AreaProps);
+        color = aci(areaColor); // Umriss, Schraffur und Füllung in der Farbe der Fläche
         poly(ring, true);
-        const fill = p.fill ?? (p.style === 'workArea' ? 'hatch' : 'none');
         if (fill === 'hatch') {
           // Abstand 1 m, bei großen Flächen weiter (höchstens ~200 Linien quer)
           const spacing = Math.max(1, Math.sqrt(groundArea(ring)) / 200);

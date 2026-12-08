@@ -236,7 +236,6 @@ function placeImage(pdf: jsPDF, img: Img, b: Box) {
   );
 }
 
-/** Feld mit kleiner Überschrift und Wert (eine Zeile, zu lange Werte werden gekürzt). */
 /** Zelle mit Beschriftung; der Wert wird eingepasst (kleiner, umbrochen, notfalls mit „…“). */
 function cell(pdf: jsPDF, b: Box, label: string, value: string, size = 8) {
   pdf.setFont('helvetica', 'normal');

@@ -14,6 +14,7 @@ import {
   worldFile,
 } from '../src/export/dxf';
 import { initialOverlay, pixelToWorld } from '../src/map/overlay';
+import { areaLook } from '../src/map/style';
 import { utm32 } from '../src/map/proj';
 import { toUtm32 } from '../src/map/proj';
 
@@ -286,6 +287,29 @@ describe('Schildformen aus dem Katalog', () => {
     expect(dist).toBeCloseTo(1 + h, 2);
     expect(+sub['20']!).toBeLessThan(+main['20']!);
     expect(dxf).toContain('BLOCK\r\n8\r\n0\r\n2\r\nVZ_1020-30');
+  });
+});
+
+describe('Flächen ohne Farbe/Füllung', () => {
+  it('Arbeitsbereich wird wie auf der Karte rot schraffiert (gemeinsame Regel für Karte, PDF, DXF)', () => {
+    expect(areaLook({ style: 'workArea' })).toEqual({ color: '#d32f2f', fill: 'hatch' });
+    expect(areaLook({ style: 'area' })).toEqual({ color: '#1c1c1c', fill: 'none' });
+    expect(areaLook({ style: 'workArea', color: '#1565c0', fill: 'solid' })).toEqual({
+      color: '#1565c0',
+      fill: 'solid',
+    });
+    const dxf = planDxf(
+      [
+        new Feature({
+          geometry: new Polygon([[at(0, 0), at(10, 0), at(10, 10), at(0, 10), at(0, 0)]]),
+          kind: 'area',
+          style: 'workArea',
+        }),
+      ],
+      layers,
+    );
+    expect(entity(dxf, 'POLYLINE')['62']).toBe('1');
+    expect(entity(dxf, 'LINE')['62']).toBe('1');
   });
 });
 

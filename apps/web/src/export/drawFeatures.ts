@@ -15,6 +15,7 @@ import {
   type TextProps,
   type PointProps,
   dashMeters,
+  areaLook,
 } from '../map/style';
 import { locale } from '../i18n';
 
@@ -123,8 +124,7 @@ function drawLine(pdf: jsPDF, p: LineProps, coords: number[][], f: Frame) {
 
 function drawArea(pdf: jsPDF, p: AreaProps, ring: number[][], f: Frame) {
   const pts = ring.slice(0, -1).map(f.toPaper);
-  const color = p.color ?? '#1c1c1c';
-  const fill = p.fill ?? 'none';
+  const { color, fill } = areaLook(p);
   if (fill === 'solid') {
     pdf.saveGraphicsState();
     pdf.setGState(new GState({ opacity: 0.33 }));

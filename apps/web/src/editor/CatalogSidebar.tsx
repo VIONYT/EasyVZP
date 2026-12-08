@@ -55,10 +55,20 @@ export function CatalogSidebar({
     void loadCatalog().then(setSigns);
     void api<{ favorites: string[] }>('/api/me/favorites').then((r) => setFavorites(r.favorites));
   }, []);
+  // nacheinander speichern: sonst kann eine ältere Liste die neuere auf dem Server überholen
+  const favSave = useRef<Promise<unknown>>(Promise.resolve());
   const toggleFavorite = (id: string) => {
     const next = favorites.includes(id) ? favorites.filter((f) => f !== id) : [...favorites, id];
     setFavorites(next);
-    void api('/api/me/favorites', 'PUT', { favorites: next }).catch(() => setFavorites(favorites));
+    favSave.current = favSave.current
+      .then(() => api('/api/me/favorites', 'PUT', { favorites: next }))
+      .catch(() =>
+        // gescheitert: Stand vom Server übernehmen statt einer veralteten Liste
+        api<{ favorites: string[] }>('/api/me/favorites').then(
+          (r) => setFavorites(r.favorites),
+          () => undefined,
+        ),
+      );
   };
 
   const shown = useMemo(() => {
