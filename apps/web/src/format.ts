@@ -7,3 +7,12 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 ** 3) return `${n(bytes / 1024 ** 2)} MB`;
   return `${n(bytes / 1024 ** 3)} GB`;
 }
+
+/** Text als Datei herunterladen. */
+export function download(text: string, type: string, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}

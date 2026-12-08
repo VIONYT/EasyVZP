@@ -106,6 +106,10 @@ describe('Schilderübersicht als CSV', () => {
     expect(lines[3]).toBe(';Absperrung;12,5;m');
     expect(lines[4]).toBe('tafel-gelb;"\'=HYPERLINK(""x"")";1;Stk.');
   });
+  it('csv: Zeilenumbrüche in Zellen werden eingeschlossen, Kommas nicht (deutsch)', async () => {
+    const { csv } = await import('../src/export/model');
+    expect(csv([['a\nb', 'x, y', '-1']])).toBe('\uFEFF"a\nb";x, y;\'-1\r\n');
+  });
   it('englisch: Komma, Dezimalpunkt, englische Kopfzeile', async () => {
     const { overviewCsv } = await import('../src/export/model');
     await i18n.changeLanguage('en');

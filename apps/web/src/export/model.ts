@@ -233,18 +233,22 @@ export function signOverview(features: Feature[]): OverviewRow[] {
  * Zellen, die mit = + - @ beginnen, werden entschärft (keine Formeln aus Planinhalten).
  */
 export function overviewCsv(rows: OverviewRow[], title: string): string {
-  const sep = locale() === 'de-DE' ? ';' : ',';
-  const cell = (v: string) => {
-    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return /[;,"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-  };
   const num = (v: number) =>
     v.toLocaleString(locale(), { maximumFractionDigits: 1, useGrouping: false });
   const t = (k: string) => i18n.t(`pdf.${k}`);
-  const lines = [
-    [cell(title)],
-    [t('csvSign'), t('csvName'), t('csvQuantity'), t('csvUnit')].map(cell),
-    ...rows.map((r) => [cell(r.signId ?? ''), cell(r.label), num(r.amount), r.unit]),
-  ];
-  return '\uFEFF' + lines.map((l) => l.join(sep)).join('\r\n') + '\r\n';
+  return csv([
+    [title],
+    [t('csvSign'), t('csvName'), t('csvQuantity'), t('csvUnit')],
+    ...rows.map((r) => [r.signId ?? '', r.label, num(r.amount), r.unit]),
+  ]);
+}
+
+/** Zeilen als CSV für Excel (Trenner, BOM und Formel-Entschärfung wie bei overviewCsv). */
+export function csv(lines: string[][]): string {
+  const sep = locale() === 'de-DE' ? ';' : ',';
+  const cell = (v: string) => {
+    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    return safe.includes(sep) || /["\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  return '\uFEFF' + lines.map((l) => l.map(cell).join(sep)).join('\r\n') + '\r\n';
 }

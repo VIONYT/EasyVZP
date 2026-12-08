@@ -39,6 +39,7 @@ import { fromLonLat, toLonLat } from 'ol/proj';
 import { Fill, Stroke, Style, Text as TextStyle } from 'ol/style';
 import 'ol/ol.css';
 import { api, type User } from '../api';
+import { download } from '../format';
 import { createBackground, type Basemap } from '../map/layers';
 import { featureStyle, selectedStyle } from '../map/style';
 import {
@@ -159,15 +160,6 @@ function readClipboard(): Template['data'] | null {
   } catch {
     return null;
   }
-}
-
-/** Text als Datei herunterladen. */
-function download(text: string, type: string, name: string) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(a.href);
 }
 
 function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {

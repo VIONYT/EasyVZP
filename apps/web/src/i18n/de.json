@@ -634,6 +634,9 @@
       "user_updated": "Nutzer geändert",
       "version_restored": "Zwischenstand wiederhergestellt",
       "versions_pruned": "Zwischenstände gelöscht"
-    }
+    },
+    "csv": "Als CSV herunterladen",
+    "key": "Schlüssel",
+    "file": "Protokoll"
   }
 }

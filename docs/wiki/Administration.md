@@ -74,7 +74,9 @@ Sperr-Übernahmen, Lese-Links, gelöschte Vorlagen und Exporte, wiederhergestell
 verwendete Unterschriften (`signature_used`).
 
 Admins sehen es in der Oberfläche unter **Protokoll**: neueste Einträge zuerst (je 100, „Ältere laden“), filterbar nach
-Aktion, Person und Zeitraum (Tage in Ortszeit des Browsers). Nutzer-IDs in den Details erscheinen als Name, solange
+Aktion, Person und Zeitraum (Tage in Ortszeit des Browsers). **Als CSV herunterladen** speichert alle Einträge zum
+aktuellen Filter (nicht nur die angezeigten) als CSV für Excel – mit Zeit, Person, Aktion, Schlüssel der Aktion
+(z. B. `login`) und Details. Nutzer-IDs in den Details erscheinen als Name, solange
 das Konto existiert; Einträge gelöschter Konten stehen unter „System / gelöschtes Konto“. Direkt in der Datenbank
 z. B. mit:
 

@@ -634,6 +634,9 @@
       "user_updated": "User changed",
       "version_restored": "Version restored",
       "versions_pruned": "Versions deleted"
-    }
+    },
+    "csv": "Download as CSV",
+    "key": "Key",
+    "file": "audit-log"
   }
 }
