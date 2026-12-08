@@ -4,7 +4,7 @@ import Point from 'ol/geom/Point';
 import LineString from 'ol/geom/LineString';
 import Polygon from 'ol/geom/Polygon';
 import { fromLonLat } from 'ol/proj';
-import { aci, dxfLayerName, hatchLines, planDxf, signShape } from '../src/export/dxf';
+import { aci, dxfLayerName, hatchLines, planDxf, signShape, trapezoids } from '../src/export/dxf';
 import { toUtm32 } from '../src/map/proj';
 
 const at = (dx: number, dy: number, lonLat = [9.8, 52.3]) => {
@@ -65,7 +65,7 @@ describe('DXF-Export', () => {
     expect(p[3]).toEqual(['1', 'AC1009']);
     expect(types.at(-1)).toBe('EOF');
     expect(types.filter((t) => t === 'SECTION')).toHaveLength(4); // HEADER, TABLES, BLOCKS, ENTITIES
-    expect(types.filter((t) => t === 'POLYLINE')).toHaveLength(3); // 2 Linien + Fläche
+    expect(types.filter((t) => t === 'POLYLINE')).toHaveLength(4); // Absperrung (weiß + rot), Linie, Fläche
     expect(types.filter((t) => t === 'TEXT')).toHaveLength(3); // 250 im Block + zwei Zeilen
     expect(types.indexOf('BLOCK')).toBeLessThan(types.indexOf('INSERT'));
   });
@@ -83,7 +83,7 @@ describe('DXF-Export', () => {
 
   it('Strichlinie als Linientyp, Schraffur als Linien, Umlaute, Layer', () => {
     expect(dxf).toContain('LTYPE\r\n2\r\nEVZP_3_6\r\n70\r\n0');
-    expect(entity(dxf, 'POLYLINE', 1)['6']).toBe('EVZP_3_6');
+    expect(entity(dxf, 'POLYLINE', 2)['6']).toBe('EVZP_3_6');
     const hatch = types.filter((t) => t === 'LINE').length;
     // 10 × 10 Mercator-Einheiten = ca. 6,1 × 6,1 m: Diagonale 8,6 m, Abstand 1 m → 8–9 Linien
     expect(hatch).toBeGreaterThanOrEqual(8);
@@ -91,7 +91,13 @@ describe('DXF-Export', () => {
     expect(dxf).toContain('Stra\\U+00DFe');
     expect([...dxf].every((c) => c.charCodeAt(0) < 128)).toBe(true);
     expect(dxf).toContain('2_BAUPHASE_1_SUED_\r\n70\r\n0\r\n62\r\n-7');
-    expect(dxf).toContain('POLYLINE\r\n8\r\n2_BAUPHASE_1_SUED_\r\n62\r\n1\r\n66\r\n1');
+    // Absperrung rot-weiß: weiße Linie, darüber rot gestrichelt 1,5/1,5 m
+    expect(entity(dxf, 'POLYLINE', 0)).toMatchObject({ '8': '2_BAUPHASE_1_SUED_', '62': '255' });
+    expect(entity(dxf, 'POLYLINE', 1)).toMatchObject({
+      '62': '1',
+      '6': 'EVZP_1_5_1_5',
+      '40': '0.8',
+    });
   });
 
   it('Drehung mit Meridiankonvergenz: in Berlin weicht Gitternord ca. 3,5° ab', () => {
@@ -138,6 +144,37 @@ describe('DXF-Export', () => {
 });
 
 describe('Schildformen aus dem Katalog', () => {
+  it('Farbfüllung als SOLID-Trapeze, die die Fläche genau abdecken', () => {
+    // L-Form: 10 × 10 ohne das Viertel oben rechts = 75
+    const ring = [
+      [0, 0],
+      [10, 0],
+      [10, 5],
+      [5, 5],
+      [5, 10],
+      [0, 10],
+    ];
+    const area = trapezoids(ring).reduce(
+      (sum, [a, b, c, d]) => sum + ((b![0]! - a![0]! + d![0]! - c![0]!) / 2) * (c![1]! - a![1]!),
+      0,
+    );
+    expect(area).toBeCloseTo(75);
+    const dxf = planDxf(
+      [
+        new Feature({
+          geometry: new Polygon([[at(0, 0), at(10, 0), at(5, 10), at(0, 0)]]),
+          kind: 'area',
+          style: 'area',
+          fill: 'solid',
+          color: '#1565c0',
+        }),
+      ],
+      layers,
+    );
+    expect(entity(dxf, 'SOLID')).toMatchObject({ '62': '5' });
+    expect(Object.keys(entity(dxf, 'SOLID'))).toEqual(expect.arrayContaining(['13', '23']));
+  });
+
   it('Gefahr Dreieck, Z 205 umgekehrt, Z 206 Achteck, Z 306 Raute, Vorschrift rund, sonst Rechteck', async () => {
     const { readFileSync } = await import('node:fs');
     const json = readFileSync(new URL('../../../catalog/catalog.json', import.meta.url), 'utf8');
@@ -156,5 +193,31 @@ describe('Schildformen aus dem Katalog', () => {
     expect(oneWay.shape).toBe('rect');
     expect(oneWay.w).toBe(1);
     expect(oneWay.h).toBeCloseTo(1 / 2.7, 1);
+  });
+
+  it('Zusatzzeichen als eigene Blöcke unter dem Schild, so breit wie das Schild', () => {
+    const dxf = planDxf(
+      [
+        new Feature({
+          geometry: new Point(at(0, 0)),
+          kind: 'sign',
+          signId: '250',
+          sizeM: 2,
+          subSigns: ['1020-30', 'gibtsnicht'],
+        }),
+      ],
+      layers,
+    );
+    const [main, sub] = [entity(dxf, 'INSERT', 0), entity(dxf, 'INSERT', 1)];
+    // unbekanntes Zeichen fehlt wie auf der Karte
+    expect(dxf.split('\r\nINSERT\r\n')).toHaveLength(3);
+    expect(sub['2']).toBe('VZ_1020-30');
+    expect(sub['41']).toBe('2'); // Breite des Hauptschilds
+    const { h } = signShape('1020-30');
+    // unter dem Schild: halbe Schildhöhe + halbe Zusatzzeichenhöhe, gedreht um die Konvergenz
+    const dist = Math.hypot(+sub['10']! - +main['10']!, +sub['20']! - +main['20']!);
+    expect(dist).toBeCloseTo(1 + h, 2);
+    expect(+sub['20']!).toBeLessThan(+main['20']!);
+    expect(dxf).toContain('BLOCK\r\n8\r\n0\r\n2\r\nVZ_1020-30');
   });
 });

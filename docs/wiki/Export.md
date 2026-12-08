@@ -68,13 +68,16 @@ CAD-Programm öffnet:
 - je **Planebene ein DXF-Layer**; ausgeblendete Ebenen sind ausgeschaltet
 - **Schilder als Blöcke** `VZ_<Nummer>`: Umriss (Dreieck, umgekehrtes Dreieck, Achteck, Raute, Kreis oder
   Rechteck) mit Zeichennummer; Größe und Drehung stehen an der Einfügung, Drehungen sind auf Gitternord
-  umgerechnet. Zusatzzeichen und Tafeltexte als Text.
+  umgerechnet. **Zusatzzeichen** sind eigene Blöcke darunter, so breit wie das Schild und mitgedreht;
+  Tafeltexte stehen als Text im Schild.
 - Linien und Flächen als Polylinien mit Strichbreite; gestrichelte Linien als eigener Linientyp in Metern;
   Schraffuren als 45°-Linien
+- **Absperrung rot-weiß**: weiße Polylinie, darüber rot gestrichelt (1,5 m / 1,5 m)
+- **Farbfüllung** als gefüllte Flächen (SOLID) in der Farbe der Fläche – deckend, nicht durchscheinend
+  wie auf der Karte
 - Farben auf die AutoCAD-Grundfarben gerundet
 
-Nicht enthalten: Schildgrafiken (nur Umriss), Farbfüllungen, das rot-weiße Muster der Absperrung, Kartenhintergrund
-und Lageplan.
+Nicht enthalten: Schildgrafiken (nur Umriss), Kartenhintergrund und Lageplan.
 
 ## Frühere Exporte
 

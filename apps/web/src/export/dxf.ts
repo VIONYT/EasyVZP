@@ -132,6 +132,37 @@ export function hatchLines(ring: number[][], spacing: number): number[][][] {
   return out;
 }
 
+/**
+ * Fläche als Trapeze [unten links, unten rechts, oben links, oben rechts] für SOLID (R12 kennt kein
+ * HATCH): Streifen zwischen den y-Werten der Ecken; darin schneiden sich die Kanten nicht.
+ */
+export function trapezoids(ring: number[][]): number[][][] {
+  const ys = [...new Set(ring.map((p) => p[1]!))].sort((a, b) => a - b);
+  const xAt = (a: number[], b: number[], y: number) =>
+    a[0]! + ((y - a[1]!) / (b[1]! - a[1]!)) * (b[0]! - a[0]!);
+  const out: number[][][] = [];
+  for (let k = 0; k + 1 < ys.length; k++) {
+    const [y0, y1] = [ys[k]!, ys[k + 1]!];
+    const ym = (y0 + y1) / 2;
+    const cuts = ring
+      .flatMap((a, i) => {
+        const b = ring[(i + 1) % ring.length]!;
+        return a[1]! <= ym !== b[1]! <= ym ? [[xAt(a, b, y0), xAt(a, b, y1)]] : [];
+      })
+      .sort((p, q) => p[0]! + p[1]! - q[0]! - q[1]!);
+    for (let i = 0; i + 1 < cuts.length; i += 2) {
+      const [l, r] = [cuts[i]!, cuts[i + 1]!];
+      out.push([
+        [l[0]!, y0],
+        [r[0]!, y0],
+        [l[1]!, y1],
+        [r[1]!, y1],
+      ]);
+    }
+  }
+  return out;
+}
+
 /** Winkel (Grad, im Uhrzeigersinn) von Gitternord (UTM) zu geographisch Nord an einem Punkt. */
 function convergence(p: number[]): number {
   const [e0, n0] = utm32(p);
@@ -142,8 +173,9 @@ function convergence(p: number[]): number {
 /**
  * Plan als DXF (R12, ASCII) in UTM 32 / ETRS89 (Meter): je Planebene ein DXF-Layer, ausgeblendete
  * Ebenen ausgeschaltet. Linien/Flächen als Polylinien (Linienbreite = Strichbreite, gestrichelt als
- * Linientyp), Schraffuren als Einzellinien, Schilder als Block je Zeichen (Umriss + Nummer, Größe und
- * Drehung am INSERT, Meridiankonvergenz berücksichtigt), Texte als TEXT.
+ * Linientyp, Absperrung rot-weiß), Schraffuren als Einzellinien, Farbfüllung als SOLID-Trapeze,
+ * Schilder und Zusatzzeichen als Block je Zeichen (Umriss + Nummer, Größe und Drehung am INSERT,
+ * Meridiankonvergenz berücksichtigt), Texte als TEXT.
  */
 export function planDxf(features: Feature[], layers: PlanLayer[]): string {
   let out: (string | number)[] = [];
@@ -178,13 +210,21 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
     if (widthM) g(40, widthM, 41, widthM);
     vertices(coords.map(utm32), layer);
   };
-  const text = (p: number[], s: string, h: number, rotation = 0, dy = 0) => {
-    const [e, n] = utm32(p);
+  /** Text mittig an [e, n] (UTM) */
+  const text = ([e, n]: number[], s: string, h: number, rotation = 0) => {
     head('TEXT');
     // 72 = 4: mittig am Ausrichtungspunkt (11/21)
-    g(10, e!, 20, n! - dy, 40, h, 1, esc(s), 50, rotation, 72, 4, 11, e!, 21, n! - dy);
+    g(10, e!, 20, n!, 40, h, 1, esc(s), 50, rotation, 72, 4, 11, e!, 21, n!);
   };
-  /** `inner`: Text einer eigenen Tafel (im Schild), `subs`: Zusatzzeichen darunter */
+  const panelText = (t?: string) => t?.split('\n').join(' ');
+  /** Block-Einfügung an [e, n] (UTM), `scale` = längere Seite in m, `label`: Text einer eigenen Tafel */
+  const insert = (id: string, at: number[], scale: number, rot: number, label?: string) => {
+    if (!blocks.has(id)) blocks.set(id, dxfName(`VZ_${id}`));
+    head('INSERT');
+    g(2, blocks.get(id)!, 10, at[0]!, 20, at[1]!, 41, scale, 42, scale, 50, rot);
+    if (label) text(at, label, scale / 6, rot);
+  };
+  /** Schild mit Zusatzzeichen darunter (gleiche Breite, wie signStack in map/style.ts) */
   const sign = (
     p: number[],
     sizeM: number,
@@ -194,15 +234,34 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
     inner?: string,
   ) => {
     const rot = -(rotation + convergence(p)); // DXF: gegen den Uhrzeigersinn, Gitternord
-    if (!blocks.has(id)) blocks.set(id, dxfName(`VZ_${id}`));
-    head('INSERT');
-    g(2, blocks.get(id)!);
-    xy(p);
-    g(41, sizeM, 42, sizeM, 50, rot);
-    if (inner) text(p, inner, sizeM / 6, rot);
-    subs.forEach((l, i) => text(p, l, sizeM / 5, rot, sizeM / 2 + ((i + 1) * sizeM) / 4));
+    const [e, n] = utm32(p);
+    insert(id, [e!, n!], sizeM, rot, panelText(inner));
+    const { w, h } = signShape(id);
+    const r = (rot * Math.PI) / 180;
+    const down = [Math.sin(r), -Math.cos(r)]; // „nach unten“ im gedrehten Schild
+    const width = w * sizeM;
+    let offset = (h * sizeM) / 2;
+    for (const entry of subs) {
+      const sub = parseSub(entry);
+      if (!signById(sub.id)) continue; // wie auf der Karte
+      const shape = signShape(sub.id);
+      const sh = (width * shape.h) / shape.w;
+      const d = offset + sh / 2;
+      insert(
+        sub.id,
+        [e! + down[0]! * d, n! + down[1]! * d],
+        Math.max(width, sh),
+        rot,
+        panelText(sub.text),
+      );
+      offset += sh;
+    }
   };
-  const panelText = (t?: string) => t?.split('\n').join(' ');
+  const ltypeOf = ([dash, gap]: [number, number]) => {
+    const name = dxfName(`EVZP_${dash}_${gap}`.replace(/\./g, '_'));
+    ltypes.set(name, [dash, gap]);
+    return name;
+  };
 
   for (const f of features) {
     const p = f.getProperties();
@@ -211,12 +270,7 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
     const geom = f.getGeometry();
     switch (p.kind) {
       case 'sign': {
-        const subs = ((p.subSigns as string[] | undefined) ?? []).map((s) => {
-          const { id, text } = parseSub(s);
-          return panelText(text) ?? id;
-        });
-        const pt = (geom as Point).getCoordinates();
-        sign(pt, p.sizeM, p.signId, p.rotation, subs, panelText(p.text));
+        sign((geom as Point).getCoordinates(), p.sizeM, p.signId, p.rotation, p.subSigns, p.text);
         break;
       }
       case 'signLine': {
@@ -228,14 +282,18 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
         break;
       }
       case 'line': {
-        let ltype: string | undefined;
-        if (p.dashed) {
-          const [dash, gap] = dashMeters(p.style);
-          ltype = dxfName(`EVZP_${dash}_${gap}`.replace(/\./g, '_'));
-          ltypes.set(ltype, [dash, gap]);
+        const coords = (geom as LineString).getCoordinates();
+        if (p.style === 'barrier') {
+          // rot-weiß wie auf der Karte: weiße Linie, darüber rote Striche 1,5 m
+          const width = p.widthM ?? 0.8;
+          color = 255;
+          poly(coords, false, width);
+          color = 1;
+          poly(coords, false, width, ltypeOf(dashMeters(p.style)));
+          break;
         }
         const width = p.style === 'ruler' ? 0 : (p.widthM ?? 0);
-        poly((geom as LineString).getCoordinates(), false, width, ltype);
+        poly(coords, false, width, p.dashed ? ltypeOf(dashMeters(p.style)) : undefined);
         break;
       }
       case 'area': {
@@ -249,6 +307,12 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
             head('LINE');
             g(10, a![0]!, 20, a![1]!, 11, b![0]!, 21, b![1]!);
           }
+        } else if (fill === 'solid') {
+          // SOLID-Ecken in der Reihenfolge 1, 2, 4, 3
+          for (const q of trapezoids(ring.map(utm32))) {
+            head('SOLID');
+            q.forEach(([x, y], i) => g(10 + i, x!, 20 + i, y!));
+          }
         }
         break;
       }
@@ -260,11 +324,10 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
       }
       case 'text': {
         const h = p.sizeM ?? 1.5;
+        const [e, n] = utm32((geom as Point).getCoordinates());
         String(p.text ?? '')
           .split('\n')
-          .forEach(
-            (line, i) => line && text((geom as Point).getCoordinates(), line, h, 0, i * h * 1.4),
-          );
+          .forEach((line, i) => line && text([e!, n! - i * h * 1.4], line, h));
         break;
       }
     }
