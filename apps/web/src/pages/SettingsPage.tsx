@@ -7,6 +7,7 @@ import {
   Image,
   NumberInput,
   Stack,
+  Table,
   Text,
   TextInput,
   Textarea,
@@ -20,6 +21,65 @@ import { useError } from './useError';
 
 const FIELDS = ['companyName', 'vatId', 'approvalNumber', 'email'] as const;
 type Settings = Company;
+
+interface DopStatus {
+  code: string;
+  name: string;
+  ok: boolean;
+  ms: number;
+  error?: string;
+}
+
+/** Admins: alle Luftbild-Dienste der Länder mit einem Testbild prüfen. */
+function DopCheck() {
+  const { t } = useTranslation();
+  const [services, setServices] = useState<DopStatus[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { error, capture } = useError();
+  return (
+    <Stack gap="xs" data-testid="dop-check">
+      <Title order={3}>{t('settings.dopTitle')}</Title>
+      <Text size="sm" c="dimmed">
+        {t('settings.dopHint')}
+      </Text>
+      <Button
+        w="fit-content"
+        variant="default"
+        loading={busy}
+        onClick={async () => {
+          setBusy(true);
+          await capture(async () =>
+            setServices((await api<{ services: DopStatus[] }>('/api/admin/dop-status')).services),
+          );
+          setBusy(false);
+        }}
+      >
+        {t('settings.dopCheck')}
+      </Button>
+      {error && (
+        <Alert color="red" role="alert">
+          {error}
+        </Alert>
+      )}
+      {services && (
+        <Table striped withTableBorder fz="sm">
+          <Table.Tbody>
+            {services.map((x) => (
+              <Table.Tr key={x.code}>
+                <Table.Td>{x.name}</Table.Td>
+                <Table.Td c={x.ok ? 'green' : 'red'}>
+                  {x.ok ? `✓ ${t('settings.dopOk')}` : `✗ ${t('settings.dopFailed')}`}
+                </Table.Td>
+                <Table.Td>{(x.ms / 1000).toFixed(1)} s</Table.Td>
+                <Table.Td style={{ wordBreak: 'break-word' }}>{x.error}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      )}
+    </Stack>
+  );
+}
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -181,6 +241,7 @@ export function SettingsPage() {
           </Button>
         )}
       </Group>
+      <DopCheck />
     </Stack>
   );
 }

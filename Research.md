@@ -67,7 +67,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | DOP Niedersachsen und Bayern | ✅ funktionieren über Proxy, Lizenz **CC BY 4.0** (Quellenvermerk „© LGLN (Jahr)“ bzw. „© Bayerische Vermessungsverwaltung (Jahr)“), Weitergabe/Cache erlaubt |
 | basemap.de-Vektorkacheln + Stil über Proxy | ✅ (Stil, Kacheln, Sprites, Glyphen); Kacheln nur bis z15, darüber Overzoom |
 | `svg2pdf.js` für Schilder-SVGs | ✅ für einfache SVGs (eigenes Z 250); Wikimedia-SVGs noch offen (M4) |
-| DOP-Dienste NRW, HE, MV, ST, TH per `GetCapabilities` prüfen (Kandidaten in §4) | offen (Netzwerkfreigabe nötig) |
+| DOP-Dienste NRW, HE, MV, ST, TH per `GetCapabilities` prüfen (Kandidaten in §4) | ✅ seit M5 angebunden; am 2026-12-08 alle 16 Länder per GetMap geprüft (M21) |
 | Lizenzen der übrigen Landesdienste | offen |
 | Nominatim-Nutzungsregeln | offen (M5) |
 | Einheitliche Maße der Schilder-SVGs | offen (M4) |
@@ -132,6 +132,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U55 | Englisch (M18) | ✅ | Sprache je Browser in `localStorage` (`easyvzp.lang`), Wechsel lädt die Seite neu. Katalog-Schildnamen bleiben deutsch (amtliche StVO-Bezeichnungen). Englische CSV mit Komma und Dezimalpunkt. Offen: Standard-Ebenenname „Standard“ und Server-Dateinamen sind nicht übersetzt |
 | U56 | DXF-Export (M19) | ⚠️ | Schilder nur als Kreis + Zeichennummer, keine Schildgrafik; Drehwinkel ohne Meridiankonvergenz (im Osten Deutschlands bis ca. 3° Abweichung); Linienarten (gestrichelt) und Schraffuren nicht übernommen; Lageplan/Hintergrund nicht enthalten. In echten CAD-Programmen (AutoCAD, BricsCAD, LibreCAD, QGIS) noch von Hand prüfen |
 | U57 | Firmen-Vorgaben (M20) | ✅ | Startort wird beim Speichern der Firmendaten über die Adresssuche als Koordinate abgelegt (kein Nachschlagen beim Anlegen eines Plans). Standard-Beschreibung wird beim Export eingesetzt, nicht in den Plan geschrieben. Schildergröße gilt nur für neu gesetzte Einzelschilder |
+| U58 | Luftbild-Ausfälle (M21) | ⚠️ | Prüfung am 2026-12-08: 15 von 16 Landesdiensten liefern Bilder; **Baden-Württemberg** (LGL, `WMS_LGL-BW_ATKIS_DOP_20_C`, auch Graustufen- und INSPIRE-Dienst) meldet „Dataset IMAGES_DOP_20_RGB not found“ – Störung beim Anbieter, Ebene steht weiter in GetCapabilities. Admins prüfen alle Dienste in den Firmendaten; Editor und PDF-Export warnen bei fehlenden Kacheln. Kein automatischer Ersatzdienst (bundesweites DOP des BKG ist nicht frei). BW später erneut prüfen |
 | U10 | Diese Entwicklungsumgebung: Node braucht `NODE_USE_ENV_PROXY=1`, Docker-Builds den Proxy-Zusatz | — | nur Sitzungsthema, kein Code |
 
 ---
@@ -253,7 +254,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 - **Kartendienste (alle offen nutzbar):**
   - Grundkarte: **basemap.de Vektor** `sgx.geodatenzentrum.de/gdz_basemapde_vektor/tiles/v2/bm_web_de_3857/{z}/{x}/{y}.pbf` (BKG, CC BY 4.0); Alternative OpenFreeMap/OpenMapTiles
   - **Luftbilder (DOP20) per WMS:** BY `geoservices.bayern.de/od/wms/dop/v1/dop20`, BW `owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C`, BE `gdi.berlin.de/services/wms/dop_2025_fruehjahr`, BB `isk.geobasis-bb.de/mapproxy/dop20c/service/wms`, HB `geodienste.bremen.de/wms_dop_lb`, HH `geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt`, NI `opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms`, RP `geo4.service24.rlp.de/wms/rp_dop20.fcgi`, SL `geoportal.saarland.de/freewms/truedop`, SN `geodienste.sachsen.de/wms_geosn_dop-rgb/guest`, SH `dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD`
-  - **Kandidaten, noch zu prüfen (§0.4):** NRW `https://www.wms.nrw.de/geobasis/wms_nw_dop` (Layer `nw_dop_rgb`), ST `https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest` (Layer `lsa_lvermgeo_dop20_2`), HE (Layer `he_dop_rgb`, URL offen), MV (Layer `mv_dop`, alte URL `http://www.geodaten-mv.de/dienste/adv_dop`), TH (Layer `th_dop`, URL offen)
+  - **Seit M5 angebunden (früher Kandidaten):** NRW `https://www.wms.nrw.de/geobasis/wms_nw_dop` (Layer `nw_dop_rgb`), ST `https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest` (Layer `lsa_lvermgeo_dop20_2`), HE (Layer `he_dop_rgb`, URL offen), MV (Layer `mv_dop`, alte URL `http://www.geodaten-mv.de/dienste/adv_dop`), TH (Layer `th_dop`, URL offen)
   - Geocoding: Nominatim · Street View: Google Maps Embed API (Key nötig)
 - **Backend-Endpunkte** (Hinweis auf Funktionen): `signplans`, `favorite-signs`, `commonly-used-signs`, `saved-texts`, `selection-templates`, `exports`, `user-settings`, `custom-map-sources`, `signplan/automatic-planning`, `dwg-import/convert`.
 

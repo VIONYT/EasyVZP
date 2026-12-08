@@ -68,7 +68,12 @@
     "uploadLogo": "Upload logo (PNG/JPEG, max. 512 KB)",
     "startHint": "Search an address and confirm with Enter; new map plans start there.",
     "signSize": "Default sign size",
-    "signSizeHint": "Longer side of newly placed signs; empty = 6 m."
+    "signSizeHint": "Longer side of newly placed signs; empty = 6 m.",
+    "dopTitle": "Aerial imagery services of the states",
+    "dopHint": "Requests a small test image from every state service (bypassing the tile cache). If a service fails, aerial imagery is missing there on the map and in the PDF.",
+    "dopCheck": "Check now",
+    "dopOk": "available",
+    "dopFailed": "disrupted"
   },
   "users": {
     "title": "Users",
@@ -133,7 +138,9 @@
     "north": "North up",
     "collapsePanel": "Collapse side panel",
     "expandPanel": "Expand side panel",
-    "stale": "The plan is free now but was changed in the meantime. Please reload to continue with the current version."
+    "stale": "The plan is free now but was changed in the meantime. Please reload to continue with the current version.",
+    "tileError": "Aerial imagery partly unavailable: the state service is not responding or reports an error.",
+    "toBasemap": "Switch to map"
   },
   "projects": {
     "title": "Plans",
@@ -388,7 +395,8 @@
     "csv": "Sign schedule as Excel (CSV)",
     "restore": "Open as new plan",
     "layers": "Layers on this sheet",
-    "dxf": "DXF for CAD (UTM 32)"
+    "dxf": "DXF for CAD (UTM 32)",
+    "missingTiles": "Aerial tiles are missing in the PDF (state service disrupted, white areas there). Please create it again later or choose the “Map” background."
   },
   "overlay": {
     "open": "Site plan",

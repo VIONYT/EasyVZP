@@ -35,6 +35,8 @@ export interface Company {
 }
 
 export interface ExportJob {
+  /** Luftbildkachel fehlte (Landesdienst gestört); das PDF hat dort eine weiße Fläche */
+  onTileError?: () => void;
   areas: ExportArea[];
   background: Basemap | 'blank';
   /** kalibrierter Lageplan (sichtbar), wird mit dem Hintergrund gerastert */
@@ -125,6 +127,7 @@ async function drawMapPage(
         job.settings.dpi ?? defaultDpi(area.paper),
         r,
         job.overlay && overlayLayer(job.overlay.overlay, job.overlay.img),
+        job.onTileError,
       )
     : null;
   try {

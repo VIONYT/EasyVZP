@@ -238,6 +238,8 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const areaTranslate = useRef(new Translate({ layers: [] }));
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Hintergrund, bei dem Luftbildkacheln nicht luden (Landesdienst gestört) */
+  const [tileError, setTileError] = useState<Basemap | null>(null);
   const [selection, setSelection] = useState<Feature[]>([]);
   const selected = selection.length === 1 ? selection[0]! : null;
   const [allSigns, setAllSigns] = useState<SignEntry[]>([]);
@@ -653,7 +655,10 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
 
   useEffect(() => {
     if (plan.background === 'map')
-      mapRef.current?.getLayers().setAt(0, createBackground(background));
+      mapRef.current?.getLayers().setAt(
+        0,
+        createBackground(background, true, () => setTileError(background)),
+      );
   }, [background, plan.background]);
 
   const addArea = () => {
@@ -707,6 +712,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   const startExport = async () => {
     setError(null);
     setProgress(0);
+    let missing = false;
     try {
       const stored = await runExport({
         plan,
@@ -718,9 +724,11 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         responsibleId,
         snapshot: content(),
         onProgress: setProgress,
+        onTileError: () => (missing = true),
       });
       if (stored) setExportsRev((n) => n + 1);
-      else setError(t('export.saveFailed'));
+      const problems = [!stored && t('export.saveFailed'), missing && t('export.missingTiles')];
+      setError(problems.filter(Boolean).join(' ') || null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -918,6 +926,23 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                 {t('editor.takeover')}
               </Button>
             )}
+          </Group>
+        </Alert>
+      )}
+      {tileError === 'dop' && background === 'dop' && (
+        <Alert
+          color="yellow"
+          py={6}
+          radius={0}
+          withCloseButton
+          onClose={() => setTileError(null)}
+          data-testid="tile-error"
+        >
+          <Group gap="sm">
+            <Text size="sm">{t('editor.tileError')}</Text>
+            <Button size="compact-xs" variant="default" onClick={() => setBackground('basemap')}>
+              {t('editor.toBasemap')}
+            </Button>
           </Group>
         </Alert>
       )}

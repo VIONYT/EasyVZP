@@ -20,6 +20,7 @@ export interface RunExportInput {
   /** Planinhalt zum Zeitpunkt des Exports (Datensatz + Plan-JSON im PDF) */
   snapshot: unknown;
   onProgress: (percent: number) => void;
+  onTileError?: () => void;
 }
 
 /** Legende mit abgewählten/umbenannten Einträgen aus dem Export-Panel. */
@@ -80,6 +81,7 @@ export async function runExport(i: RunExportInput): Promise<boolean> {
     },
     snapshot: i.snapshot,
     onProgress: (d, n) => i.onProgress(Math.round((d / n) * 100)),
+    onTileError: i.onTileError,
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

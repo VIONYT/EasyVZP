@@ -9,7 +9,12 @@ const DOP_MIN_ZOOM = 13;
 export type Basemap = 'basemap' | 'dop';
 
 /** Alle Kartenquellen laufen über den eigenen Server (Research.md §1, Datenschutz). */
-export function createBackground(kind: Basemap, overviewFallback = true): BaseLayer {
+export function createBackground(
+  kind: Basemap,
+  overviewFallback = true,
+  /** Luftbildkachel nicht ladbar (Landesdienst gestört) */
+  onTileError?: () => void,
+): BaseLayer {
   const basemap = () =>
     new MapboxVectorLayer({
       styleUrl: new URL('/tiles/basemap/style.json', location.origin).href,
@@ -18,6 +23,7 @@ export function createBackground(kind: Basemap, overviewFallback = true): BaseLa
   const dop = new TileLayer({
     source: new XYZ({ url: '/tiles/dop/{z}/{x}/{y}.jpg', maxZoom: 20, crossOrigin: 'anonymous' }),
   });
+  if (onTileError) dop.getSource()!.on('tileloaderror', onTileError);
   if (!overviewFallback) return dop;
   // Landesdienste liefern bei Übersichtszooms nichts Sinnvolles (U16) → darunter die Grundkarte zeigen
   dop.setMinZoom(DOP_MIN_ZOOM);

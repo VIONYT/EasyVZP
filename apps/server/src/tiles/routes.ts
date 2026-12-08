@@ -5,7 +5,8 @@ import { BASEMAP, DOP, DOP_MAX_ZOOM } from './sources.js';
 import { fontRoutes } from './fonts.js';
 import { Prefetcher, basemapTile, dopTile, planBounds, prefetchTiles } from './prefetch.js';
 import type { Db } from '../db/index.js';
-import { HttpError, parse, requireUser } from '../http.js';
+import { HttpError, parse, requireAdmin, requireUser } from '../http.js';
+import { checkDop, type DopStatus } from './status.js';
 import { idParam } from '../routes/projects.js';
 
 // 1×1 transparentes PNG für Kacheln ohne Luftbild-Dienst.
@@ -23,6 +24,8 @@ export interface TileRouteOptions {
   maxBytes?: number;
   /** Obergrenze Vorab-Laden je Plan */
   prefetchMaxTiles?: number;
+  /** nur für Tests: Abruf der Dienst-Prüfung */
+  fetchFn?: typeof fetch;
   /** wird intern von buildApp gesetzt (Plan-Inhalt für das Vorab-Laden) */
   db?: Db;
 }
@@ -139,6 +142,15 @@ export async function tileRoutes(app: FastifyInstance, opts: TileRouteOptions) {
       );
     },
   );
+
+  // Admin: alle Landesdienste mit einem Testbild prüfen; Ergebnis 30 s wiederverwenden (kein Dauerfeuer)
+  let last: { at: number; result: Promise<DopStatus[]> } | null = null;
+  app.get('/api/admin/dop-status', async (req) => {
+    requireAdmin(req);
+    if (!last || Date.now() - last.at > 30_000)
+      last = { at: Date.now(), result: checkDop(opts.fetchFn ?? fetch, opts.userAgent) };
+    return { services: await last.result };
+  });
 
   // Luftbild: eine XYZ-Schicht für ganz Deutschland, der Server wählt das Land.
   app.get<{ Params: { z: string; x: string; y: string } }>(

@@ -42,6 +42,7 @@ export async function createBackgroundRenderer(
   rotation = 0,
   /** zusätzlich gerenderte Schicht, z. B. ein kalibrierter Lageplan */
   extra?: BaseLayer,
+  onTileError?: () => void,
 ) {
   // Vektorkarte: Schrift/Linien sind in Bildschirmpixeln definiert → wie bei 96 dpi darstellen.
   const pr = kind === 'basemap' ? dpi / 96 : 1;
@@ -54,7 +55,7 @@ export async function createBackgroundRenderer(
     height: '1px',
   });
   document.body.appendChild(el);
-  const layer = kind === 'blank' ? null : (createBackground(kind, false) as Layer);
+  const layer = kind === 'blank' ? null : (createBackground(kind, false, onTileError) as Layer);
   const view = new View({ center: [0, 0], resolution: resolution * pr, rotation });
   const map = new OlMap({
     target: el,

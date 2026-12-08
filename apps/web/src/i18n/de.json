@@ -68,7 +68,12 @@
     "uploadLogo": "Logo hochladen (PNG/JPEG, max. 512 KB)",
     "startHint": "Adresse suchen und mit Enter bestätigen; neue Kartenpläne starten dort.",
     "signSize": "Standard-Schildergröße",
-    "signSizeHint": "Längere Seite neu gesetzter Schilder; leer = 6 m."
+    "signSizeHint": "Längere Seite neu gesetzter Schilder; leer = 6 m.",
+    "dopTitle": "Luftbild-Dienste der Länder",
+    "dopHint": "Fragt bei jedem Landesdienst ein kleines Testbild ab (am Kachel-Cache vorbei). Fällt ein Dienst aus, fehlen dort Luftbilder in Karte und PDF.",
+    "dopCheck": "Jetzt prüfen",
+    "dopOk": "erreichbar",
+    "dopFailed": "gestört"
   },
   "users": {
     "title": "Nutzer",
@@ -133,7 +138,9 @@
     "north": "Norden oben",
     "collapsePanel": "Seitenleiste einklappen",
     "expandPanel": "Seitenleiste ausklappen",
-    "stale": "Der Plan ist jetzt frei, wurde aber inzwischen geändert. Bitte neu laden, um mit dem aktuellen Stand weiterzuarbeiten."
+    "stale": "Der Plan ist jetzt frei, wurde aber inzwischen geändert. Bitte neu laden, um mit dem aktuellen Stand weiterzuarbeiten.",
+    "tileError": "Luftbild teilweise nicht verfügbar: Der Dienst des Bundeslandes antwortet gerade nicht oder meldet einen Fehler.",
+    "toBasemap": "Zur Karte wechseln"
   },
   "projects": {
     "title": "Pläne",
@@ -388,7 +395,8 @@
     "csv": "Schilderübersicht als Excel (CSV)",
     "restore": "Als neuen Plan öffnen",
     "layers": "Ebenen auf diesem Blatt",
-    "dxf": "DXF für CAD (UTM 32)"
+    "dxf": "DXF für CAD (UTM 32)",
+    "missingTiles": "Im PDF fehlen Luftbildkacheln (Landesdienst gestört, dort weiße Flächen). Bitte später erneut erzeugen oder den Hintergrund „Karte“ wählen."
   },
   "overlay": {
     "open": "Lageplan",
