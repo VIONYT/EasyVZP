@@ -1,0 +1,49 @@
+name: Release
+
+# Tag v* (z. B. v0.1.0) → Image bauen und nach ghcr.io/vionyt/easyvzp pushen (:<version> und :latest)
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version ohne „v“, z. B. 0.1.0 (nur zum Testen; :latest wird nicht gesetzt)'
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Version bestimmen
+        id: v
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Version passt zu package.json
+        if: steps.v.outputs.latest == 'true'
+        run: test "$(node -p "require('./package.json').version")" = "${{ steps.v.outputs.version }}"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/vionyt/easyvzp:${{ steps.v.outputs.version }}
+            ${{ steps.v.outputs.latest == 'true' && 'ghcr.io/vionyt/easyvzp:latest' || '' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

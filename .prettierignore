@@ -1,0 +1,9 @@
+dist
+LICENSE
+*.md
+package-lock.json
+catalog/catalog.json
+catalog/signs
+playwright-report
+test-results
+e2e/.auth

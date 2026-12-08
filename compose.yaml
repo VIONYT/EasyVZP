@@ -1,0 +1,50 @@
+services:
+  app:
+    image: ghcr.io/vionyt/easyvzp:${EASYVZP_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://easyvzp:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}@db:5432/easyvzp
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TILE_UPSTREAM_CONCURRENCY: ${TILE_UPSTREAM_CONCURRENCY:-4}
+      TILE_CACHE_MAX_GB: ${TILE_CACHE_MAX_GB:-20}
+      EXPORT_MAX_MB: ${EXPORT_MAX_MB:-200}
+      TILE_PREFETCH_MAX_TILES: ${TILE_PREFETCH_MAX_TILES:-20000}
+      PLAN_VERSION_MINUTES: ${PLAN_VERSION_MINUTES:-15}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-365}
+      AUDIT_IP_DAYS: ${AUDIT_IP_DAYS:-30}
+      NOMINATIM_URL: ${NOMINATIM_URL:-https://nominatim.openstreetmap.org}
+      NOMINATIM_EMAIL: ${NOMINATIM_EMAIL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+    ports:
+      - '${PORT:-3000}:3000'
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - tilecache:/data/tilecache
+      - exports:/data/exports
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: easyvzp
+      POSTGRES_DB: easyvzp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U easyvzp -d easyvzp']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
+  tilecache:
+  exports:

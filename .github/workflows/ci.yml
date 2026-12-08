@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: easyvzp
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: easyvzp_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U easyvzp" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://easyvzp:dev@localhost:5432/easyvzp_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - name: Wiki prüfen (Links und Überschriften)
+        run: node docs/build-wiki.mjs --check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Image bauen und wie auf einem frischen Server mit compose starten (Abnahme M8)
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t ghcr.io/vionyt/easyvzp:ci .
+      - name: compose-Start auf leerem Stand
+        run: |
+          printf 'POSTGRES_PASSWORD=ci0123456789\nADMIN_EMAIL=admin@example.org\nADMIN_INITIAL_PASSWORD=ci-start-passwort\nEASYVZP_VERSION=ci\nNOMINATIM_EMAIL=\n' > .env
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS http://localhost:3000/healthz
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:3000/catalog/catalog.json | grep -q '"signs"'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' \
+            -d '{"email":"admin@example.org","password":"ci-start-passwort"}' http://localhost:3000/api/auth/login)
+          test "$code" = 200
+      - if: failure()
+        run: docker compose logs
+
+  # Browsertests in Chromium, Firefox und WebKit (Safari-Engine) gegen den gebauten Server
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # normal ~8 min; hängt der Runner, lieber früh abbrechen
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: easyvzp
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: easyvzp_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U easyvzp" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://easyvzp:dev@localhost:5432/easyvzp_e2e
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Browser aus dem Cache (je Playwright-Version); der Download hing auf GitHub-Runnern schon 10–20 min
+      - name: Playwright-Version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      # Systempakete immer, Browser nur ohne Cache; hängt ein Versuch, nach 5 min abbrechen und neu versuchen
+      - name: Browser installieren
+        timeout-minutes: 16
+        run: |
+          what="chromium firefox webkit"
+          for i in 1 2 3; do
+            if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+              timeout 300 npx playwright install-deps $what && exit 0
+            else
+              timeout 300 npx playwright install --with-deps $what && exit 0
+            fi
+            echo "Versuch $i fehlgeschlagen, neuer Versuch …"; sleep 10
+          done
+          exit 1
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
