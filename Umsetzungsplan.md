@@ -19,7 +19,7 @@ Dieser Plan beschreibt, **wie** EasyVZP gebaut wird: Aufbau, Datenmodell, Schnit
 
 | Bereich | Wahl | Begründung |
 |---|---|---|
-| Sprache | **TypeScript** überall (Node 22 LTS) | eine Sprache, gemeinsame Typen Frontend/Backend |
+| Sprache | **TypeScript** überall (Node 26 LTS, bis v0.1.0 Node 22) | eine Sprache, gemeinsame Typen Frontend/Backend |
 | Server | **Fastify 5** | schnell, Plugin-Ökosystem für Cookies, Rate-Limit, Helmet, CSRF |
 | Validierung | **zod** (Schemas in `packages/shared`) | gleiche Schemas im Browser und auf dem Server |
 | Datenbank | **PostgreSQL 17** (eigener Container) | Mehrbenutzer, Transaktionen, `jsonb` |
@@ -333,6 +333,7 @@ Jeder Meilenstein endet mit lauffähigem Stand, Tests und kurzer Notiz in `Resea
 | **M44** ✅ | CI stabiler machen | Auswertung der letzten 30 CI-Läufe: wackelig war nur Firefox (6× Lese-Link, 2× Tablet, 1× Versionsverlauf – jeweils `page.goto` wartet bis zum Zeitlimit), dazu ein abgebrochener Browser-Download. Behoben: Kartenkacheln in allen Browsertests außer `dop.spec` durch leere Antworten ersetzt (`e2e/fixtures.ts`, `stubTiles`); Browser im Actions-Cache je Playwright-Version, Installation mit 5-min-Abbruch und bis zu 3 Versuchen | lokal alle Browsertests grün; Wirkung zeigt sich über die nächsten CI-Läufe |
 | **M45** ✅ | Release v0.1.0 vorbereiten | `CHANGELOG.md` (Funktionen, Export, Betrieb/Sicherheit, bekannte Grenzen), Versionen überall 0.1.0, Release-Ablauf im Wiki um den Changelog ergänzt; Pull Request nach `main` (VIONYT/easyvzp#1), gemergt und als `v0.1.0` getaggt | CI auf dem Pull Request |
 | **M46** ✅ | Handbuch auf GitHub Pages | `docs/wiki` erscheint als Handbuch unter https://vionyt.github.io/easyvzp/ (Jekyll mit Theme „Just the Docs“: Navigation, Suche); `docs/build-docs.mjs` (vorher `build-wiki.mjs`) prüft Links und schreibt Titel, Reihenfolge (aus `_Sidebar.md`) und Jekyll-Einstellungen; Workflow „Handbuch“ (`pages.yml`) ersetzt den Wiki-Workflow; Links in README, Vorlagen und Doku angepasst | Unit-Test (Reihenfolge, Titel, Startseite); lokal mit Jekyll gebaut: 664 Links, keiner defekt (auch Sprungmarken mit Umlauten), Basispfad `/easyvzp` geprüft, Navigation und Suche angesehen |
+| **M47** ✅ | Abhängigkeiten: Node 26 | Docker-Image, CI, Handbuch- und Katalog-Workflow auf Node 26 (aktuelle LTS; Node 22 nur noch bis 04/2027), `engines` `>=26`, `@types/node` 26 (ersetzt Dependabot #2 und #11); TypeScript 7 in Dependabot ausgenommen, bis `typescript-eslint` es unterstützt (ersetzt #10). Übrige Dependabot-Updates (#3–#9) direkt gemergt | CI auf Node 26 inkl. Docker-Rauchtest |
 
 **Danach (P1, Reihenfolge nach Bedarf):** Regelplan-Pakete.
 **P2:** Prinzipzeichnung, GPX, DXF-Import, Volumen/Material, Graustufen-Export, Antrag § 45 StVO, weitere Sprachen.

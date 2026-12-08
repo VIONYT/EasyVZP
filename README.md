@@ -155,7 +155,7 @@ Planung und Entscheidungen: [`Umsetzungsplan.md`](Umsetzungsplan.md) (Meilenstei
 
 | Bereich | Eingesetzt |
 |---|---|
-| Server | Node.js 22, Fastify 5, Kysely, zod, Argon2, sharp |
+| Server | Node.js 26, Fastify 5, Kysely, zod, Argon2, sharp |
 | Datenbank | PostgreSQL 17 |
 | Oberfläche | React 19, TypeScript, Mantine, OpenLayers, jsPDF + svg2pdf.js, pdf.js, i18next |
 | Betrieb | Docker Compose, Images über GitHub Container Registry |

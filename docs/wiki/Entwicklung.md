@@ -2,7 +2,7 @@
 
 ## Voraussetzungen
 
-- Node.js 22, npm
+- Node.js 26, npm
 - PostgreSQL (am einfachsten als Container)
 - für Browsertests: Playwright (installiert mit `npm install`; Browser mit `npx playwright install`)
 
