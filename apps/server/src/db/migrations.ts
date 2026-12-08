@@ -176,4 +176,25 @@ export const migrations: Record<string, Migration> = {
       await db.schema.alterTable('templates').addColumn('folder', 'text').execute();
     },
   },
+  // Versionsverlauf: Zwischenstände eines Plans (beim Speichern höchstens alle paar Minuten)
+  '011_plan_versions': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('plan_versions')
+        .addColumn('id', 'uuid', (c) => c.primaryKey().defaultTo(sql`gen_random_uuid()`))
+        .addColumn('plan_id', 'uuid', (c) => c.notNull().references('plans.id').onDelete('cascade'))
+        .addColumn('content', 'jsonb', (c) => c.notNull())
+        // Zeitpunkt, zu dem dieser Stand gespeichert war
+        .addColumn('content_at', 'timestamptz', (c) => c.notNull())
+        // wer weitergearbeitet hat (der Stand entstand in dieser Bearbeitung oder davor)
+        .addColumn('user_id', 'uuid', (c) => c.references('users.id').onDelete('set null'))
+        .addColumn('created_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
+        .execute();
+      await db.schema
+        .createIndex('plan_versions_plan')
+        .on('plan_versions')
+        .columns(['plan_id', 'created_at'])
+        .execute();
+    },
+  },
 };

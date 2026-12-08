@@ -17,6 +17,8 @@ const schema = z.object({
   EXPORT_DIR: z.string().default('.exports'),
   EXPORT_MAX_MB: z.coerce.number().int().min(1).max(2000).default(200),
   TILE_CACHE_MAX_GB: z.coerce.number().min(0).default(20),
+  /** Mindestabstand der Zwischenstände im Versionsverlauf (0 = bei jedem Speichern) */
+  PLAN_VERSION_MINUTES: z.coerce.number().min(0).max(1440).default(15),
   TILE_PREFETCH_MAX_TILES: z.coerce.number().int().min(0).max(500_000).default(20_000),
   ADMIN_EMAIL: opt(z.email()),
   ADMIN_INITIAL_PASSWORD: opt(z.string().min(12).max(200)),

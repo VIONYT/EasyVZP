@@ -82,6 +82,7 @@ import {
 import { arrange, rotateGroup, type Arrange } from './shapes';
 import { PlanSearch } from './PlanSearch';
 import { ShortcutsDialog } from './ShortcutsDialog';
+import { VersionsDialog } from './VersionsDialog';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
 import { DRAW_TOOLS, TOOL_KEYS } from './tools';
@@ -230,6 +231,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   });
   const [shareOpen, setShareOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   // Zwischenablage vorhanden? (auch aus einem anderen Tab)
   const [hasClip, setHasClip] = useState(() => !!readClipboard());
   useEffect(() => {
@@ -310,7 +312,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       features: geojson.writeFeaturesObject(source.current.getFeatures()),
     };
   };
-  const { lock, state, schedule, acquire, editable } = usePlanSession(
+  const { lock, state, schedule, acquire, editable, restoreVersion } = usePlanSession(
     plan.id,
     plan.version,
     content,
@@ -925,6 +927,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         <Button size="xs" variant="default" onClick={() => setShareOpen(true)}>
           {t('share.open')}
         </Button>
+        <Button size="xs" variant="default" onClick={() => setVersionsOpen(true)}>
+          {t('versions.open')}
+        </Button>
       </Group>
       <Group
         px="xs"
@@ -1488,6 +1493,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       </div>
       {shareOpen && <ShareDialog planId={plan.id} onClose={() => setShareOpen(false)} />}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
+      {versionsOpen && (
+        <VersionsDialog
+          planId={plan.id}
+          editable={editable}
+          onRestore={restoreVersion}
+          onClose={() => setVersionsOpen(false)}
+        />
+      )}
       {saveTemplate && (
         <SaveTemplateDialog
           features={saveTemplate.features}

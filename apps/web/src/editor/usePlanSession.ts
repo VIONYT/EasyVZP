@@ -132,11 +132,23 @@ export function usePlanSession(planId: string, initialVersion: number, getConten
     };
   }, [planId, acquire, token]);
 
+  /** Zwischenstand zurückholen: erst Ausstehendes speichern, dann wiederherstellen und neu laden. */
+  const restoreVersion = async (versionId: string) => {
+    clearTimeout(timer.current);
+    await saveRef.current();
+    await api(`/api/plans/${planId}/versions/${versionId}/restore`, 'POST', {
+      version: version.current,
+      lockToken: token,
+    });
+    location.reload();
+  };
+
   return {
     lock,
     state,
     schedule,
     acquire,
+    restoreVersion,
     editable: !!lock?.mine && state !== 'conflict' && state !== 'stale',
   };
 }

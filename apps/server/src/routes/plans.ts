@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { audit, type Db } from '../db/index.js';
 import { HttpError, name, parse, requireAdmin, requireUser, type User } from '../http.js';
+import { snapshotPlan } from './versions.js';
 import { idParam, statusFields } from './projects.js';
 
 const LOCK_SECONDS = 90; // Heartbeat des Editors alle 30 s
@@ -58,7 +59,10 @@ const PLAN_COLUMNS = [
   'updated_at',
 ] as const;
 
-export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
+export async function planRoutes(
+  app: FastifyInstance,
+  { db, versionIntervalMs }: { db: Db; versionIntervalMs: number },
+) {
   /** mine = diese Editor-Instanz hält die Sperre (gleicher Nutzer und gleiches Token). */
   const lockState = async (id: string, user: User, lockToken?: string) => {
     const row = await db
@@ -144,22 +148,26 @@ export async function planRoutes(app: FastifyInstance, { db }: { db: Db }) {
       z.object({ version: z.number().int().positive(), lockToken: token, content }),
       req.body,
     );
-    const saved = await db
-      .updateTable('plans')
-      .set({
-        content: body.content,
-        version: sql`version + 1`,
-        updated_at: new Date(),
-        lock_expires_at: sql`now() + make_interval(secs => ${LOCK_SECONDS})`,
-      })
-      .where('id', '=', id)
-      .where('version', '=', body.version)
-      .where('locked_by', '=', user.id)
-      .where('lock_token', '=', body.lockToken)
-      .where('lock_expires_at', '>', sql<Date>`now()`)
-      .where('status', '=', 'active')
-      .returning('version')
-      .executeTakeFirst();
+    // vorher ggf. den bisherigen Stand als Zwischenstand ablegen (Versionsverlauf)
+    const saved = await db.transaction().execute(async (trx) => {
+      await snapshotPlan(trx, id, user.id, body.lockToken, body.version, versionIntervalMs);
+      return trx
+        .updateTable('plans')
+        .set({
+          content: body.content,
+          version: sql`version + 1`,
+          updated_at: new Date(),
+          lock_expires_at: sql`now() + make_interval(secs => ${LOCK_SECONDS})`,
+        })
+        .where('id', '=', id)
+        .where('version', '=', body.version)
+        .where('locked_by', '=', user.id)
+        .where('lock_token', '=', body.lockToken)
+        .where('lock_expires_at', '>', sql<Date>`now()`)
+        .where('status', '=', 'active')
+        .returning('version')
+        .executeTakeFirst();
+    });
     if (saved) return { version: saved.version };
     const current = await db
       .selectFrom('plans')

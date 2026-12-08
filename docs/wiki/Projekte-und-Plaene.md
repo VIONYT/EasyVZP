@@ -56,3 +56,17 @@ wird nur über **Bereinigung → Papierkorb endgültig leeren** (Admins), siehe
 Jede Änderung wird nach einer halben Sekunde automatisch gespeichert. Der Zustand steht oben rechts:
 **Gespeichert**, **Speichert …**, **Nicht gespeichert – neuer Versuch …** (alle 5 Sekunden, z. B. bei
 Netzproblemen), **Konflikt**, **Nur lesen**. Einen Speichern-Knopf gibt es nicht.
+
+## Versionsverlauf
+
+Beim Speichern legt EasyVZP in Abständen von höchstens 15 Minuten (einstellbar mit `PLAN_VERSION_MINUTES`)
+einen **Zwischenstand** des Plans an; je Plan bleiben die letzten 50 erhalten. **Verlauf** im Editor zeigt sie mit
+Zeitpunkt, Person und Elementzahl:
+
+- **Wiederherstellen** (nur mit Bearbeitungssperre) setzt den Plan auf diesen Stand zurück. Der aktuelle Stand wird
+  vorher selbst ein Zwischenstand – das Wiederherstellen lässt sich also wieder rückgängig machen.
+- **Als neuen Plan öffnen** legt den Stand als neuen Plan im selben Projekt an, ohne etwas zu überschreiben.
+
+Anders als **Rückgängig** (bis 100 Schritte, nur im offenen Fenster) bleibt der Verlauf über Sitzungen und für alle
+Nutzer erhalten – etwa wenn versehentlich viel gelöscht und gespeichert wurde. Leere Stände werden nicht abgelegt.
+

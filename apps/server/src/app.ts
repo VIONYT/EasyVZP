@@ -13,6 +13,7 @@ import { meRoutes } from './routes/me.js';
 import { settingsRoutes } from './routes/settings.js';
 import { projectRoutes } from './routes/projects.js';
 import { planRoutes } from './routes/plans.js';
+import { versionRoutes } from './routes/versions.js';
 import { adminRoutes } from './routes/admin.js';
 import { tileRoutes, type TileRouteOptions } from './tiles/routes.js';
 import { geocodeRoutes, type GeocodeOptions } from './routes/geocode.js';
@@ -31,6 +32,8 @@ export interface AppOptions {
   geocode?: GeocodeOptions;
   /** Ablage früherer Export-PDFs (Volume) */
   exports?: ExportOptions;
+  /** Mindestabstand der Zwischenstände im Versionsverlauf (ms) */
+  versionIntervalMs?: number;
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -50,6 +53,7 @@ export function buildApp({
   tiles,
   geocode,
   exports,
+  versionIntervalMs = 15 * 60_000,
 }: AppOptions) {
   const app = Fastify({ trustProxy, logger: { level: logLevel } });
 
@@ -109,7 +113,8 @@ export function buildApp({
   app.register(meRoutes, { db });
   app.register(settingsRoutes, { db });
   app.register(projectRoutes, { db });
-  app.register(planRoutes, { db });
+  app.register(planRoutes, { db, versionIntervalMs });
+  app.register(versionRoutes, { db });
   app.register(templateRoutes, { db });
   app.register(backgroundRoutes, { db });
   app.register(shareRoutes, { db, exportDir: exports?.dir });

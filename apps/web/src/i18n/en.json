@@ -560,5 +560,17 @@
     "drag": "drag",
     "toggleSelect": "Add/remove element from selection",
     "boxSelect": "Drag a box: select everything inside"
+  },
+  "versions": {
+    "title": "Version history",
+    "hint": "Saved states of this plan, recorded every few minutes while saving (the last 50). Restoring first keeps the current state as a version itself.",
+    "open": "History",
+    "empty": "No saved versions yet.",
+    "error": "The history could not be loaded or the version could not be restored.",
+    "elements_one": "{{count}} element",
+    "elements_other": "{{count}} elements",
+    "restore": "Restore",
+    "copy": "Open as new plan",
+    "confirm": "Reset the plan to the state of {{date}}? The current state stays in the history."
   }
 }

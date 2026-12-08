@@ -55,6 +55,7 @@ npm-Workspaces-Monorepo:
 | `exports` | Plan, Ersteller, Parameter, Plan-Stand (Snapshot), Größe der gespeicherten PDF |
 | `templates` | Name, Ordner, Ersteller, Elemente (Meter-Versatz), Vorschaubild |
 | `plan_images` | Lageplan je Plan (Bild, Typ) |
+| `plan_versions` | Versionsverlauf: Zwischenstände des Planinhalts (höchstens 50 je Plan) |
 | `share_links` | Hash des Link-Schlüssels, Plan, Ersteller, Ablauf |
 
 ### Plan-Inhalt (`plans.content`)

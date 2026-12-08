@@ -74,6 +74,14 @@ export interface DB {
     preview: string | null;
     folder: string | null;
   };
+  plan_versions: {
+    id: Generated<string>;
+    plan_id: string;
+    content: Record<string, unknown>;
+    content_at: Date;
+    user_id: string | null;
+    created_at: Generated<Date>;
+  };
   plan_images: {
     plan_id: string;
     data: Buffer;

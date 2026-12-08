@@ -19,5 +19,6 @@ Object.assign(process.env, {
   TILE_CACHE_DIR: mkdtempSync(join(tmpdir(), 'e2e-tiles-')),
   EXPORT_DIR: mkdtempSync(join(tmpdir(), 'e2e-exports-')),
   LOG_LEVEL: 'warn',
+  PLAN_VERSION_MINUTES: '0', // jeder Speichervorgang legt einen Zwischenstand an
 });
 await import('../apps/server/dist/index.js');

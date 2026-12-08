@@ -560,5 +560,17 @@
     "drag": "Ziehen",
     "toggleSelect": "Element zur Auswahl hinzufügen/entfernen",
     "boxSelect": "Rahmen ziehen: alles darin auswählen"
+  },
+  "versions": {
+    "title": "Versionsverlauf",
+    "hint": "Zwischenstände dieses Plans, beim Speichern in Abständen von einigen Minuten angelegt (die letzten 50). Beim Wiederherstellen wird der aktuelle Stand vorher selbst ein Zwischenstand.",
+    "open": "Verlauf",
+    "empty": "Noch keine Zwischenstände.",
+    "error": "Verlauf konnte nicht geladen bzw. der Stand nicht wiederhergestellt werden.",
+    "elements_one": "{{count}} Element",
+    "elements_other": "{{count}} Elemente",
+    "restore": "Wiederherstellen",
+    "copy": "Als neuen Plan öffnen",
+    "confirm": "Plan auf den Stand vom {{date}} zurücksetzen? Der aktuelle Stand bleibt im Verlauf erhalten."
   }
 }

@@ -58,6 +58,9 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 | POST | `/api/plans/:id/lock/takeover` | Admin | Sperre übernehmen |
 | PUT, GET, DELETE | `/api/plans/:id/background-image` | Nutzer | Lageplan-Bild (PNG/JPEG, max. 20 MB) |
 | POST | `/api/plans/:id/prefetch` | Nutzer | Kacheln rund um den Plan vorab laden |
+| GET | `/api/plans/:id/versions` | Nutzer | Versionsverlauf (Zwischenstände) |
+| POST | `/api/plans/:id/versions/:vid/restore` | Nutzer | Stand wiederherstellen (`version`, `lockToken`) – nur mit eigener Sperre; der aktuelle Stand wird vorher gesichert |
+| POST | `/api/plans/:id/versions/:vid/copy` | Nutzer | Stand als neuen Plan anlegen (`label` für den Namen) |
 
 ## Exporte, Vorlagen, Lese-Links
 

@@ -27,6 +27,7 @@ const app = buildApp({
     prefetchMaxTiles: config.TILE_PREFETCH_MAX_TILES,
   },
   exports: { dir: config.EXPORT_DIR, maxBytes: config.EXPORT_MAX_MB * 1024 ** 2 },
+  versionIntervalMs: config.PLAN_VERSION_MINUTES * 60_000,
   geocode: { url: config.NOMINATIM_URL, userAgent: USER_AGENT, email: config.NOMINATIM_EMAIL },
 });
 
