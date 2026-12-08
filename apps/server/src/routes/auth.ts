@@ -14,6 +14,8 @@ export async function authRoutes(app: FastifyInstance, { db }: { db: Db }) {
   // je Konto *und* IP: sonst könnte jeder, der eine E-Mail kennt, das Konto (z. B. den Admin) dauerhaft
   // aussperren. Verteiltes Raten bremsen Argon2id und die Mindestlänge von 12 Zeichen.
   const perAccount = new RateLimiter(5, 15 * 60_000);
+  // Passwortwechsel: eigener Zähler je Person (Sitzung ist personengebunden), sperrt den Login nicht mit
+  const perPasswordChange = new RateLimiter(5, 15 * 60_000);
   const accountKey = (email: string, ip: string) => `${email.toLowerCase()}|${ip}`;
   // Drosselung je Konto/IP höchstens einmal pro Minute protokollieren (sonst füllt ein Angriff das Protokoll)
   const throttleLogged = new Map<string, number>();
@@ -75,13 +77,12 @@ export async function authRoutes(app: FastifyInstance, { db }: { db: Db }) {
       .where('id', '=', user.id)
       .executeTakeFirstOrThrow();
     // gedrosselt wie der Login: eine fremde Sitzung soll das Passwort nicht durchprobieren können
-    const key = accountKey(user.email, req.ip);
-    if (!perAccount.hit(key)) throw new HttpError(429, 'too_many_attempts');
+    if (!perPasswordChange.hit(user.id)) throw new HttpError(429, 'too_many_attempts');
     if (!(await verifyPassword(password_hash, body.current))) {
       await audit(db, user.id, 'password_change_failed', { ip: req.ip });
       throw new HttpError(400, 'wrong_password');
     }
-    perAccount.reset(key);
+    perPasswordChange.reset(user.id);
     if (body.current === body.next) throw new HttpError(400, 'same_password');
     await db
       .updateTable('users')

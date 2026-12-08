@@ -76,7 +76,7 @@ export function AuditPage() {
         setIpDays(r.ipDays);
         setError(null);
       },
-      (e: Error) => setError(e.message),
+      (e: Error) => n === request.current && setError(e.message),
     );
   };
 

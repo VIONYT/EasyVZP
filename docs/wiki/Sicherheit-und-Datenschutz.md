@@ -8,8 +8,8 @@
   gesetzt werden.
 - **Login-Drosselung:** höchstens 10 Versuche je IP-Adresse und Minute und 5 Fehlversuche je Konto und IP in 15
   Minuten – so kann niemand ein fremdes Konto (etwa den Admin) durch absichtliche Fehlversuche aussperren.
-  Dieselbe Grenze gilt beim **Passwort ändern** für das aktuelle Passwort: Wer eine fremde, offene Sitzung hat,
-  kann es nicht durchprobieren.
+  Beim **Passwort ändern** gilt für das aktuelle Passwort eine eigene Grenze (5 Fehlversuche je Person in
+  15 Minuten): Wer eine fremde, offene Sitzung hat, kann es nicht durchprobieren; der Login bleibt davon unberührt.
   Fehlversuche und Drosselungen stehen im Protokoll (Seite **Protokoll**, Aktion „Anmeldung fehlgeschlagen“
   bzw. „Anmeldung gedrosselt“) – so fallen Angriffe auf.
   Hinter einem Proxy dafür `TRUST_PROXY=true` setzen, sonst sieht die App nur die Proxy-IP.

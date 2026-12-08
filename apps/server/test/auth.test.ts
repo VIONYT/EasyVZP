@@ -160,6 +160,13 @@ describe('Startpasswort und Passwortwechsel', () => {
       .where('action', '=', 'password_change_failed')
       .execute();
     expect(failed).toHaveLength(5);
+    // eigener Zähler: der Login derselben Person (gleiche IP) bleibt möglich
+    const relogin = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: 'anna@firma.de', password: PASSWORD },
+    });
+    expect(relogin.statusCode).toBe(200);
   });
 
   it('sperrt alles außer Passwortwechsel, bis das Startpasswort geändert ist', async () => {

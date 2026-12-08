@@ -4,11 +4,10 @@ import { z } from 'zod';
 import { audit, type Db } from '../db/index.js';
 import { HttpError, name, parse, requireAdmin, requireUser, type User } from '../http.js';
 import { imageType } from '../images.js';
-import { snapshotPlan } from './versions.js';
+import { LOCK_SECONDS, snapshotPlan } from './versions.js';
 import { copyPlanImage } from './background.js';
 import { idParam, statusFields } from './projects.js';
 
-const LOCK_SECONDS = 90; // Heartbeat des Editors alle 30 s
 const MAX_CONTENT_BYTES = 5 * 1024 * 1024;
 
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);

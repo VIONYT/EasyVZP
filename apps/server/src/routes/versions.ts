@@ -6,6 +6,9 @@ import { HttpError, parse, requireUser } from '../http.js';
 import { idParam } from './projects.js';
 import { copyPlanImage } from './background.js';
 
+/** Dauer der Bearbeitungssperre; der Editor verlängert sie alle 30 s (Heartbeat) und beim Speichern */
+export const LOCK_SECONDS = 90;
+
 /** so viele Zwischenstände je Plan bleiben erhalten (die ältesten fallen weg) */
 export const KEEP_VERSIONS = 50;
 
@@ -115,7 +118,7 @@ export async function versionRoutes(app: FastifyInstance, { db }: { db: Db }) {
           content: src.content,
           version: sql`version + 1`,
           updated_at: new Date(),
-          lock_expires_at: sql`now() + make_interval(secs => 90)`, // = LOCK_SECONDS (plans.ts), wie beim Speichern
+          lock_expires_at: sql`now() + make_interval(secs => ${LOCK_SECONDS})`, // wie beim Speichern
         })
         .where('id', '=', id)
         .where('version', '=', body.version)
