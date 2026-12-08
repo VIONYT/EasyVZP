@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { newBlankPlan, saved, savedFeatures } from './helpers';
 
 // Tablet quer (iPad-Größe) mit Touch; bedient wird nur durch Antippen, ohne Tastatur

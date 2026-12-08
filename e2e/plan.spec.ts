@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, stubTiles, test } from './fixtures';
 import { newBlankPlan, placeSign, saved, savedFeatures } from './helpers';
 
 test('Vollsperrung zeichnen, rückgängig machen, neu laden und als PDF exportieren', async ({
@@ -103,6 +103,7 @@ test('Lese-Link: Plan ohne Konto ansehen, nach Widerruf gesperrt', async ({
   expect(link).toMatch(/\/#share=[A-Za-z0-9_-]{43}$/);
 
   const guest = await browser.newContext(); // ohne Anmeldung
+  await stubTiles(guest);
   const view = await guest.newPage();
   await view.goto(link);
   await expect(view.getByText(`Teilen ${browserName} / Hinweis ${browserName}`)).toBeVisible();

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('Protokoll: Admin sieht Anmeldungen und filtert nach Aktion', async ({ page }) => {
   await page.goto('/');

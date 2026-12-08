@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { blurEscape, boxSelect, newBlankPlan, placeSign, saved, savedFeatures } from './helpers';
 
 test('Gruppe drehen, Seitenleiste einklappen, Vorlage mit Vorschau, Ebenen rückgängig, Enter direkt nach Klick', async ({

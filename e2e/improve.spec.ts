@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { newBlankPlan, placeSign, saved, savedFeatures } from './helpers';
 
 test('Zusatzzeichen mit Text, Rechteckmaß, gemeinsame Größe, Vorlage umbenennen, früheren Stand öffnen', async ({

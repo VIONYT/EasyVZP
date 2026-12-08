@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { blurEscape, boxSelect, newBlankPlan, placeSign, saved, savedFeatures } from './helpers';
 
 // Testserver legt bei jedem Speichern einen Zwischenstand an (PLAN_VERSION_MINUTES=0)

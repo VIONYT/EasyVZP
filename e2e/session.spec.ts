@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { blurEscape, newBlankPlan, placeSign, saved, savedFeatures } from './helpers';
 
 test('Sperre kurz verloren: Ungespeichertes wird nachgeholt, nicht verworfen', async ({

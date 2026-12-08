@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { blurEscape, newBlankPlan, placeSign, saved, savedFeatures } from './helpers';
 
 /** Firmendaten öffnen und Schildgröße setzen (leer = Standard 6 m). */

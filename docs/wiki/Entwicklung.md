@@ -69,7 +69,11 @@ in Chromium, Firefox und WebKit; die Oberfläche läuft dabei auf Deutsch (`loca
 npm run build && E2E_DATABASE_URL=postgres://easyvzp:dev@127.0.0.1:5432/easyvzp_e2e npm run e2e -- --project=chromium
 ```
 
-Die Tests brauchen keine externen Kartendienste (weiße Blätter; Ausfälle werden simuliert).
+Die Tests brauchen keine externen Kartendienste: Specs importieren `test` und `expect` aus `e2e/fixtures.ts`, das
+Kartenkacheln (`/tiles/basemap/…`, `/tiles/dop/…`) im Browser durch leere Antworten ersetzt. Echte Kacheln machten
+die Tests langsam und in Firefox wackelig (Firefox teilt seine Verbindungen je Server über alle Fenster). Nur
+`dop.spec.ts` nutzt `@playwright/test` direkt und simuliert Ausfälle selbst. Ein weiterer Browser-Kontext im Test
+(z. B. Gast für Lese-Links) bekommt die Ersatz-Kacheln mit `stubTiles(context)`.
 
 ### Wo welche Tests liegen
 
@@ -137,7 +141,8 @@ Workflow **CI** (`.github/workflows/ci.yml`) bei jedem Push und Pull Request:
 
 - **check:** `npm audit`, Lint, Wiki-Links, Typecheck, Tests (mit PostgreSQL-Dienst), Build
 - **docker:** Image bauen und mit Compose starten (Rauchtest)
-- **e2e:** Browsertests in Chromium, Firefox und WebKit
+- **e2e:** Browsertests in Chromium, Firefox und WebKit; die Browser kommen aus dem Actions-Cache (je
+  Playwright-Version), der Download wird bei Hängern nach 5 min abgebrochen und bis zu dreimal versucht
 
 Dependabot schlägt Updates der Abhängigkeiten vor.
 

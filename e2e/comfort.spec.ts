@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { blurEscape, boxSelect, newBlankPlan, placeSign, saved, savedFeatures } from './helpers';
 
 type Pt = { geometry: { coordinates: number[] } };

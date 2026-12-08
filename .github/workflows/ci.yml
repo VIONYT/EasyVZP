@@ -81,9 +81,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # Browser-Download hing schon 20+ min (GitHub-Runner): nach 10 min abbrechen statt ewig warten
-      - run: npx playwright install --with-deps chromium firefox webkit
-        timeout-minutes: 10
+      # Browser aus dem Cache (je Playwright-Version); der Download hing auf GitHub-Runnern schon 10–20 min
+      - name: Playwright-Version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      # Systempakete immer, Browser nur ohne Cache; hängt ein Versuch, nach 5 min abbrechen und neu versuchen
+      - name: Browser installieren
+        timeout-minutes: 16
+        run: |
+          what="chromium firefox webkit"
+          for i in 1 2 3; do
+            if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+              timeout 300 npx playwright install-deps $what && exit 0
+            else
+              timeout 300 npx playwright install --with-deps $what && exit 0
+            fi
+            echo "Versuch $i fehlgeschlagen, neuer Versuch …"; sleep 10
+          done
+          exit 1
       - run: npx playwright test
       - if: failure()
         uses: actions/upload-artifact@v4
