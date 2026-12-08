@@ -60,6 +60,7 @@ jobs:
   # Browsertests in Chromium, Firefox und WebKit (Safari-Engine) gegen den gebauten Server
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # normal ~8 min; hängt der Runner, lieber früh abbrechen
     services:
       postgres:
         image: postgres:17-alpine
@@ -80,7 +81,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Browser-Download hing schon 20+ min (GitHub-Runner): nach 10 min abbrechen statt ewig warten
       - run: npx playwright install --with-deps chromium firefox webkit
+        timeout-minutes: 10
       - run: npx playwright test
       - if: failure()
         uses: actions/upload-artifact@v4
