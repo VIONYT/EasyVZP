@@ -46,5 +46,5 @@ Version **0.1.0** (Meilensteine M0–M45, siehe `Umsetzungsplan.md` im Repositor
 Entscheidungen stehen in `Research.md`.
 
 > Die Quelle dieses Handbuchs liegt im Repository unter `docs/wiki/`. Der Workflow „Handbuch“ veröffentlicht sie
-> bei jeder Änderung auf `main` automatisch unter [https://vionyt.github.io/easyvzp/](https://vionyt.github.io/easyvzp/) – Änderungen bitte im
+> bei jeder Änderung auf `main` automatisch unter [https://vionyt.github.io/EasyVZP/](https://vionyt.github.io/EasyVZP/) – Änderungen bitte im
 > Repository vornehmen (siehe [Entwicklung → Handbuch](Entwicklung.md#handbuch-github-pages)).

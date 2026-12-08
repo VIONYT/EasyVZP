@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 26
       - name: Import (bei Drosselung bis zu dreimal nach 10 min fortsetzen)
         run: |
           for i in 1 2 3 4; do

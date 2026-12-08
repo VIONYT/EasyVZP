@@ -1,5 +1,5 @@
 # Build
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev
 
 # Laufzeit
-FROM node:22-alpine
+FROM node:26-alpine
 LABEL org.opencontainers.image.source=https://github.com/vionyt/easyvzp \
       org.opencontainers.image.licenses=AGPL-3.0-only \
       org.opencontainers.image.description="EasyVZP – Verkehrszeichenpläne, selbst gehostet"

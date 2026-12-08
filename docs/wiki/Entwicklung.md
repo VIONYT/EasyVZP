@@ -2,7 +2,7 @@
 
 ## Voraussetzungen
 
-- Node.js 22, npm
+- Node.js 26, npm
 - PostgreSQL (am einfachsten als Container)
 - für Browsertests: Playwright (installiert mit `npm install`; Browser mit `npx playwright install`)
 
@@ -122,7 +122,7 @@ Land in `apps/server/src/tiles/status.ts`.
 ## Handbuch (GitHub Pages)
 
 Das Handbuch liegt als Markdown in `docs/wiki/` (Startseite `Home.md`, Reihenfolge der Navigation `_Sidebar.md`)
-und erscheint unter [https://vionyt.github.io/easyvzp/](https://vionyt.github.io/easyvzp/). Links zwischen Seiten schreibt man als `[Text](Seite.md)` bzw.
+und erscheint unter [https://vionyt.github.io/EasyVZP/](https://vionyt.github.io/EasyVZP/). Links zwischen Seiten schreibt man als `[Text](Seite.md)` bzw.
 `[Text](Seite.md#überschrift)` – so funktionieren sie auch beim Durchsehen des Repositorys.
 
 - **Prüfen:** `node docs/build-docs.mjs --check` findet Links auf fehlende Seiten oder Überschriften; die CI

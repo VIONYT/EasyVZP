@@ -7,6 +7,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 erst, wenn typescript-eslint es unterstützt (8.74 verlangt TypeScript < 7) – dann entfernen
+      - dependency-name: typescript
+        versions: ['>= 7']
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -6,7 +6,7 @@
 Browser (React, OpenLayers)
    │  nur eigene Adresse: /api, /tiles, /fonts, /catalog
    ▼
-EasyVZP-Server (Node.js 22, Fastify)  ── PostgreSQL 17 (Konten, Projekte, Pläne, …)
+EasyVZP-Server (Node.js 26, Fastify)  ── PostgreSQL 17 (Konten, Projekte, Pläne, …)
    │                                   ── Volume tilecache (Kacheln), Volume exports (PDFs)
    ▼
 basemap.de · Luftbild-WMS der 16 Länder · Nominatim
