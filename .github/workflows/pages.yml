@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 26
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         id: pages
       - name: Seiten aufbereiten und prüfen
         run: node docs/build-docs.mjs _handbuch "${{ steps.pages.outputs.base_path }}"
