@@ -1,201 +1,199 @@
-# EasyVZP
+<h1 align="center">EasyVZP</h1>
 
-Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
+<p align="center">
+  <strong>Verkehrszeichenpläne direkt auf Karte und Luftbild – selbst gehostet, datensparsam, Open Source.</strong>
+</p>
 
-> Status: Version **0.1.0** (Meilensteine M0–M23, siehe `Umsetzungsplan.md`).
->
-> Ausführliche Dokumentation für Betrieb, Benutzung und Entwicklung: **[Wiki](docs/wiki/Home.md)**.
+<p align="center">
+  <a href="https://github.com/vionyt/easyvzp/actions/workflows/ci.yml"><img src="https://github.com/vionyt/easyvzp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-AGPL--3.0-blue" alt="Lizenz: AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/Sprache-Deutsch%20%7C%20English-555" alt="Deutsch | English">
+</p>
 
-Funktionen: Pläne auf basemap.de-Karte oder Luftbild (alle Länder) bzw. weißem Blatt, Schilderkatalog
-mit Zusatzzeichen, Absperrungen, Flächen, Maßband, Texte, Schilder entlang einer Linie, maßstäblicher
-PDF-Export (A4–A0) mit Schriftfeld (UTM 32, Revisionen, Unterschrift), Legende und Schilderübersicht.
-Lageplan (Bild/PDF) als kalibrierter Hintergrund, Lese-Links für Behörden/Bauherren ohne Konto,
-frühere Exporte, Vorlagen und eigene Tafeln. Mehrere Nutzer (Rollen Nutzer/Admin), automatisches Speichern, ein Bearbeiter je Plan.
+<p align="center">
+  <img src="docs/images/editor-luftbild.webp" alt="EasyVZP-Editor: halbseitige Sperrung auf dem Luftbild mit Schildern, Absperrung, Leitbaken und Arbeitsbereich" width="100%">
+</p>
 
-## Installation (Docker)
+EasyVZP ist eine Web-Anwendung für Firmen der Verkehrssicherung. Pläne für Arbeitsstellen entstehen im Browser
+auf der amtlichen Grundkarte oder dem Luftbild des jeweiligen Bundeslandes – mit Verkehrszeichen nach StVO,
+Absperrungen und Arbeitsbereichen – und werden als maßstäbliches PDF mit Schriftfeld, Legende und
+Schilderübersicht ausgegeben. Die Anwendung läuft per Docker auf einem eigenen Server; der Browser spricht
+ausschließlich mit diesem Server.
 
-Voraussetzungen: Linux-Server mit Docker und Compose-Plugin (Compose ≥ 2.24), ausgehender Internetzugang
-(Kartendienste, Adresssuche). Es wird nichts gebaut – das fertige Image kommt aus der GitHub Container
-Registry (`ghcr.io/vionyt/easyvzp`).
+## Inhalt
 
-1. Verzeichnis anlegen und `compose.yaml` sowie `.env.example` aus diesem Repository hineinkopieren:
+- [Funktionen](#funktionen)
+- [Schnellstart](#schnellstart)
+- [Dokumentation](#dokumentation)
+- [Technik](#technik)
+- [Mitentwickeln](#mitentwickeln)
+- [Datenquellen und Lizenzen](#datenquellen-und-lizenzen)
 
-   ```bash
-   mkdir easyvzp && cd easyvzp
-   ```
+## Funktionen
 
-   ```bash
-   cp .env.example .env
-   ```
+### Planen auf Karte und Luftbild
 
-2. In `.env` mindestens eintragen:
-   - `POSTGRES_PASSWORD` – nur Buchstaben/Ziffern, z. B. aus `openssl rand -hex 24`
-   - `ADMIN_EMAIL` und `ADMIN_INITIAL_PASSWORD` (mind. 12 Zeichen) für das erste Admin-Konto
-   - optional `EASYVZP_VERSION` (Standard `latest`, empfohlen: feste Version wie `0.1.0`)
+- **Hintergründe:** Grundkarte [basemap.de](https://basemap.de), Luftbilder aller 16 Bundesländer (an
+  Landesgrenzen automatisch zusammengesetzt) oder ein weißes Blatt mit festen Maßen. Zusätzlich lässt sich ein
+  eigener **Lageplan** (Bild oder PDF) mit zwei Passpunkten einpassen.
+- **Schilderkatalog** mit Gefahr-, Vorschrift-, Richt- und Zusatzzeichen, Verkehrseinrichtungen und eigenen
+  Texttafeln; Favoriten und häufig verwendete Zeichen.
+- **Zeichenwerkzeuge:** Absperrung, Schutzplanke, Markierung, Linie, Pfeil, Maßband, Fläche, Arbeitsbereich,
+  Rechteck, Kreis, Punkt, Text und *Schilder entlang einer Linie* (z. B. Leitbaken in festem Abstand).
+- **Präzise arbeiten:** Längen und Flächen in echten Bodenmetern, 15°-Raster, Eingabe von Länge und Richtung,
+  freie Kartendrehung, Einrasten an vorhandenen Elementen.
+- **Ebenen** für Bestand und Bauphasen, **Vorlagen** mit Ordnern für wiederkehrende Anordnungen, Rückgängig bis
+  100 Schritte, Tastenkürzel, auf Tablets bedienbar.
 
-3. Starten:
+<p align="center">
+  <img src="docs/images/editor-eigenschaften.webp" alt="Ausgewähltes Schild 123 Arbeitsstelle mit Zusatzzeichen „nach 100 m“ und Eigenschaften-Panel" width="100%">
+</p>
 
-   ```bash
-   docker compose pull
-   ```
+### Maßstäblich exportieren
 
-   ```bash
-   docker compose up -d
-   ```
+- **PDF A4 bis A0** in frei wählbarem Maßstab, gedreht passend zum Straßenverlauf, mehrere Blätter je Plan,
+  je Blatt wählbare Ebenen.
+- **Schriftfeld** unten rechts: Firmendaten mit Logo, Bauherr, Zeitraum, Mitte in UTM 32 (ETRS89),
+  Maßstabsleiste, Revisionen und die **Unterschrift** der verantwortlichen Person.
+- **Legende** und **Schilderübersicht** mit Stückzahlen, Metern und Quadratmetern – auch als **CSV** für Excel.
+- **DXF** für CAD-Programme in UTM 32 mit Schildern als Blöcken.
+- Hintergrund als Raster, alle Elemente als **Vektor**; frühere Exporte bleiben abrufbar und lassen sich als neuer
+  Plan öffnen.
 
-Die App ist danach unter `http://<server>:3000` erreichbar (Port über `PORT`). Beim ersten Login muss das
-Startpasswort geändert werden; danach legt der Admin unter „Nutzer“ weitere Konten an und trägt unter
-„Firmendaten“ Firmenname, Logo, USt-IdNr. und Zulassungsnummer ein. Jede Person, die Pläne
-verantwortet, hinterlegt im Profil ihre Unterschrift.
+<p align="center">
+  <img src="docs/images/export-bereiche.webp" alt="Export-Panel mit Blattbereich A2 1:250 auf der Grundkarte" width="100%">
+</p>
 
-### Einstellungen (`.env`)
+<p align="center">
+  <img src="docs/images/pdf-plan.webp" alt="Erzeugtes PDF im Format A2 mit Luftbild, Verkehrszeichen, Legende und Schriftfeld" width="100%">
+</p>
 
-| Variable | Bedeutung | Standard |
-|---|---|---|
-| `POSTGRES_PASSWORD` | Passwort der Datenbank (Pflicht) | – |
-| `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` | erstes Admin-Konto, nur beim allerersten Start | – |
-| `EASYVZP_VERSION` | Image-Version | `latest` |
-| `PORT` | Port der App auf dem Server | `3000` |
-| `TRUST_PROXY` | `true` hinter einem Reverse-Proxy | `false` |
-| `TILE_CACHE_MAX_GB` | Obergrenze Kachel-Cache, älteste Kacheln werden gelöscht (`0` = unbegrenzt) | `20` |
-| `TILE_PREFETCH_MAX_TILES` | Obergrenze Vorab-Laden je Plan (Plan-Ausdehnung + 1 km) | `20000` |
-| `EXPORT_MAX_MB` | größte speicherbare Export-PDF („Frühere Exporte“) | `200` |
-| `TILE_UPSTREAM_CONCURRENCY` | gleichzeitige Anfragen je Kartendienst | `4` |
-| `NOMINATIM_URL`, `NOMINATIM_EMAIL` | Adresssuche (eigene Instanz möglich; Kontakt-E-Mail empfohlen) | öffentliche Instanz |
-| `LOG_LEVEL` | Protokoll-Detailgrad | `info` |
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/pdf-schriftfeld.webp" alt="Legende und Schriftfeld des PDFs mit Firmendaten, Revision und Unterschrift"></td>
+    <td width="50%" valign="top"><img src="docs/images/pdf-schilderuebersicht.webp" alt="Schilderübersicht mit Stückzahlen, Absperrung in Metern und Arbeitsbereich in Quadratmetern"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Legende und Schriftfeld</sub></td>
+    <td align="center"><sub>Schilderübersicht (Anlage)</sub></td>
+  </tr>
+</table>
 
-Daten liegen in drei Docker-Volumes: `db-data` (Datenbank: Konten, Projekte, Pläne, Export-Datensätze),
-`exports` (PDF-Dateien früherer Exporte) und `tilecache` (zwischengespeicherte Karten, jederzeit löschbar). Der Browser spricht nur mit diesem
-Server; Karten, Luftbilder und Adresssuche holt der Server bei Bedarf.
+### Im Team arbeiten und teilen
 
-### Hinter einem Reverse-Proxy (z. B. Traefik)
+- **Projekte und Pläne** für die ganze Firma, mit Archiv und Papierkorb; automatisches Speichern.
+- **Ein Bearbeiter je Plan:** Sperre mit Anzeige, wer gerade arbeitet; Konflikte werden erkannt, nie still
+  überschrieben.
+- **Lese-Links** mit Ablaufdatum für Behörden und Bauherren – ansehen und PDF laden ohne Konto.
+- **Rollen** Nutzer und Admin; Admins verwalten Nutzer, Firmendaten, Bereinigung alter Projekte und prüfen die
+  Erreichbarkeit der Luftbild-Dienste.
 
-HTTPS wird vom Proxy terminiert; Sitzungs-Cookies sind dann automatisch `Secure`. Für Traefik liegt
-ein fertiges Beispiel bei:
+<p align="center">
+  <img src="docs/images/planuebersicht.webp" alt="Planübersicht mit Projekten, Plänen und Anzeige der aktuellen Bearbeitung" width="100%">
+</p>
+
+### Sicherheit und Datenschutz
+
+- Karten, Luftbilder, Schriften und Adresssuche laufen über den **eigenen Server** – keine Drittanbieter im
+  Browser, kein Tracking.
+- Passwörter mit **Argon2id**, Sitzungen und Lese-Links nur als Hash gespeichert, CSRF-Schutz, Login-Drosselung,
+  strenge Content-Security-Policy, schreibgeschützter Container.
+
+Details: [Sicherheit und Datenschutz](docs/wiki/Sicherheit-und-Datenschutz.md).
+
+## Schnellstart
+
+Voraussetzungen: Linux-Server mit Docker und Compose-Plugin (≥ 2.24) sowie ausgehendem Internetzugang für die
+Kartendienste.
 
 ```bash
-cp compose.traefik.example.yml compose.traefik.yml
+mkdir easyvzp && cd easyvzp
 ```
 
-Domain, Traefik-Netz und Zertifikats-Resolver darin anpassen, in `.env` `TRUST_PROXY=true` setzen und
-starten mit:
+`compose.yaml` und `.env.example` aus diesem Repository in den Ordner kopieren, dann:
 
 ```bash
-docker compose -f compose.yaml -f compose.traefik.yml up -d
+cp .env.example .env
 ```
 
-Andere Proxys (Nginx, Caddy): auf `http://<app>:3000` weiterleiten und `X-Forwarded-For`/`-Proto` setzen.
-Ohne Proxy nur im internen Netz betreiben.
-
-### Update
-
-```bash
-docker compose pull
-```
+In `.env` mindestens `POSTGRES_PASSWORD` (nur Buchstaben und Ziffern, z. B. `openssl rand -hex 24`),
+`ADMIN_EMAIL` und `ADMIN_INITIAL_PASSWORD` (mind. 12 Zeichen) setzen und starten:
 
 ```bash
 docker compose up -d
 ```
 
-Datenbank-Migrationen laufen beim Start automatisch. Vorher eine Sicherung anlegen (siehe unten). Bei
-fester Version `EASYVZP_VERSION` in `.env` erhöhen.
+EasyVZP ist danach unter `http://<server>:3000` erreichbar. Für den Betrieb im Internet gehört ein Reverse-Proxy
+mit HTTPS davor (Beispiel für Traefik: `compose.traefik.example.yml`).
 
-### Sicherung und Wiederherstellung
+> [!NOTE]
+> Fertige Images unter `ghcr.io/vionyt/easyvzp` entstehen mit dem ersten Release-Tag. Bis dahin das Image im
+> geklonten Repository selbst bauen (`docker build -t ghcr.io/vionyt/easyvzp:dev .`) und in `.env`
+> `EASYVZP_VERSION=dev` setzen.
 
-Wichtig sind die Datenbank und die Export-PDFs (der Kachel-Cache füllt sich von selbst neu).
-Sicherung im laufenden Betrieb:
+Ausführlich – Reverse-Proxy, Sicherung, Update, Notfälle: [Installation](docs/wiki/Installation.md) und
+[Betrieb und Wartung](docs/wiki/Betrieb.md).
 
-```bash
-docker compose exec -T db pg_dump -U easyvzp -Fc easyvzp > easyvzp-$(date +%F).dump
-```
+## Dokumentation
 
-Export-PDFs (Volume `exports`, Name mit Projektpräfix, z. B. `easyvzp_exports`) als Archiv sichern:
+Das vollständige Handbuch liegt im **[Wiki](docs/wiki/Home.md)** (wird automatisch ins GitHub-Wiki
+veröffentlicht):
 
-```bash
-docker run --rm -v easyvzp_exports:/data:ro -v "$PWD":/backup alpine tar czf /backup/exports-$(date +%F).tgz -C /data .
-```
+| Betrieb | Benutzung | Hintergrund |
+|---|---|---|
+| [Installation](docs/wiki/Installation.md) | [Erste Schritte](docs/wiki/Erste-Schritte.md) | [Karten und Datenquellen](docs/wiki/Karten-und-Datenquellen.md) |
+| [Konfiguration](docs/wiki/Konfiguration.md) | [Projekte und Pläne](docs/wiki/Projekte-und-Plaene.md) | [Sicherheit und Datenschutz](docs/wiki/Sicherheit-und-Datenschutz.md) |
+| [Betrieb und Wartung](docs/wiki/Betrieb.md) | [Editor](docs/wiki/Editor.md) · [Tastenkürzel](docs/wiki/Tastenkuerzel.md) | [Architektur](docs/wiki/Architektur.md) |
+| [Fehlerbehebung und FAQ](docs/wiki/FAQ.md) | [Export](docs/wiki/Export.md) · [Teilen](docs/wiki/Teilen.md) | [API](docs/wiki/API.md) |
+| | [Administration](docs/wiki/Administration.md) | [Entwicklung](docs/wiki/Entwicklung.md) |
 
-Wiederherstellen der Datenbank (überschreibt den aktuellen Stand):
+Planung und Entscheidungen: [`Umsetzungsplan.md`](Umsetzungsplan.md) (Meilensteine) und
+[`Research.md`](Research.md) (Recherche, offene Punkte).
 
-```bash
-docker compose stop app
-```
+## Technik
 
-```bash
-docker compose exec -T db pg_restore -U easyvzp -d easyvzp --clean --if-exists < easyvzp-2027-01-31.dump
-```
+| Bereich | Eingesetzt |
+|---|---|
+| Server | Node.js 22, Fastify 5, Kysely, zod, Argon2, sharp |
+| Datenbank | PostgreSQL 17 |
+| Oberfläche | React 19, TypeScript, Mantine, OpenLayers, jsPDF + svg2pdf.js, pdf.js, i18next |
+| Betrieb | Docker Compose, Images über GitHub Container Registry |
+| Qualität | Vitest, Playwright (Chromium, Firefox, WebKit), ESLint, Prettier, GitHub Actions |
 
-```bash
-docker compose start app
-```
+Aufbau: npm-Monorepo mit `apps/server`, `apps/web`, `packages/shared`, `catalog` und `e2e` – siehe
+[Architektur](docs/wiki/Architektur.md).
 
-Die Sicherungsdateien enthalten Konten (Passwort-Hashes), Unterschriften und Pläne – sicher aufbewahren.
-
-### Passwort vergessen / kein Admin-Zugang mehr
-
-Admins setzen Passwörter unter „Nutzer“ zurück (einmaliges Startpasswort). Kommt kein Admin mehr hinein,
-macht dieses Kommando ein bestehendes Konto zum aktiven Admin und gibt ein neues Startpasswort aus
-(alle Sitzungen dieses Kontos werden beendet, die Aktion steht im Protokoll):
-
-```bash
-docker compose exec app node apps/server/dist/reset-admin.js admin@firma.de
-```
-
-## Entwicklung
-
-Voraussetzungen: Node.js 22 und eine PostgreSQL-Datenbank. Die Datenbank des Compose-Stacks ist
-absichtlich nicht von außen erreichbar; für die Entwicklung eine eigene starten:
-
-```bash
-docker run -d --name easyvzp-dev-db -e POSTGRES_USER=easyvzp -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=easyvzp -p 127.0.0.1:5432:5432 postgres:17-alpine
-```
+## Mitentwickeln
 
 ```bash
 npm install
 ```
 
 ```bash
-DATABASE_URL=postgres://easyvzp:dev@localhost:5432/easyvzp ADMIN_EMAIL=admin@example.org ADMIN_INITIAL_PASSWORD=start-passwort-123 npm run dev --workspace @easyvzp/server
+npm run lint && npm run typecheck && npm test
 ```
 
-```bash
-npm run dev --workspace @easyvzp/web
-```
+Entwicklungsumgebung, Datenbank für Tests, Browsertests, Konventionen und Release-Ablauf:
+[Entwicklung](docs/wiki/Entwicklung.md). Die Oberfläche ist über Sprachdateien übersetzbar (Deutsch und
+Englisch vorhanden).
 
-Image lokal bauen: `docker build -t ghcr.io/vionyt/easyvzp:dev .` (in `.env` dann `EASYVZP_VERSION=dev`).
-Releases: Tag `vX.Y.Z` (passend zu `package.json`) → Workflow „Release“ pusht das Image nach GHCR.
+## Datenquellen und Lizenzen
 
-Browsertests (Playwright; Chromium, Firefox, WebKit) laufen gegen den gebauten Server auf einer
-eigenen, bei jedem Lauf geleerten Datenbank:
+Alle Karten lädt ausschließlich der Server (Proxy mit Cache):
 
-```bash
-docker exec easyvzp-dev-db psql -U easyvzp -c "create database easyvzp_e2e"
-```
+- **Grundkarte:** © basemap.de / BKG, CC BY 4.0
+- **Luftbilder (DOP):** Vermessungsverwaltungen der 16 Länder, Lizenz je Land (CC BY 4.0, dl-de/by-2-0 oder
+  dl-de/zero-2-0); im PDF steht automatisch der Vermerk der beteiligten Länder –
+  [Liste](docs/wiki/Karten-und-Datenquellen.md#luftbilder-dop)
+- **Adresssuche:** © OpenStreetMap-Mitwirkende (ODbL) über Nominatim
+- **Ländergrenzen** zur Auswahl des Luftbild-Dienstes: © BKG (2026), dl-de/by-2-0 (VG2500)
+- **Schriften der Grundkarte:** Roboto und Noto Sans (SIL Open Font License 1.1)
+- **Verkehrszeichen:** Wikimedia Commons, gemeinfrei (amtliche Werke); Einzelnachweise in
+  [`catalog/LICENSES.md`](catalog/LICENSES.md)
 
-```bash
-npm run build && E2E_DATABASE_URL=postgres://easyvzp:dev@127.0.0.1:5432/easyvzp_e2e npm run e2e -- --project=chromium
-```
+Die Screenshots zeigen einen erfundenen Beispielplan in Laatzen. Luftbild: © LGLN (2026), CC BY 4.0;
+Grundkarte: © basemap.de / BKG, CC BY 4.0.
 
-Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Die API-Tests brauchen eine
-Test-Datenbank (`TEST_DATABASE_URL`, Standard `postgres://easyvzp:dev@127.0.0.1:5432/easyvzp_test`):
-
-```bash
-docker exec easyvzp-dev-db psql -U easyvzp -c "create database easyvzp_test"
-```
-
-## Datenquellen
-
-Die App lädt Karten ausschließlich über den eigenen Server (Proxy mit Cache):
-
-- Grundkarte: © basemap.de / BKG, CC BY 4.0
-- Luftbilder (DOP): die Vermessungsverwaltungen aller 16 Länder (Lizenz je Land, z. B. CC BY 4.0 oder dl-de/zero-2.0;
-  im PDF steht automatisch der Vermerk der beteiligten Länder; Liste in `apps/server/src/tiles/sources.ts`)
-- Adresssuche: © OpenStreetMap-Mitwirkende (ODbL) über Nominatim
-- Ländergrenzen zur Auswahl des Luftbild-Dienstes: © BKG (2026) dl-de/by-2-0 (VG2500)
-- Schriften der Grundkarte: Roboto und Noto Sans (SIL Open Font License 1.1, über Fontsource)
-- Verkehrszeichen: Wikimedia Commons, gemeinfrei (amtliche Werke); Einzelnachweise in `catalog/LICENSES.md`.
-  Auswahl erweitern: Nummern in `catalog/selection.json` ergänzen – der Workflow „Katalog-Import“ lädt sie.
-
-## Lizenz
-
-[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
+EasyVZP steht unter der [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Wer eine veränderte
+Fassung im Netz anbietet, muss den Nutzern den Quelltext zugänglich machen.
