@@ -178,10 +178,10 @@ export function ExportPanel({
                     )}
                   </Group>
                 </Group>
-                <Group gap={6} wrap="nowrap" align="flex-end">
+                {/* gleichmäßig verteilt: feste Breiten ließen „Papierformat“ in „Maßstab“ laufen */}
+                <Group gap={6} wrap="nowrap" align="flex-end" grow>
                   <Select
                     size="xs"
-                    w={70}
                     label={t('prototype.paper')}
                     disabled={!editable}
                     allowDeselect={false}
@@ -191,7 +191,6 @@ export function ExportPanel({
                   />
                   <NumberInput
                     size="xs"
-                    w={95}
                     label={t('prototype.scale')}
                     leftSection="1:"
                     disabled={!editable}
@@ -204,7 +203,6 @@ export function ExportPanel({
                   />
                   <NumberInput
                     size="xs"
-                    w={70}
                     label={t('export.rotation')}
                     suffix="°"
                     disabled={!editable}
@@ -432,14 +430,15 @@ export function ExportPanel({
       <Button onClick={onExport} loading={progress !== null} disabled={!doc.exportAreas.length}>
         {t('export.create', { count: doc.exportAreas.length })}
       </Button>
-      <Group grow gap="xs">
+      {/* untereinander: nebeneinander wurde „Schilderübersicht als Excel (CSV)“ abgeschnitten */}
+      <Stack gap="xs">
         <Button size="xs" variant="default" onClick={onCsv}>
           {t('export.csv')}
         </Button>
         <Button size="xs" variant="default" onClick={onDxf}>
           {t('export.dxf')}
         </Button>
-      </Group>
+      </Stack>
     </Stack>
   );
 }

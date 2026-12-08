@@ -4,6 +4,7 @@ import type Feature from 'ol/Feature';
 import { chunks, defaultDpi, exportPage, niceLength } from '@easyvzp/shared';
 import { createBackgroundRenderer } from './renderBackground';
 import { drawFeatures } from './drawFeatures';
+import { fitText } from './fitText';
 import {
   areaFrame,
   type ExportArea,
@@ -64,7 +65,6 @@ export interface ExportJob {
 }
 
 type Box = { x: number; y: number; w: number; h: number };
-const PT = 72 / 25.4;
 const DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
 const fmtDate = (d?: string) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString(locale(), DATE) : '';
@@ -237,7 +237,8 @@ function placeImage(pdf: jsPDF, img: Img, b: Box) {
 }
 
 /** Feld mit kleiner Überschrift und Wert (eine Zeile, zu lange Werte werden gekürzt). */
-function cell(pdf: jsPDF, b: Box, label: string, value: string, size = 8, lines = 1) {
+/** Zelle mit Beschriftung; der Wert wird eingepasst (kleiner, umbrochen, notfalls mit „…“). */
+function cell(pdf: jsPDF, b: Box, label: string, value: string, size = 8) {
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(5.5);
   pdf.setTextColor(110);
@@ -245,8 +246,8 @@ function cell(pdf: jsPDF, b: Box, label: string, value: string, size = 8, lines 
   pdf.setFont('helvetica', size >= 8.5 ? 'bold' : 'normal');
   pdf.setFontSize(size);
   pdf.setTextColor(0);
-  const wrapped = (pdf.splitTextToSize(value || '–', b.w - 2.4) as string[]).slice(0, lines);
-  wrapped.forEach((l, i) => pdf.text(l, b.x + 1.2, b.y + 2.8 + (i + 1) * (size / PT) * 1.15));
+  const fit = fitText(pdf, value || '–', b.w - 2.4, b.h - 3.2, size);
+  fit.lines.forEach((l, i) => pdf.text(l, b.x + 1.2, b.y + 2.8 + (i + 1) * fit.lineH));
 }
 
 const TB_W = 120;
@@ -301,9 +302,9 @@ function drawTitleBlock(
   y += headH;
   hline(y);
 
-  const row = (l1: string, v1: string, l2: string, v2: string, s1 = 8, s2 = 8, lines2 = 1) => {
+  const row = (l1: string, v1: string, l2: string, v2: string, s1 = 8, s2 = 8) => {
     cell(pdf, { x: b.x, y, w: half, h: ROW }, l1, v1, s1);
-    cell(pdf, { x: b.x + half, y, w: half, h: ROW }, l2, v2, s2, lines2);
+    cell(pdf, { x: b.x + half, y, w: half, h: ROW }, l2, v2, s2);
     pdf.line(b.x + half, y, b.x + half, y + ROW);
     y += ROW;
     hline(y);
@@ -319,7 +320,6 @@ function drawTitleBlock(
     m.description || job.company.defaultDescription || '',
     8,
     6,
-    2,
   );
   row(
     t('scaleFormat'),
