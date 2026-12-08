@@ -123,7 +123,8 @@ legen, z. B. einen Ausführungsplan.
    Karte anklicken; dasselbe für Punkt 2. Der Lageplan wird verschoben, gedreht und skaliert.
 3. **Deckkraft** einstellen, **Anzeigen** ein/aus, **Lageplan entfernen**.
 
-Der Lageplan wird im PDF-Export mitgedruckt und in Lese-Links angezeigt. Er gehört zum Plan (eine Datei je
+Der Lageplan wird im PDF-Export mitgedruckt, beim DXF-Export als Bild mit Weltdatei beigelegt
+([Export](Export.md#dxf-für-cad)) und in Lese-Links angezeigt. Er gehört zum Plan (eine Datei je
 Plan).
 
 ## Tablet

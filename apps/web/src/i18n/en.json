@@ -430,7 +430,8 @@
     "partMap": "map section",
     "errImage": "Image not readable.",
     "csvFile": "sign-schedule",
-    "restoredLabel": "as of {{date}}"
+    "restoredLabel": "as of {{date}}",
+    "dxfZip": "DXF + site plan (ZIP, UTM 32)"
   },
   "overlay": {
     "open": "Site plan",

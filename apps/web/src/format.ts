@@ -8,10 +8,10 @@ export function formatBytes(bytes: number): string {
   return `${n(bytes / 1024 ** 3)} GB`;
 }
 
-/** Text als Datei herunterladen. */
-export function download(text: string, type: string, name: string) {
+/** Text oder Bytes als Datei herunterladen. */
+export function download(data: string | Uint8Array<ArrayBuffer>, type: string, name: string) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.href = URL.createObjectURL(new Blob([data], { type }));
   a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);

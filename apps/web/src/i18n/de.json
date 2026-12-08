@@ -430,7 +430,8 @@
     "partMap": "Kartenausschnitt",
     "errImage": "Bild nicht lesbar.",
     "csvFile": "Schilderuebersicht",
-    "restoredLabel": "Stand {{date}}"
+    "restoredLabel": "Stand {{date}}",
+    "dxfZip": "DXF + Lageplan (ZIP, UTM 32)"
   },
   "overlay": {
     "open": "Lageplan",

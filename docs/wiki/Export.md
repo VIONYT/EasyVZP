@@ -79,7 +79,20 @@ CAD-Programm öffnet:
 - Farben auf die AutoCAD-Grundfarben gerundet
 
 Das Umrechnen der Grafiken dauert beim ersten DXF je Schild etwa eine halbe Sekunde; danach sind sie bis zum
-Neuladen der Seite zwischengespeichert. Nicht enthalten: Kartenhintergrund und Lageplan.
+Neuladen der Seite zwischengespeichert. Der Kartenhintergrund (Grundkarte, Luftbild) ist nicht enthalten.
+
+**Mit Lageplan** heißt der Knopf **DXF + Lageplan (ZIP, UTM 32)** und lädt ein ZIP:
+
+| Datei | Inhalt |
+|---|---|
+| `<Plan>.dxf` | der Plan wie oben |
+| `<Plan>-lageplan.png` bzw. `.jpg` | das Lageplan-Bild wie hochgeladen |
+| `<Plan>-lageplan.pgw` bzw. `.jgw` | Weltdatei: Lage, Maßstab und Drehung des Bildes in UTM 32 |
+| `<Plan>-lageplan.prj` | Koordinatensystem ETRS89 / UTM 32N (EPSG:25832) |
+
+Das Format R12 kann keine Bilder einbetten. CAD- und GIS-Programme lesen Bild und Weltdatei als georeferenziertes
+Raster ein (z. B. QGIS direkt, AutoCAD Map über „Bild einfügen“ mit Weltdatei, BricsCAD ebenso); es liegt dann
+deckungsgleich unter der DXF. Die Lage stammt aus dem Einpassen mit zwei Punkten im Editor.
 
 ## Frühere Exporte
 

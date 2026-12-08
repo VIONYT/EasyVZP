@@ -63,7 +63,8 @@ import { History } from './history';
 import { useOverlay } from './useOverlay';
 import { runExport } from './runExport';
 import type { Company } from '../export/exportPdf';
-import { planDxf } from '../export/dxf';
+import { planDxf, UTM32_PRJ, worldFile } from '../export/dxf';
+import { strToU8, zipSync } from 'fflate';
 import { signGraphics } from '../export/signGraphic';
 import { recordUse } from './usage';
 import { LayersPanel } from './LayersPanel';
@@ -160,6 +161,14 @@ function readClipboard(): Template['data'] | null {
   } catch {
     return null;
   }
+}
+
+/** Lageplan-Bild wie gespeichert (PNG/JPEG); undefined, wenn es sich nicht laden lässt. */
+async function overlayFile(planId: string, rev: number) {
+  const r = await fetch(`/api/plans/${planId}/background-image?v=${rev}`);
+  if (!r.ok) return undefined;
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  return { bytes, png: bytes[0] === 0x89 }; // PNG beginnt mit 0x89 'PNG', sonst JPEG
 }
 
 function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
@@ -1336,13 +1345,25 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                       `${plan.name}-${t('export.csvFile')}.csv`,
                     )
                   }
+                  dxfZip={!!overlay}
                   onDxf={async () => {
                     const features = source.current.getFeatures();
-                    download(
-                      planDxf(features, planLayers, await signGraphics(features)),
-                      'application/dxf',
-                      `${plan.name}.dxf`,
-                    );
+                    const dxf = planDxf(features, planLayers, await signGraphics(features));
+                    const image = overlay && (await overlayFile(plan.id, overlay.rev));
+                    if (!overlay || !image) {
+                      download(dxf, 'application/dxf', `${plan.name}.dxf`);
+                      return;
+                    }
+                    // Lageplan dazu: R12 kennt keine Bilder → ZIP mit Bild, Weltdatei und .prj
+                    const base = plan.name.replace(/[/\\:*?"<>|]/g, '_');
+                    const [ext, world] = image.png ? ['png', 'pgw'] : ['jpg', 'jgw'];
+                    const zip = zipSync({
+                      [`${base}.dxf`]: strToU8(dxf),
+                      [`${base}-lageplan.${ext}`]: image.bytes,
+                      [`${base}-lageplan.${world}`]: strToU8(worldFile(overlay)),
+                      [`${base}-lageplan.prj`]: strToU8(UTM32_PRJ),
+                    });
+                    download(zip, 'application/zip', `${plan.name}.zip`);
                   }}
                   onExport={() => void startExport()}
                   progress={progress}

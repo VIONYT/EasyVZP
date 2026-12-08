@@ -4,7 +4,17 @@ import Point from 'ol/geom/Point';
 import LineString from 'ol/geom/LineString';
 import Polygon from 'ol/geom/Polygon';
 import { fromLonLat } from 'ol/proj';
-import { aci, dxfLayerName, hatchLines, planDxf, signShape, trapezoids } from '../src/export/dxf';
+import {
+  aci,
+  dxfLayerName,
+  hatchLines,
+  planDxf,
+  signShape,
+  trapezoids,
+  worldFile,
+} from '../src/export/dxf';
+import { initialOverlay, pixelToWorld } from '../src/map/overlay';
+import { utm32 } from '../src/map/proj';
 import { toUtm32 } from '../src/map/proj';
 
 const at = (dx: number, dy: number, lonLat = [9.8, 52.3]) => {
@@ -276,5 +286,30 @@ describe('Schildformen aus dem Katalog', () => {
     expect(dist).toBeCloseTo(1 + h, 2);
     expect(+sub['20']!).toBeLessThan(+main['20']!);
     expect(dxf).toContain('BLOCK\r\n8\r\n0\r\n2\r\nVZ_1020-30');
+  });
+});
+
+describe('Weltdatei des Lageplans', () => {
+  it('bildet Pixel auf UTM 32 ab, auch gedreht; Abweichung unter einem drittel Pixel', () => {
+    // 4000 × 3000 px, 400 Mercator-Einheiten breit (ca. 245 m in Hannover), um 30° gedreht
+    const o = { ...initialOverlay(4000, 3000, at(0, 0), 400), rotation: Math.PI / 6 };
+    const [a, d, b, e, c, f] = worldFile(o).trim().split('\r\n').map(Number);
+    const affine = (col: number, row: number) => [
+      a! * col + b! * row + c!,
+      d! * col + e! * row + f!,
+    ];
+    for (const [col, row] of [
+      [0, 0],
+      [3999, 2999],
+      [2000, 1500],
+    ]) {
+      const exact = utm32(pixelToWorld(o, [col! + 0.5, row! + 0.5]));
+      const [x, y] = affine(col!, row!);
+      expect(Math.hypot(x! - exact[0]!, y! - exact[1]!)).toBeLessThan(0.02); // Pixel ≈ 6 cm
+    }
+    // Pixelgröße ca. 245 m / 4000 px, gedreht: erste Zeile hat eine y-Komponente
+    expect(Math.hypot(a!, d!)).toBeCloseTo(0.061, 2);
+    expect(d!).toBeGreaterThan(0);
+    expect(e!).toBeLessThan(0); // Zeilen laufen nach unten
   });
 });

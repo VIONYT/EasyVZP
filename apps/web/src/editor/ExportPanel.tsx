@@ -67,6 +67,7 @@ export function ExportPanel({
   onShowAreas,
   onCsv,
   onDxf,
+  dxfZip,
   layers,
 }: {
   doc: ExportDoc;
@@ -90,6 +91,8 @@ export function ExportPanel({
   onCsv: () => void;
   /** Plan als DXF (CAD) herunterladen */
   onDxf: () => Promise<void>;
+  /** Plan hat einen Lageplan: DXF kommt als ZIP mit Bild und Weltdatei */
+  dxfZip?: boolean;
   layers: PlanLayer[];
 }) {
   const { t } = useTranslation();
@@ -446,7 +449,7 @@ export function ExportPanel({
             void onDxf().finally(() => setDxfBusy(false));
           }}
         >
-          {t('export.dxf')}
+          {t(dxfZip ? 'export.dxfZip' : 'export.dxf')}
         </Button>
       </Stack>
     </Stack>

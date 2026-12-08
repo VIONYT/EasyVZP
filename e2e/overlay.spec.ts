@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { strFromU8, unzipSync } from 'fflate';
 import { newBlankPlan, saved } from './helpers';
 
 test('Lageplan: Bild hochladen und mit zwei Passpunkten einpassen', async ({
@@ -58,6 +60,26 @@ test('Lageplan: Bild hochladen und mit zwei Passpunkten einpassen', async ({
   // Neu laden: Lageplan bleibt, Entfernen löscht ihn
   await page.reload();
   await saved(page);
+
+  // DXF mit Lageplan: ZIP mit DXF, Bild, Weltdatei und Koordinatensystem
+  await page.getByRole('button', { name: 'Export …' }).click();
+  const [zip] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'DXF + Lageplan (ZIP, UTM 32)' }).click(),
+  ]);
+  expect(zip.suggestedFilename()).toBe(`Plan ${browserName}.zip`);
+  const files = unzipSync(readFileSync((await zip.path())!));
+  const base = `Plan ${browserName}`;
+  expect(Object.keys(files).sort()).toEqual(
+    [`${base}.dxf`, `${base}-lageplan.png`, `${base}-lageplan.pgw`, `${base}-lageplan.prj`].sort(),
+  );
+  const world = strFromU8(files[`${base}-lageplan.pgw`]!).trim().split('\r\n').map(Number);
+  expect(world).toHaveLength(6);
+  expect(world[4]).toBeGreaterThan(100_000); // Rechtswert UTM 32
+  expect(world[5]).toBeGreaterThan(5_000_000); // Hochwert
+  expect(strFromU8(files[`${base}.dxf`]!)).toContain('AC1009');
+  await page.getByRole('button', { name: 'Export …' }).click(); // Panel schließen
+
   await page.getByRole('button', { name: 'Lageplan', exact: true }).click();
   await panel.getByRole('button', { name: 'Lageplan entfernen' }).click();
   await saved(page);

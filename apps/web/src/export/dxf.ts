@@ -8,6 +8,7 @@ import { utm32 } from '../map/proj';
 import { dashMeters } from '../map/style';
 import { layerOf, type PlanLayer } from '../editor/planLayers';
 import type { GraphicItem } from './signGraphic';
+import { pixelToWorld, type Overlay } from '../map/overlay';
 
 /** AutoCAD-Grundfarben (ACI) für die Zuordnung der Planfarben. */
 const ACI: [number, number, number, number][] = [
@@ -423,3 +424,30 @@ export function planDxf(
   g(0, 'ENDSEC');
   return [...out, ...entities, 0, 'ENDSEC', 0, 'EOF'].join('\r\n') + '\r\n';
 }
+
+/**
+ * Weltdatei (.pgw/.jgw) des Lageplans in UTM 32: affine Abbildung Bildpixel → Meter, aus drei Bildecken
+ * (Lageplan ist in EPSG:3857 eingepasst; bei 250 m Lageplan weicht die Mitte ca. 1 cm ab, weit unter einem Pixel).
+ */
+export function worldFile(o: Overlay): string {
+  const at = (col: number, row: number) => utm32(pixelToWorld(o, [col + 0.5, row + 0.5]));
+  const [w, h] = [Math.max(1, o.width - 1), Math.max(1, o.height - 1)];
+  const [p0, p1, p2] = [at(0, 0), at(w, 0), at(0, h)];
+  const lines = [
+    (p1[0]! - p0[0]!) / w,
+    (p1[1]! - p0[1]!) / w,
+    (p2[0]! - p0[0]!) / h,
+    (p2[1]! - p0[1]!) / h,
+    p0[0]!,
+    p0[1]!,
+  ];
+  return lines.map((v) => v.toFixed(6)).join('\r\n') + '\r\n';
+}
+
+/** Koordinatensystem ETRS89 / UTM 32N (EPSG:25832) als .prj neben Bild und Weltdatei (QGIS, GDAL). */
+export const UTM32_PRJ =
+  'PROJCS["ETRS_1989_UTM_Zone_32N",GEOGCS["GCS_ETRS_1989",DATUM["D_ETRS_1989",' +
+  'SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],' +
+  'PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",0.0],' +
+  'PARAMETER["Central_Meridian",9.0],PARAMETER["Scale_Factor",0.9996],PARAMETER["Latitude_Of_Origin",0.0],' +
+  'UNIT["Meter",1.0]]';
