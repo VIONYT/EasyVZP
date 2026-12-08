@@ -125,10 +125,27 @@ docker compose up -d
 - **Alte Projekte:** unter **Bereinigung** archivieren oder in den Papierkorb legen; erst „Papierkorb endgültig
   leeren“ löscht sie wirklich – mit allen Plänen, Exporten (Datensätze und PDFs), Lageplänen und Lese-Links.
 - **Export-PDFs** einzelner Exporte löschen Ersteller oder Admins unter **Export → Frühere**.
-- Datenbank nach großen Löschungen verkleinern (optional):
+- **Versionsverlauf ausdünnen:** **Bereinigung → Ältere Zwischenstände löschen** (Übersicht über den Platzbedarf
+  ebenda, siehe [Administration](Administration.md#speicherplatz)).
+- Datenbank nach großen Löschungen aufräumen; freigegebener Platz wird danach wiederverwendet:
 
 ```bash
 docker compose exec db vacuumdb -U easyvzp --analyze easyvzp
+```
+
+Damit die Datei auf der Platte tatsächlich kleiner wird, ist ein vollständiges Vacuum nötig. Es sperrt die Tabellen
+während des Laufs – am besten bei gestoppter App:
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose exec db vacuumdb -U easyvzp --full --analyze easyvzp
+```
+
+```bash
+docker compose start app
 ```
 
 ## Sitzungen

@@ -173,6 +173,12 @@ export async function tileRoutes(app: FastifyInstance, opts: TileRouteOptions) {
     },
   );
 
+  // Admin: Größe des Kachel-Caches für die Speicher-Übersicht
+  app.get('/api/admin/storage/tiles', async (req) => {
+    requireAdmin(req);
+    return { bytes: cache.size(), maxBytes: opts.maxBytes ?? 0 };
+  });
+
   // Admin: alle Landesdienste mit einem Testbild prüfen; Ergebnis 30 s wiederverwenden (kein Dauerfeuer)
   let last: { at: number; result: Promise<DopStatus[]> } | null = null;
   app.get('/api/admin/dop-status', async (req) => {

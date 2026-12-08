@@ -59,6 +59,43 @@ export async function adminRoutes(
     return { updated: Number(res.numUpdatedRows) };
   });
 
+  // Speicherplatz: Datenbank (je Bereich) und Export-PDFs; den Kachel-Cache meldet /api/admin/storage/tiles
+  app.get('/api/admin/storage', async (req) => {
+    requireAdmin(req);
+    const size = (table: string) => sql<string>`pg_total_relation_size(${table}::regclass)`;
+    const row = await db
+      .selectNoFrom([
+        sql<string>`pg_database_size(current_database())`.as('database'),
+        size('plans').as('plans'),
+        size('plan_versions').as('versions'),
+        size('plan_images').as('images'),
+        size('exports').as('exports'),
+        sql<string>`(select count(*) from plans)`.as('planCount'),
+        sql<string>`(select count(*) from plan_versions)`.as('versionCount'),
+        sql<string>`(select count(*) from exports where pdf_size is not null)`.as('pdfCount'),
+        sql<string>`(select coalesce(sum(pdf_size), 0) from exports)`.as('pdfBytes'),
+      ])
+      .executeTakeFirstOrThrow();
+    // Postgres liefert bigint als Text
+    return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Number(v)]));
+  });
+
+  // Versionsverlauf ausdünnen: Zwischenstände älter als N Tage löschen (der aktuelle Planinhalt bleibt)
+  app.post('/api/admin/versions/prune', async (req) => {
+    const admin = requireAdmin(req);
+    const { olderThanDays } = parse(
+      z.object({ olderThanDays: z.number().int().min(1).max(3650) }),
+      req.body,
+    );
+    const res = await db
+      .deleteFrom('plan_versions')
+      .where('created_at', '<', sql<Date>`now() - make_interval(days => ${olderThanDays})`)
+      .executeTakeFirst();
+    const deleted = Number(res.numDeletedRows);
+    await audit(db, admin.id, 'versions_pruned', { olderThanDays, deleted });
+    return { deleted };
+  });
+
   // Papierkorb endgültig leeren: gelöschte Projekte (mit allen Plänen) und gelöschte Einzelpläne.
   app.post('/api/admin/trash/empty', async (req) => {
     const admin = requireAdmin(req);

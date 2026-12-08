@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { locale } from '../i18n';
 import { api } from '../api';
 import { useError } from './useError';
+import { StoragePanel } from './StoragePanel';
 
 interface Row {
   id: string;
@@ -147,6 +148,7 @@ export function AdminProjectsPage() {
         </Table.Tbody>
       </Table>
       {shown.length === 0 && <Text c="dimmed">{t('admin.none')}</Text>}
+      <StoragePanel />
     </Stack>
   );
 }

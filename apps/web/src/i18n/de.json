@@ -572,5 +572,27 @@
     "restore": "Wiederherstellen",
     "copy": "Als neuen Plan öffnen",
     "confirm": "Plan auf den Stand vom {{date}} zurücksetzen? Der aktuelle Stand bleibt im Verlauf erhalten."
+  },
+  "storage": {
+    "title": "Speicherplatz",
+    "database": "Datenbank gesamt",
+    "plans": "Pläne",
+    "versions": "Versionsverlauf",
+    "images": "Lagepläne",
+    "exportRecords": "Export-Datensätze",
+    "other": "Übriges (Konten, Vorlagen, Protokoll …)",
+    "pdfs": "Export-PDFs (Volume „exports“)",
+    "tiles": "Kachel-Cache (Volume „tilecache“)",
+    "count_one": "{{count}} Eintrag",
+    "count_other": "{{count}} Einträge",
+    "unknown": "unbekannt",
+    "limit": "Grenze {{size}}",
+    "noLimit": "ohne Grenze",
+    "hint": "Gelöschte Daten gibt die Datenbank zur Wiederverwendung frei; die Datei auf der Platte schrumpft erst nach „vacuumdb --full“ (siehe Wiki „Betrieb“). Der Kachel-Cache räumt sich bei Erreichen der Grenze selbst auf.",
+    "pruneDays": "Zwischenstände älter als (Tage)",
+    "prune": "Ältere Zwischenstände löschen",
+    "pruneConfirm": "Alle Zwischenstände im Versionsverlauf löschen, die älter als {{days}} Tage sind? Die Pläne selbst bleiben unverändert.",
+    "pruned_one": "{{count}} Zwischenstand gelöscht.",
+    "pruned_other": "{{count}} Zwischenstände gelöscht."
   }
 }

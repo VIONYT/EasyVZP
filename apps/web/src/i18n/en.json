@@ -572,5 +572,27 @@
     "restore": "Restore",
     "copy": "Open as new plan",
     "confirm": "Reset the plan to the state of {{date}}? The current state stays in the history."
+  },
+  "storage": {
+    "title": "Storage",
+    "database": "Database total",
+    "plans": "Plans",
+    "versions": "Version history",
+    "images": "Site plans",
+    "exportRecords": "Export records",
+    "other": "Other (accounts, templates, log …)",
+    "pdfs": "Export PDFs (volume “exports”)",
+    "tiles": "Tile cache (volume “tilecache”)",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "unknown": "unknown",
+    "limit": "limit {{size}}",
+    "noLimit": "no limit",
+    "hint": "Deleted data is released for reuse inside the database; the file on disk only shrinks after “vacuumdb --full” (see wiki “Operation”). The tile cache cleans itself up when it reaches its limit.",
+    "pruneDays": "Versions older than (days)",
+    "prune": "Delete older versions",
+    "pruneConfirm": "Delete all versions in the history that are older than {{days}} days? The plans themselves stay unchanged.",
+    "pruned_one": "{{count}} version deleted.",
+    "pruned_other": "{{count}} versions deleted."
   }
 }

@@ -19,6 +19,7 @@ import {
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { locale } from '../i18n';
+import { formatBytes } from '../format';
 import { PAPER_SIZES_MM, defaultDpi, type Paper } from '@easyvzp/shared';
 import { api, type User } from '../api';
 import type { PlanLayer } from './planLayers';
@@ -509,7 +510,7 @@ function ExportHistory({
               {x.created_by_name ?? '–'} ·{' '}
               {areas.map((a) => `${a.paper} 1:${a.scale.toLocaleString(locale())}`).join(', ') ||
                 '–'}
-              {x.pdf_size !== null && ` · ${fileSize(x.pdf_size)}`}
+              {x.pdf_size !== null && ` · ${formatBytes(x.pdf_size)}`}
             </Text>
             <Group gap={4} mt={4}>
               {x.pdf_size !== null ? (
@@ -575,8 +576,3 @@ function ExportHistory({
     </Stack>
   );
 }
-
-const fileSize = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;

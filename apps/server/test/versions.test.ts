@@ -106,4 +106,34 @@ describe('Versionsverlauf', () => {
     expect(v).toHaveLength(50);
     expect(v[0].elements).toBe(52); // neuester Zwischenstand = Stand vor dem letzten Speichern
   });
+
+  it('Speicher-Übersicht und Ausdünnen nur für Admins; alte Zwischenstände werden gelöscht', async () => {
+    const s = await scenario(0);
+    for (let i = 1; i <= 4; i++) await s.save(i); // 3 Zwischenstände
+    await createUser(s.db, 'chef@firma.de', 'admin');
+    const chef = await login(s.app, 'chef@firma.de');
+
+    expect((await s.call(s.anna, 'GET', '/api/admin/storage')).statusCode).toBe(403);
+    const st = (await s.call(chef, 'GET', '/api/admin/storage')).json();
+    expect(st.database).toBeGreaterThan(st.versions);
+    expect(st.versions).toBeGreaterThan(0);
+    expect(st).toMatchObject({ planCount: 1, versionCount: 3, pdfCount: 0, pdfBytes: 0 });
+
+    // zwei Stände 100 Tage alt machen
+    const ids = (await s.list()).map((v: { id: string }) => v.id);
+    await s.db
+      .updateTable('plan_versions')
+      .set({ created_at: new Date(Date.now() - 100 * 86_400_000) })
+      .where('id', 'in', ids.slice(1))
+      .execute();
+    expect(
+      (await s.call(s.anna, 'POST', '/api/admin/versions/prune', { olderThanDays: 90 })).statusCode,
+    ).toBe(403);
+    const r = await s.call(chef, 'POST', '/api/admin/versions/prune', { olderThanDays: 90 });
+    expect(r.json()).toEqual({ deleted: 2 });
+    expect(await s.list()).toHaveLength(1);
+    expect(
+      (await s.call(chef, 'POST', '/api/admin/versions/prune', { olderThanDays: 0 })).statusCode,
+    ).toBe(400);
+  });
 });

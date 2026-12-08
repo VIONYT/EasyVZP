@@ -58,6 +58,11 @@ export class TileCache {
     private readonly maxBytes = 0,
   ) {}
 
+  /** Größe in Byte; null, solange unbekannt (ohne Grenze wird der Ordner nie durchlaufen) */
+  size(): number | null {
+    return this.total;
+  }
+
   has(key: string): Promise<boolean> {
     return stat(join(this.dir, key)).then(
       () => true,

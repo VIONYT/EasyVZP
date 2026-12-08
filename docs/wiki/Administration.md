@@ -50,6 +50,16 @@ Für das Aufräumen alter Projekte:
 Alle Nutzer können Projekte und Pläne archivieren und in den Papierkorb legen; endgültig löschen können nur
 Admins.
 
+## Speicherplatz
+
+Unten auf der Seite **Bereinigung**: Größe der Datenbank (aufgeteilt in Pläne, Versionsverlauf, Lagepläne,
+Export-Datensätze, Übriges), der Export-PDFs und des Kachel-Caches mit seiner Grenze.
+
+**Ältere Zwischenstände löschen** entfernt alle Zwischenstände im Versionsverlauf, die älter als die angegebene Zahl
+von Tagen sind (Standard 180). Die Pläne selbst bleiben unverändert; die Aktion steht im Protokoll. Die Datenbank
+gibt den Platz zur Wiederverwendung frei; die Datei auf der Platte schrumpft erst nach einem vollständigen Vacuum
+(siehe [Betrieb](Betrieb.md#speicherbedarf-aufräumen)).
+
 ## Bearbeitung übernehmen
 
 Ist ein Plan von jemandem gesperrt (z. B. offen gelassen), erscheint für Admins **Bearbeitung übernehmen**. Die

@@ -48,3 +48,15 @@ test('Versionsverlauf: versehentlich gelöscht, Stand wiederherstellen und als n
   expect((await savedFeatures(page)).map((f) => f.properties.signId)).toEqual(['250']);
   await expect(page.getByText(/Plan .+ \(Stand /)).toBeVisible();
 });
+
+test('Speicherplatz: Übersicht für Admins, Versionsverlauf ausdünnen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button', { name: 'Bereinigung' }).click();
+  const storage = page.getByTestId('storage');
+  await expect(storage.getByRole('row', { name: /Datenbank gesamt/ })).toBeVisible();
+  await expect(storage.getByRole('row', { name: /Versionsverlauf/ })).toContainText(/Einträge?/);
+  await expect(storage.getByRole('row', { name: /Kachel-Cache/ })).toBeVisible();
+  page.once('dialog', (d) => void d.accept());
+  await storage.getByRole('button', { name: 'Ältere Zwischenstände löschen' }).click();
+  await expect(storage.getByRole('status')).toContainText('gelöscht');
+});
