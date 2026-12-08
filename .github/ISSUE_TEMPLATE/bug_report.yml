@@ -1,0 +1,85 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie beschrieben.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung! Bitte keine Passwörter, Unterschriften, Lese-Links oder Kundendaten einfügen.
+        **Sicherheitslücken bitte nicht hier melden**, sondern vertraulich (siehe „Sicherheitslücke melden“).
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert?
+      description: Was haben Sie getan, was ist passiert?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. Plan öffnen …
+        2. Schild 250 setzen …
+        3. PDF erzeugen …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was hätten Sie erwartet?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bereich
+      options:
+        - Editor (Zeichnen, Schilder, Ebenen)
+        - Speichern / Bearbeitungssperre
+        - Export PDF
+        - Export CSV / DXF
+        - Karte / Luftbild / Adresssuche
+        - Lageplan
+        - Lese-Links
+        - Anmeldung / Nutzer / Profil
+        - Administration (Bereinigung, Protokoll, Firmendaten)
+        - Installation / Betrieb (Docker, Proxy, Backup)
+        - Anderes
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image-Tag (z. B. `ghcr.io/…/easyvzp:0.1.0`) oder Commit
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      multiple: true
+      options:
+        - Chrome / Edge
+        - Firefox
+        - Safari
+        - Tablet (iPad / Android)
+        - Anderer
+  - type: input
+    id: state
+    attributes:
+      label: Bundesland (bei Luftbild- oder Kartenfehlern)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server-Log oder Fehlermeldung
+      description: z. B. `docker compose logs app --since 10m` – bitte E-Mail- und IP-Adressen unkenntlich machen.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Datenschutz
+      options:
+        - label: Die Meldung enthält keine Passwörter, Unterschriften, Lese-Links oder Kundendaten.
+          required: true

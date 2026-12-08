@@ -49,6 +49,8 @@ export function usePlanSession(
     // Wer die Sperre neu bekommt (z. B. als Leser, nachdem der Bearbeiter gegangen ist), darf nur mit
     // dem aktuellen Stand weiterarbeiten – sonst endete die erste Änderung im Konflikt.
     else if (gained && l.version !== undefined && l.version > version.current) setState('stale');
+    // Sperre zurück (z. B. nach Netzausfall abgelaufen) und noch Ungespeichertes: jetzt nachholen
+    else if (gained && dirty.current) void saveRef.current();
     else setState((s) => (s === 'readonly' || s === 'connecting' ? 'saved' : s));
   }, []);
 
@@ -73,8 +75,13 @@ export function usePlanSession(
       } catch (e) {
         const code = e instanceof ApiError ? e.code : 'network';
         if (code === 'version_conflict') setState('conflict');
-        else if (code === 'not_locked') applyLock({ mine: false, byName: null });
-        else {
+        else if (code === 'not_locked') {
+          // Änderung nicht verwerfen: wird gespeichert, sobald die Sperre zurück ist (applyLock);
+          // bis dahin warnt der Browser beim Schließen
+          dirty.current = true;
+          retrying = true;
+          applyLock({ mine: false, byName: null });
+        } else {
           // Netz- oder Serverfehler: Änderung bleibt vorgemerkt und wird erneut gesendet
           dirty.current = true;
           retrying = true;

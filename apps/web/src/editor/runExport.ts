@@ -1,5 +1,6 @@
 import type Feature from 'ol/Feature';
 import { toLonLat } from 'ol/proj';
+import { download } from '../format';
 import { api } from '../api';
 import { exportPdf, type Company } from '../export/exportPdf';
 import { areaFrame, legendEntries, signOverview, type ExportArea } from '../export/model';
@@ -81,11 +82,7 @@ export async function runExport(i: RunExportInput): Promise<boolean> {
     onProgress: (d, n) => i.onProgress(Math.round((d / n) * 100)),
     onTileError: i.onTileError,
   });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${i.plan.name}.pdf`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  download(blob, 'application/pdf', `${i.plan.name}.pdf`);
   try {
     const r = await api<{ export: { id: string } }>(`/api/plans/${i.plan.id}/exports`, 'POST', {
       params: { areas: i.doc.exportAreas, settings: s, background: bg },

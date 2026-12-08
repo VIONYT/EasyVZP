@@ -132,7 +132,10 @@ export function useOverlay({
   }, [calib]);
 
   const remove = () => {
-    void api(`/api/plans/${planId}/background-image?token=${lockToken}`, 'DELETE');
+    // scheitert das Löschen, bleibt nur das Bild auf dem Server liegen; trotzdem Bescheid geben
+    void api(`/api/plans/${planId}/background-image?token=${lockToken}`, 'DELETE').catch(() =>
+      setOverlayError(t('overlay.removeError')),
+    );
     setOverlayImg(null);
     setCalib(null);
     updateOverlay(undefined);

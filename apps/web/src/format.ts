@@ -9,7 +9,7 @@ export function formatBytes(bytes: number): string {
 }
 
 /** Text oder Bytes als Datei herunterladen. */
-export function download(data: string | Uint8Array<ArrayBuffer>, type: string, name: string) {
+export function download(data: BlobPart, type: string, name: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type }));
   a.download = name;

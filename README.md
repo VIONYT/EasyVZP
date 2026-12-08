@@ -178,6 +178,10 @@ Entwicklungsumgebung, Datenbank für Tests, Browsertests, Konventionen und Relea
 [Entwicklung](docs/wiki/Entwicklung.md). Die Oberfläche ist über Sprachdateien übersetzbar (Deutsch und
 Englisch vorhanden).
 
+Fehler und Ideen bitte als [Issue](https://github.com/vionyt/easyvzp/issues/new/choose) melden (Vorlagen für
+Fehler und Vorschläge), Regeln für Beiträge in [CONTRIBUTING.md](CONTRIBUTING.md), Sicherheitslücken vertraulich
+nach [SECURITY.md](SECURITY.md).
+
 ## Datenquellen und Lizenzen
 
 Alle Karten lädt ausschließlich der Server (Proxy mit Cache):

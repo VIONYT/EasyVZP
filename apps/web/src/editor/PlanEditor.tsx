@@ -64,6 +64,7 @@ import { useOverlay } from './useOverlay';
 import { runExport } from './runExport';
 import type { Company } from '../export/exportPdf';
 import { planDxf, UTM32_PRJ, worldFile } from '../export/dxf';
+import { apiErrorText } from '../pages/useError';
 import { strToU8, zipSync } from 'fflate';
 import { signGraphics } from '../export/signGraphic';
 import { recordUse } from './usage';
@@ -1327,10 +1328,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                   editable={editable}
                   userName={user.name}
                   responsibleId={responsibleId}
-                  onResponsible={(id) => {
-                    setResponsibleId(id);
-                    void api(`/api/plans/${plan.id}`, 'PATCH', { responsibleUserId: id });
-                  }}
+                  onResponsible={(id) =>
+                    // erst nach dem Speichern übernehmen: der Export holt die Unterschrift vom Server
+                    // (gespeicherte Person) – Name und Unterschrift müssen zusammenpassen
+                    void api(`/api/plans/${plan.id}`, 'PATCH', { responsibleUserId: id }).then(
+                      () => setResponsibleId(id),
+                      (e: unknown) => setError(apiErrorText(e)),
+                    )
+                  }
                   legendCandidates={() => legendEntries(source.current.getFeatures())}
                   onAddArea={addArea}
                   onShowArea={showArea}
@@ -1351,23 +1356,27 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                   }
                   dxfZip={!!overlay}
                   onDxf={async () => {
-                    const features = source.current.getFeatures();
-                    const dxf = planDxf(features, planLayers, await signGraphics(features));
-                    const image = overlay && (await overlayFile(plan.id, overlay.rev));
-                    if (!overlay || !image) {
-                      download(dxf, 'application/dxf', `${plan.name}.dxf`);
-                      return;
+                    try {
+                      const features = source.current.getFeatures();
+                      const dxf = planDxf(features, planLayers, await signGraphics(features));
+                      const image = overlay && (await overlayFile(plan.id, overlay.rev));
+                      if (!overlay || !image) {
+                        download(dxf, 'application/dxf', `${plan.name}.dxf`);
+                        return;
+                      }
+                      // Lageplan dazu: R12 kennt keine Bilder → ZIP mit Bild, Weltdatei und .prj
+                      const base = plan.name.replace(/[/\\:*?"<>|]/g, '_');
+                      const [ext, world] = image.png ? ['png', 'pgw'] : ['jpg', 'jgw'];
+                      const zip = zipSync({
+                        [`${base}.dxf`]: strToU8(dxf),
+                        [`${base}-lageplan.${ext}`]: image.bytes,
+                        [`${base}-lageplan.${world}`]: strToU8(worldFile(overlay)),
+                        [`${base}-lageplan.prj`]: strToU8(UTM32_PRJ),
+                      });
+                      download(zip, 'application/zip', `${plan.name}.zip`);
+                    } catch (e) {
+                      setError(apiErrorText(e));
                     }
-                    // Lageplan dazu: R12 kennt keine Bilder → ZIP mit Bild, Weltdatei und .prj
-                    const base = plan.name.replace(/[/\\:*?"<>|]/g, '_');
-                    const [ext, world] = image.png ? ['png', 'pgw'] : ['jpg', 'jgw'];
-                    const zip = zipSync({
-                      [`${base}.dxf`]: strToU8(dxf),
-                      [`${base}-lageplan.${ext}`]: image.bytes,
-                      [`${base}-lageplan.${world}`]: strToU8(worldFile(overlay)),
-                      [`${base}-lageplan.prj`]: strToU8(UTM32_PRJ),
-                    });
-                    download(zip, 'application/zip', `${plan.name}.zip`);
                   }}
                   onExport={() => void startExport()}
                   progress={progress}

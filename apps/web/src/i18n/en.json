@@ -112,7 +112,8 @@
     "not_locked": "Someone else is editing the plan.",
     "not_active": "Archived or deleted plans cannot be edited.",
     "crashTitle": "Something went wrong",
-    "crashText": "The interface hit an unexpected error. Plans are saved continuously; only the last change before the error may be missing. Please reload the page. If the error comes back, please report the text below."
+    "crashText": "The interface hit an unexpected error. Plans are saved continuously; only the last change before the error may be missing. Please reload the page. If the error comes back, please report the text below.",
+    "invalid_user": "This person cannot be selected (e.g. deactivated)."
   },
   "editor": {
     "loadError": "The plan could not be loaded.",
@@ -450,7 +451,8 @@
     "uploadError": "Upload failed.",
     "badType": "Only PNG, JPEG or PDF.",
     "tooLarge": "File too large (max. 20 MB).",
-    "tooClose": "The control points are too close together."
+    "tooClose": "The control points are too close together.",
+    "removeError": "The site plan image could not be deleted on the server."
   },
   "share": {
     "open": "Share …",
