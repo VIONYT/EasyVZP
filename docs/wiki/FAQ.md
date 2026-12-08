@@ -81,8 +81,9 @@ Profil eine Unterschrift gespeichert haben. Unter **Inhalt** darf „Unterschrif
 **Die CSV öffnet in Excel in einer Spalte.** Die CSV folgt der Oberflächensprache (Deutsch: Semikolon). Bei
 anderer Excel-Sprache die Oberfläche passend umstellen oder in Excel über „Daten → Aus Text/CSV“ importieren.
 
-**Im DXF sind Schilder nur Kreise/Umrisse.** So gewollt: Schilder sind Blöcke mit Umriss und Nummer; Zusatzzeichen
-stehen als eigene Blöcke darunter. Grafiken überträgt der DXF-Export nicht ([Export](Export.md#dxf-für-cad)).
+**Im DXF sehen Schilder etwas gröber aus als im PDF.** Die Schildgrafik wird in farbige Flächen und kurze
+Linienstücke zerlegt, Farben auf die AutoCAD-Grundfarben gerundet; eigene Tafeln haben nur Umriss und Text
+([Export](Export.md#dxf-für-cad)).
 
 ## Allgemein
 

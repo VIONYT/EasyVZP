@@ -89,10 +89,11 @@ export function ExportPanel({
   onShowAreas: (areas: ExportArea[]) => void;
   onCsv: () => void;
   /** Plan als DXF (CAD) herunterladen */
-  onDxf: () => void;
+  onDxf: () => Promise<void>;
   layers: PlanLayer[];
 }) {
   const { t } = useTranslation();
+  const [dxfBusy, setDxfBusy] = useState(false);
   const [users, setUsers] = useState<UserName[]>([]);
   useEffect(() => {
     void api<{ users: UserName[] }>('/api/users/names').then((r) => setUsers(r.users));
@@ -436,7 +437,15 @@ export function ExportPanel({
         <Button size="xs" variant="default" onClick={onCsv}>
           {t('export.csv')}
         </Button>
-        <Button size="xs" variant="default" onClick={onDxf}>
+        <Button
+          size="xs"
+          variant="default"
+          loading={dxfBusy}
+          onClick={() => {
+            setDxfBusy(true);
+            void onDxf().finally(() => setDxfBusy(false));
+          }}
+        >
           {t('export.dxf')}
         </Button>
       </Stack>

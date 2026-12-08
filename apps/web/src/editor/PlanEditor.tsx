@@ -63,6 +63,7 @@ import { useOverlay } from './useOverlay';
 import { runExport } from './runExport';
 import type { Company } from '../export/exportPdf';
 import { planDxf } from '../export/dxf';
+import { signGraphics } from '../export/signGraphic';
 import { recordUse } from './usage';
 import { LayersPanel } from './LayersPanel';
 import { usePlanLayers } from './usePlanLayers';
@@ -1343,13 +1344,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                       `${plan.name}-${t('export.csvFile')}.csv`,
                     )
                   }
-                  onDxf={() =>
+                  onDxf={async () => {
+                    const features = source.current.getFeatures();
                     download(
-                      planDxf(source.current.getFeatures(), planLayers),
+                      planDxf(features, planLayers, await signGraphics(features)),
                       'application/dxf',
                       `${plan.name}.dxf`,
-                    )
-                  }
+                    );
+                  }}
                   onExport={() => void startExport()}
                   progress={progress}
                   error={error}

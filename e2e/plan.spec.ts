@@ -79,6 +79,9 @@ test('Vollsperrung zeichnen, rückgängig machen, neu laden und als PDF exportie
   const dxf = readFileSync((await dxfDownload.path())!, 'latin1');
   expect(dxf).toContain('AC1009');
   expect(dxf.match(/\r\nPOLYLINE\r\n/g)?.length).toBeGreaterThan(0);
+  // Schildgrafik aus dem SVG: farbige Flächen (SOLID) im Block statt nur Umriss
+  const block = dxf.slice(dxf.indexOf('\r\nBLOCK\r\n'), dxf.indexOf('\r\nENDBLK\r\n'));
+  expect(block.match(/\r\nSOLID\r\n/g)?.length).toBeGreaterThan(10);
   await panel.getByRole('tab', { name: 'Frühere' }).click();
   await expect(
     panel.getByTestId('export-history').getByRole('link', { name: 'PDF' }),

@@ -7,6 +7,7 @@ import { parseSub, signById } from '../catalog';
 import { utm32 } from '../map/proj';
 import { dashMeters } from '../map/style';
 import { layerOf, type PlanLayer } from '../editor/planLayers';
+import type { GraphicItem } from './signGraphic';
 
 /** AutoCAD-Grundfarben (ACI) für die Zuordnung der Planfarben. */
 const ACI: [number, number, number, number][] = [
@@ -19,6 +20,7 @@ const ACI: [number, number, number, number][] = [
   [7, 0, 0, 0], // schwarz/weiß je nach Hintergrund
   [8, 128, 128, 128],
   [30, 255, 127, 0],
+  [255, 255, 255, 255], // weiß (7 wäre auf weißem Papier schwarz)
 ];
 export function aci(hex = '#1c1c1c'): number {
   const n = parseInt(hex.slice(1, 7), 16);
@@ -133,32 +135,41 @@ export function hatchLines(ring: number[][], spacing: number): number[][][] {
 }
 
 /**
- * Fläche als Trapeze [unten links, unten rechts, oben links, oben rechts] für SOLID (R12 kennt kein
- * HATCH): Streifen zwischen den y-Werten der Ecken; darin schneiden sich die Kanten nicht.
+ * Fläche (ein oder mehrere Ringe) als Trapeze [unten links, unten rechts, oben links, oben rechts] für
+ * SOLID (R12 kennt kein HATCH): Streifen zwischen den y-Werten der Ecken; darin schneiden sich die Kanten
+ * nicht (bei einfachen Ringen). Füllregel gerade-ungerade oder `nonzero` wie in SVG.
  */
-export function trapezoids(ring: number[][]): number[][][] {
-  const ys = [...new Set(ring.map((p) => p[1]!))].sort((a, b) => a - b);
+export function trapezoids(rings: number[][][], nonzero = false): number[][][] {
+  const ys = [...new Set(rings.flat().map((p) => p[1]!))].sort((a, b) => a - b);
   const xAt = (a: number[], b: number[], y: number) =>
     a[0]! + ((y - a[1]!) / (b[1]! - a[1]!)) * (b[0]! - a[0]!);
   const out: number[][][] = [];
   for (let k = 0; k + 1 < ys.length; k++) {
     const [y0, y1] = [ys[k]!, ys[k + 1]!];
     const ym = (y0 + y1) / 2;
-    const cuts = ring
-      .flatMap((a, i) => {
-        const b = ring[(i + 1) % ring.length]!;
-        return a[1]! <= ym !== b[1]! <= ym ? [[xAt(a, b, y0), xAt(a, b, y1)]] : [];
-      })
+    // Schnitt: [x unten, x oben, Richtung]
+    const cuts = rings
+      .flatMap((ring) =>
+        ring.flatMap((a, i) => {
+          const b = ring[(i + 1) % ring.length]!;
+          return a[1]! <= ym !== b[1]! <= ym
+            ? [[xAt(a, b, y0), xAt(a, b, y1), b[1]! > a[1]! ? 1 : -1]]
+            : [];
+        }),
+      )
       .sort((p, q) => p[0]! + p[1]! - q[0]! - q[1]!);
-    for (let i = 0; i + 1 < cuts.length; i += 2) {
-      const [l, r] = [cuts[i]!, cuts[i + 1]!];
-      out.push([
-        [l[0]!, y0],
-        [r[0]!, y0],
-        [l[1]!, y1],
-        [r[1]!, y1],
-      ]);
-    }
+    let winding = 0;
+    cuts.forEach((l, i) => {
+      winding += nonzero ? l[2]! : 1;
+      const r = cuts[i + 1];
+      if (r && (nonzero ? winding !== 0 : winding % 2 === 1))
+        out.push([
+          [l[0]!, y0],
+          [r[0]!, y0],
+          [l[1]!, y1],
+          [r[1]!, y1],
+        ]);
+    });
   }
   return out;
 }
@@ -177,7 +188,12 @@ function convergence(p: number[]): number {
  * Schilder und Zusatzzeichen als Block je Zeichen (Umriss + Nummer, Größe und Drehung am INSERT,
  * Meridiankonvergenz berücksichtigt), Texte als TEXT.
  */
-export function planDxf(features: Feature[], layers: PlanLayer[]): string {
+export function planDxf(
+  features: Feature[],
+  layers: PlanLayer[],
+  /** Schildgrafik je Zeichennummer (signGraphic); fehlt sie, enthält der Block nur Umriss und Nummer */
+  graphics = new Map<string, GraphicItem[]>(),
+): string {
   let out: (string | number)[] = [];
   /** Gruppencode/Wert-Paare anhängen: g(0, 'LINE', 8, 'LAYER', …) */
   const g = (...pairs: (string | number)[]) => {
@@ -309,7 +325,7 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
           }
         } else if (fill === 'solid') {
           // SOLID-Ecken in der Reihenfolge 1, 2, 4, 3
-          for (const q of trapezoids(ring.map(utm32))) {
+          for (const q of trapezoids([ring.map(utm32)])) {
             head('SOLID');
             q.forEach(([x, y], i) => g(10 + i, x!, 20 + i, y!));
           }
@@ -372,6 +388,28 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
   for (const [id, name] of blocks) {
     // Blockinhalt auf Layer 0, Farbe „VonBlock“: übernimmt Layer und Farbe des INSERT
     g(0, 'BLOCK', 8, '0', 2, name, 70, 0, 10, 0, 20, 0, 30, 0, 3, name);
+    const graphic = graphics.get(id);
+    if (graphic?.length) {
+      // eigene Farben der Grafik statt „VonBlock“
+      for (const item of graphic) {
+        const c = aci(item.color);
+        if (item.kind === 'fill')
+          for (const q of trapezoids(item.rings, item.nonzero)) {
+            g(0, 'SOLID', 8, '0', 62, c);
+            q.forEach(([x, y], i) => g(10 + i, x!, 20 + i, y!));
+          }
+        else
+          for (const ring of item.rings) {
+            const [a, b] = [ring[0]!, ring.at(-1)!];
+            const closed = Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!) < 0.01;
+            g(0, 'POLYLINE', 8, '0', 62, c, 66, 1, 10, 0, 20, 0, 70, closed ? 1 : 0);
+            g(40, item.width!, 41, item.width!);
+            vertices(closed ? ring.slice(0, -1) : ring, '0');
+          }
+      }
+      g(0, 'ENDBLK', 8, '0');
+      continue;
+    }
     const shape = signShape(id);
     if (shape.shape === 'circle') g(0, 'CIRCLE', 8, '0', 62, 0, 10, 0, 20, 0, 40, 0.5);
     else {

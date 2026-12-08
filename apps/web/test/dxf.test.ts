@@ -144,6 +144,63 @@ describe('DXF-Export', () => {
 });
 
 describe('Schildformen aus dem Katalog', () => {
+  it('Füllregeln: gerade-ungerade lässt Löcher frei, nonzero füllt gleichsinnige Ringe', () => {
+    const sq = (a: number, b: number) => [
+      [a, a],
+      [b, a],
+      [b, b],
+      [a, b],
+    ];
+    const area = (t: number[][][]) =>
+      t.reduce(
+        (s, [a, b, c, d]) => s + ((b![0]! - a![0]! + d![0]! - c![0]!) / 2) * (c![1]! - a![1]!),
+        0,
+      );
+    expect(area(trapezoids([sq(0, 10), sq(4, 6)]))).toBeCloseTo(96); // Loch 2 × 2
+    expect(area(trapezoids([sq(0, 10), sq(4, 6)], true))).toBeCloseTo(100); // gleiche Richtung
+    expect(area(trapezoids([sq(0, 10), [...sq(4, 6)].reverse()], true))).toBeCloseTo(96);
+  });
+
+  it('Schildgrafik im Block: farbige Flächen und Linien statt Umriss', () => {
+    const dxf = planDxf(
+      [new Feature({ geometry: new Point(at(0, 0)), kind: 'sign', signId: '250', sizeM: 2 })],
+      layers,
+      new Map([
+        [
+          '250',
+          [
+            {
+              kind: 'fill' as const,
+              color: '#ffffff',
+              rings: [
+                [
+                  [-0.5, -0.5],
+                  [0.5, -0.5],
+                  [0, 0.5],
+                ],
+              ],
+            },
+            {
+              kind: 'stroke' as const,
+              color: '#d32f2f',
+              width: 0.05,
+              rings: [
+                [
+                  [-0.5, 0],
+                  [0.5, 0],
+                ],
+              ],
+            },
+          ],
+        ],
+      ]),
+    );
+    const block = dxf.slice(dxf.indexOf('BLOCK'), dxf.indexOf('ENDBLK'));
+    expect(block).toContain('SOLID\r\n8\r\n0\r\n62\r\n255');
+    expect(block).toContain('POLYLINE\r\n8\r\n0\r\n62\r\n1');
+    expect(block).not.toContain('CIRCLE');
+  });
+
   it('Farbfüllung als SOLID-Trapeze, die die Fläche genau abdecken', () => {
     // L-Form: 10 × 10 ohne das Viertel oben rechts = 75
     const ring = [
@@ -154,7 +211,7 @@ describe('Schildformen aus dem Katalog', () => {
       [5, 10],
       [0, 10],
     ];
-    const area = trapezoids(ring).reduce(
+    const area = trapezoids([ring]).reduce(
       (sum, [a, b, c, d]) => sum + ((b![0]! - a![0]! + d![0]! - c![0]!) / 2) * (c![1]! - a![1]!),
       0,
     );

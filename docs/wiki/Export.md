@@ -66,9 +66,10 @@ CAD-Programm öffnet:
 
 - Koordinaten in **UTM Zone 32 / ETRS89 (EPSG:25832)** in Metern – passt zu amtlichen Lageplänen
 - je **Planebene ein DXF-Layer**; ausgeblendete Ebenen sind ausgeschaltet
-- **Schilder als Blöcke** `VZ_<Nummer>`: Umriss (Dreieck, umgekehrtes Dreieck, Achteck, Raute, Kreis oder
-  Rechteck) mit Zeichennummer; Größe und Drehung stehen an der Einfügung, Drehungen sind auf Gitternord
-  umgerechnet. **Zusatzzeichen** sind eigene Blöcke darunter, so breit wie das Schild und mitgedreht;
+- **Schilder als Blöcke** `VZ_<Nummer>` mit **vereinfachter Schildgrafik** aus dem Katalog: farbige Flächen
+  (SOLID) und Linien, Kurven in kurze Stücke zerlegt, Farben auf AutoCAD-Grundfarben gerundet. Eigene Tafeln
+  (und Schilder, deren Grafik sich nicht laden lässt) bekommen nur einen Umriss mit Nummer bzw. Text. Größe
+  und Drehung stehen an der Einfügung, Drehungen sind auf Gitternord umgerechnet. **Zusatzzeichen** sind eigene Blöcke darunter, so breit wie das Schild und mitgedreht;
   Tafeltexte stehen als Text im Schild.
 - Linien und Flächen als Polylinien mit Strichbreite; gestrichelte Linien als eigener Linientyp in Metern;
   Schraffuren als 45°-Linien
@@ -77,7 +78,8 @@ CAD-Programm öffnet:
   wie auf der Karte
 - Farben auf die AutoCAD-Grundfarben gerundet
 
-Nicht enthalten: Schildgrafiken (nur Umriss), Kartenhintergrund und Lageplan.
+Das Umrechnen der Grafiken dauert beim ersten DXF je Schild etwa eine halbe Sekunde; danach sind sie bis zum
+Neuladen der Seite zwischengespeichert. Nicht enthalten: Kartenhintergrund und Lageplan.
 
 ## Frühere Exporte
 
