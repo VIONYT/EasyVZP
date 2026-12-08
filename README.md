@@ -2,7 +2,9 @@
 
 Selbst gehostete Web-App zum Erstellen von Verkehrszeichenplänen auf der Karte.
 
-> Status: **v0.1.0** – erster Release (Meilensteine M0–M8, siehe `Umsetzungsplan.md`).
+> Status: Version **0.1.0** (Meilensteine M0–M23, siehe `Umsetzungsplan.md`).
+>
+> Ausführliche Dokumentation für Betrieb, Benutzung und Entwicklung: **[Wiki](docs/wiki/Home.md)**.
 
 Funktionen: Pläne auf basemap.de-Karte oder Luftbild (alle Länder) bzw. weißem Blatt, Schilderkatalog
 mit Zusatzzeichen, Absperrungen, Flächen, Maßband, Texte, Schilder entlang einer Linie, maßstäblicher
