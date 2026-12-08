@@ -148,7 +148,8 @@ Dependabot schlägt Updates der Abhängigkeiten vor.
 
 ## Release
 
-1. Version in `package.json` (Wurzel) setzen, z. B. `0.2.0`.
+1. Version in allen `package.json` setzen (Wurzel, `apps/*`, `packages/*`), z. B. `0.2.0`, und in
+   `CHANGELOG.md` einen Abschnitt `[0.2.0]` mit den Änderungen anlegen.
 2. Auf `main` einen Tag `v0.2.0` setzen und pushen.
 3. Workflow **Release** prüft, dass Tag und `package.json` übereinstimmen, baut das Image und pusht
    `ghcr.io/vionyt/easyvzp:0.2.0` und `:latest`.
