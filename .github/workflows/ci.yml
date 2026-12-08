@@ -24,7 +24,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://easyvzp:dev@localhost:5432/easyvzp_test
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -42,7 +42,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: docker build -t ghcr.io/vionyt/easyvzp:ci .
       - name: compose-Start auf leerem Stand
         run: |
@@ -74,7 +74,7 @@ jobs:
     env:
       E2E_DATABASE_URL: postgres://easyvzp:dev@localhost:5432/easyvzp_e2e
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 22
