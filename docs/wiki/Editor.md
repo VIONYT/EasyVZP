@@ -131,13 +131,13 @@ Plan).
 EasyVZP ist für den Desktop gebaut, lässt sich aber auf Tablets (ab ca. 1024 × 768) ohne Tastatur bedienen:
 
 - **Zeichnen:** Knöpfe **Fertig**, **Letzten Punkt entfernen**, **Abbrechen** und **15°-Raster**.
-- **Schilder setzen:** Zeichen antippen, dann die Stelle in der Karte; **Fertig** beendet das Setzen.
+- **Schilder setzen:** Zeichen antippen, dann die Stelle in der Karte; **Fertig** beendet das Setzen. Oder das
+  Zeichen (bzw. eine Vorlage) mit dem Finger **seitlich aus dem Katalog auf die Karte ziehen** – senkrecht wischen
+  scrollt weiter die Liste.
 - **Auswählen:** **Mehrfachauswahl (antippen)** ergänzt die Auswahl je Antippen; **Rahmen** schaltet für einen Zug
   die Rahmenauswahl ein – mit dem Finger ziehen wählt alles darin aus, statt die Karte zu verschieben.
 - **Kopieren und Einfügen:** **Kopieren** in den Eigenschaften (auch bei Mehrfachauswahl), dann **Einfügen** in der
   Werkzeugleiste und die Zielstelle antippen – auch in einem anderen Plan; **Fertig** beendet das Einfügen.
 - Katalog einklappbar, größere Bedienelemente bei Touch.
-
-Ziehen aus dem Katalog gibt es per Touch nicht (Ersatz: Antippen).
 
 Siehe auch [Tastenkürzel](Tastenkuerzel.md) und [Export](Export.md).

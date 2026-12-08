@@ -133,3 +133,43 @@ test('Tablet: Rahmen mit dem Finger ziehen, Einfügen per Antippen', async ({
   await count(4);
   await page.getByTestId('place-hint').getByRole('button', { name: 'Fertig' }).tap();
 });
+
+test('Tablet: Schild mit dem Finger aus dem Katalog auf die Karte ziehen', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Touch-Ziehen nur über das Chromium-Protokoll auslösbar');
+  await newBlankPlan(page, `Ziehen ${browserName}`, `Ziehen-Plan ${browserName}`);
+  await page.getByRole('button', { name: 'Katalog ausklappen' }).tap();
+  await page.getByLabel('Zeichen suchen (Nummer oder Name)').fill('123');
+  const tile = page.getByRole('button', { name: /^Zeichen 123:/ });
+  const t = (await tile.boundingBox())!;
+  const m = (await page.getByTestId('map').boundingBox())!;
+  const [x0, y0] = [t.x + t.width / 2, t.y + t.height / 2];
+  const [x1, y1] = [m.x + m.width / 2 - 100, m.y + m.height / 2];
+
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, x = 0, y = 0) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    });
+  await touch('touchStart', x0, y0);
+  for (let i = 1; i <= 10; i++)
+    await touch('touchMove', x0 + ((x1 - x0) * i) / 10, y0 + ((y1 - y0) * i) / 10);
+  await expect(page.getByTestId('drag-ghost')).toBeVisible();
+  await touch('touchEnd');
+  await expect(page.getByTestId('drag-ghost')).toHaveCount(0);
+
+  // abgelegt, ausgewählt und nicht im Setz-Modus
+  await expect(page.getByTestId('properties').getByText(/^123 – /)).toBeVisible();
+  await expect(page.getByTestId('place-hint')).toHaveCount(0);
+  await expect.poll(async () => (await savedFeatures(page)).length).toBe(1);
+  // liegt unter dem Finger: Antippen dort wählt es wieder aus
+  await page.waitForTimeout(400);
+  await page.touchscreen.tap(x1, y1 + 200); // freie Stelle: Auswahl aufheben
+  await expect(page.getByTestId('properties')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await page.touchscreen.tap(x1, y1);
+  await expect(page.getByTestId('properties').getByText(/^123 – /)).toBeVisible();
+});

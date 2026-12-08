@@ -471,6 +471,12 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     );
     commit();
   };
+  /** Katalog-Eintrag (Schild, Vorlage) an einer Kartenstelle ablegen – Maus und Finger. */
+  const dropAt = (id: string, coordinate: number[]) => {
+    const placed = toActiveLayer(place(source.current, id, coordinate, user.id, signSize.current));
+    choose(placed);
+    if (placed.length) commit();
+  };
   /** Treffer der Suche im Plan auswählen und anzeigen. */
   const showFeature = (f: Feature) => {
     choose(f);
@@ -1080,6 +1086,13 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                 setSelectedSign(id);
               }}
               disabled={!editable}
+              onTouchDrop={(id, clientX, clientY) => {
+                // nur, wenn der Finger über der Karte losgelassen wurde
+                const el = document.elementFromPoint(clientX, clientY);
+                if (!editable || !el || !mapEl.current?.contains(el)) return;
+                const map = mapRef.current!;
+                dropAt(id, map.getCoordinateFromPixel(map.getEventPixel({ clientX, clientY })));
+              }}
             />
           </div>
           <ActionIcon
@@ -1110,17 +1123,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               const id = e.dataTransfer.getData(SIGN_DRAG_TYPE);
               if (!id || !editable) return;
               e.preventDefault();
-              const placed = toActiveLayer(
-                place(
-                  source.current,
-                  id,
-                  mapRef.current!.getEventCoordinate(e.nativeEvent),
-                  user.id,
-                  signSize.current,
-                ),
-              );
-              choose(placed);
-              if (placed.length) commit();
+              dropAt(id, mapRef.current!.getEventCoordinate(e.nativeEvent));
             }}
           />
           {tool && (

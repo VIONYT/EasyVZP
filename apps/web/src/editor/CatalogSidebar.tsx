@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionIcon,
   Group,
@@ -27,9 +27,12 @@ export function CatalogSidebar({
   userId,
   isAdmin,
   templatesRev,
+  onTouchDrop,
 }: {
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** Touch: Eintrag mit dem Finger auf die Karte gezogen (Bildschirmpunkt beim Loslassen) */
+  onTouchDrop: (id: string, clientX: number, clientY: number) => void;
   disabled: boolean;
   userId: string;
   isAdmin: boolean;
@@ -44,6 +47,7 @@ export function CatalogSidebar({
   const [favorites, setFavorites] = useState<string[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [templatesDeleted, setTemplatesDeleted] = useState(0);
+  const touchDrag = useTouchDrag(disabled, onTouchDrop);
   useEffect(() => {
     void loadTemplates().then(setTemplates, () => setTemplates([]));
   }, [templatesRev, templatesDeleted]);
@@ -77,6 +81,31 @@ export function CatalogSidebar({
       w={compact ? 232 : 264}
       style={{ borderRight: '1px solid #dee2e6', overflow: 'hidden' }}
     >
+      {touchDrag.ghost && (
+        <div
+          data-testid="drag-ghost"
+          style={{
+            position: 'fixed',
+            left: touchDrag.ghost.x - 28,
+            top: touchDrag.ghost.y - 28,
+            width: 56,
+            height: 56,
+            pointerEvents: 'none',
+            zIndex: 1000,
+            opacity: 0.85,
+            background: touchDrag.ghost.src ? undefined : 'var(--mantine-color-blue-1)',
+            borderRadius: 6,
+          }}
+        >
+          {touchDrag.ghost.src && (
+            <img
+              src={touchDrag.ghost.src}
+              alt=""
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
+          )}
+        </div>
+      )}
       <TextInput
         size="xs"
         placeholder={t('catalog.search')}
@@ -137,11 +166,15 @@ export function CatalogSidebar({
                       draggable={!disabled}
                       disabled={disabled}
                       onDragStart={(e) => e.dataTransfer.setData(SIGN_DRAG_TYPE, value)}
-                      onClick={() => onSelect(selected === value ? null : value)}
+                      {...touchDrag.handlers(value, tpl.preview ?? undefined)}
+                      onClick={() =>
+                        touchDrag.consumeClick() || onSelect(selected === value ? null : value)
+                      }
                       aria-pressed={selected === value}
                       aria-label={`${t('catalog.template')} ${tpl.name}`}
                       p={6}
                       style={{
+                        touchAction: 'pan-y',
                         flex: 1,
                         borderRadius: 4,
                         border: '1px solid var(--mantine-color-gray-3)',
@@ -248,11 +281,15 @@ export function CatalogSidebar({
                   draggable={!disabled}
                   disabled={disabled}
                   onDragStart={(e) => e.dataTransfer.setData(SIGN_DRAG_TYPE, s.id)}
-                  onClick={() => onSelect(selected === s.id ? null : s.id)}
+                  {...touchDrag.handlers(s.id, signUrl(s))}
+                  onClick={() =>
+                    touchDrag.consumeClick() || onSelect(selected === s.id ? null : s.id)
+                  }
                   aria-pressed={selected === s.id}
                   aria-label={`${t('catalog.sign')} ${s.id}: ${s.name}`}
                   p={4}
                   style={{
+                    touchAction: 'pan-y',
                     textAlign: 'center',
                     borderRadius: 4,
                     outline:
@@ -293,4 +330,57 @@ export function CatalogSidebar({
       </div>
     </Stack>
   );
+}
+
+/**
+ * Ziehen mit dem Finger: senkrecht wischen scrollt die Liste (touch-action: pan-y), seitlich ziehen nimmt den
+ * Eintrag mit; ein Bild folgt dem Finger, Loslassen meldet den Bildschirmpunkt. Maus nutzt HTML-Drag & Drop.
+ */
+function useTouchDrag(
+  disabled: boolean,
+  onDrop: (id: string, clientX: number, clientY: number) => void,
+) {
+  const drag = useRef<{ id: string; src?: string; x0: number; y0: number; active: boolean } | null>(
+    null,
+  );
+  const dragged = useRef(false);
+  const [ghost, setGhost] = useState<{ src?: string; x: number; y: number } | null>(null);
+  const end = () => {
+    drag.current = null;
+    setGhost(null);
+  };
+  return {
+    ghost,
+    /** nach einem Ziehen kein Klick auswerten (sonst schaltet die Kachel den Setz-Modus um) */
+    consumeClick: () => {
+      const was = dragged.current;
+      dragged.current = false;
+      return was;
+    },
+    handlers: (id: string, src?: string) => ({
+      onPointerDown: (e: React.PointerEvent) => {
+        if (e.pointerType === 'touch' && !disabled)
+          drag.current = { id, src, x0: e.clientX, y0: e.clientY, active: false };
+      },
+      onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+        const d = drag.current;
+        if (!d || e.pointerId === undefined) return;
+        if (!d.active) {
+          const [dx, dy] = [e.clientX - d.x0, e.clientY - d.y0];
+          if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy)) return;
+          d.active = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        setGhost({ src: d.src, x: e.clientX, y: e.clientY });
+      },
+      onPointerUp: (e: React.PointerEvent) => {
+        const d = drag.current;
+        end();
+        if (!d?.active) return;
+        dragged.current = true;
+        onDrop(d.id, e.clientX, e.clientY);
+      },
+      onPointerCancel: end,
+    }),
+  };
 }
