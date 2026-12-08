@@ -70,8 +70,13 @@ weiterarbeitet (sie sieht dann „Konflikt“).
 
 Sicherheitsrelevante Vorgänge stehen in der Datenbanktabelle `audit_log`: Logins, Passwortänderungen, angelegte
 und geänderte Nutzer, Firmendaten und Logo, Status von Projekten und Plänen, Bereinigung, geleerter Papierkorb,
-Sperr-Übernahmen, Lese-Links, gelöschte Vorlagen und Exporte, wiederhergestellte Exporte, fremd verwendete Unterschriften (`signature_used`). Eine Ansicht in der
-Oberfläche gibt es nicht; abfragen z. B. mit:
+Sperr-Übernahmen, Lese-Links, gelöschte Vorlagen und Exporte, wiederhergestellte Exporte und Zwischenstände, fremd
+verwendete Unterschriften (`signature_used`).
+
+Admins sehen es in der Oberfläche unter **Protokoll**: neueste Einträge zuerst (je 100, „Ältere laden“), filterbar nach
+Aktion, Person und Zeitraum (Tage in Ortszeit des Browsers). Nutzer-IDs in den Details erscheinen als Name, solange
+das Konto existiert; Einträge gelöschter Konten stehen unter „System / gelöschtes Konto“. Direkt in der Datenbank
+z. B. mit:
 
 ```bash
 docker compose exec db psql -U easyvzp -c "select at, action, details from audit_log order by at desc limit 50"

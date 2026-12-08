@@ -10,8 +10,9 @@ import { UsersPage } from './pages/UsersPage';
 import { PlanEditor } from './editor/PlanEditor';
 import { ProjectsDialog } from './pages/ProjectsDialog';
 import { AdminProjectsPage } from './pages/AdminProjectsPage';
+import { AuditPage } from './pages/AuditPage';
 
-type View = 'map' | 'profile' | 'settings' | 'users' | 'admin';
+type View = 'map' | 'profile' | 'settings' | 'users' | 'admin' | 'audit';
 
 // Geöffneter Plan steht im URL-Fragment (#plan=<id>), damit Neuladen ihn wieder öffnet.
 const planFromHash = () => /^#plan=([0-9a-f-]{36})$/.exec(location.hash)?.[1] ?? null;
@@ -79,6 +80,7 @@ export function App() {
           ['settings', t('nav.settings')],
           ['users', t('nav.users')],
           ['admin', t('nav.admin')],
+          ['audit', t('nav.audit')],
         ] as [View, string][])
       : []),
   ];
@@ -135,6 +137,7 @@ export function App() {
             </Center>
           ))}
         {view === 'admin' && <AdminProjectsPage />}
+        {view === 'audit' && <AuditPage />}
         {view === 'profile' && <ProfilePage user={user} onChange={setUser} />}
         {view === 'settings' && <SettingsPage />}
         {view === 'users' && <UsersPage me={user} />}

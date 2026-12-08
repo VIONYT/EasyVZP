@@ -21,7 +21,8 @@
     "settings": "Firmendaten",
     "users": "Nutzer",
     "plans": "Pläne",
-    "admin": "Bereinigung"
+    "admin": "Bereinigung",
+    "audit": "Protokoll"
   },
   "common": {
     "save": "Speichern",
@@ -596,5 +597,43 @@
     "pruneConfirm": "Alle Zwischenstände im Versionsverlauf löschen, die älter als {{days}} Tage sind? Die Pläne selbst bleiben unverändert.",
     "pruned_one": "{{count}} Zwischenstand gelöscht.",
     "pruned_other": "{{count}} Zwischenstände gelöscht."
+  },
+  "audit": {
+    "title": "Protokoll",
+    "hint": "Sicherheitsrelevante Vorgänge, neueste zuerst. Zeiten in Ortszeit des Browsers.",
+    "action": "Aktion",
+    "person": "Person",
+    "all": "alle",
+    "from": "von",
+    "to": "bis",
+    "at": "Zeit",
+    "details": "Details",
+    "system": "System / gelöschtes Konto",
+    "empty": "Keine Einträge.",
+    "more": "Ältere laden",
+    "actions": {
+      "admin_bootstrapped": "Erster Admin angelegt",
+      "admin_reset_cli": "Notfall-Zugang (Kommandozeile)",
+      "cleanup": "Bereinigung",
+      "export_deleted": "Export gelöscht",
+      "export_restored": "Export als Plan wiederhergestellt",
+      "lock_takeover": "Sperre übernommen",
+      "login": "Anmeldung",
+      "logo_removed": "Logo entfernt",
+      "logo_updated": "Logo geändert",
+      "password_changed": "Passwort geändert",
+      "plan_status": "Planstatus geändert",
+      "project_status": "Projektstatus geändert",
+      "settings_updated": "Firmendaten geändert",
+      "share_created": "Lese-Link erstellt",
+      "share_revoked": "Lese-Link widerrufen",
+      "signature_used": "Fremde Unterschrift verwendet",
+      "template_deleted": "Vorlage gelöscht",
+      "trash_emptied": "Papierkorb geleert",
+      "user_created": "Nutzer angelegt",
+      "user_updated": "Nutzer geändert",
+      "version_restored": "Zwischenstand wiederhergestellt",
+      "versions_pruned": "Zwischenstände gelöscht"
+    }
   }
 }

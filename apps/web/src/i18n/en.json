@@ -21,7 +21,8 @@
     "settings": "Company",
     "users": "Users",
     "plans": "Plans",
-    "admin": "Clean-up"
+    "admin": "Clean-up",
+    "audit": "Audit log"
   },
   "common": {
     "save": "Save",
@@ -596,5 +597,43 @@
     "pruneConfirm": "Delete all versions in the history that are older than {{days}} days? The plans themselves stay unchanged.",
     "pruned_one": "{{count}} version deleted.",
     "pruned_other": "{{count}} versions deleted."
+  },
+  "audit": {
+    "title": "Audit log",
+    "hint": "Security-relevant events, newest first. Times in the browser’s local time.",
+    "action": "Action",
+    "person": "Person",
+    "all": "all",
+    "from": "from",
+    "to": "to",
+    "at": "Time",
+    "details": "Details",
+    "system": "System / deleted account",
+    "empty": "No entries.",
+    "more": "Load older",
+    "actions": {
+      "admin_bootstrapped": "First admin created",
+      "admin_reset_cli": "Emergency access (command line)",
+      "cleanup": "Cleanup",
+      "export_deleted": "Export deleted",
+      "export_restored": "Export restored as plan",
+      "lock_takeover": "Lock taken over",
+      "login": "Sign-in",
+      "logo_removed": "Logo removed",
+      "logo_updated": "Logo changed",
+      "password_changed": "Password changed",
+      "plan_status": "Plan status changed",
+      "project_status": "Project status changed",
+      "settings_updated": "Company data changed",
+      "share_created": "Read link created",
+      "share_revoked": "Read link revoked",
+      "signature_used": "Someone else’s signature used",
+      "template_deleted": "Template deleted",
+      "trash_emptied": "Trash emptied",
+      "user_created": "User created",
+      "user_updated": "User changed",
+      "version_restored": "Version restored",
+      "versions_pruned": "Versions deleted"
+    }
   }
 }

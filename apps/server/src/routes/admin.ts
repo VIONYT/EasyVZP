@@ -59,6 +59,54 @@ export async function adminRoutes(
     return { updated: Number(res.numUpdatedRows) };
   });
 
+  // Protokoll (audit_log), neueste zuerst, seitenweise über `before` (id des letzten Eintrags)
+  const auditQuery = z.object({
+    action: z
+      .string()
+      .regex(/^[a-z_]{1,40}$/)
+      .optional(),
+    actor: z.uuid().optional(),
+    // Zeitpunkte (ISO), der Browser rechnet Tagesgrenzen in seiner Zeitzone; `to` ausschließlich
+    from: z.iso.datetime().optional(),
+    to: z.iso.datetime().optional(),
+    before: z.coerce.number().int().positive().optional(),
+  });
+  app.get('/api/admin/audit', async (req) => {
+    requireAdmin(req);
+    const q = parse(auditQuery, req.query);
+    const PAGE = 100;
+    let query = db
+      .selectFrom('audit_log')
+      .leftJoin('users', 'users.id', 'audit_log.actor_id')
+      .select([
+        'audit_log.id',
+        'audit_log.at',
+        'audit_log.action',
+        'audit_log.actor_id as actorId',
+        'users.name as actorName',
+        'audit_log.details',
+      ])
+      .orderBy('audit_log.id', 'desc')
+      .limit(PAGE + 1);
+    if (q.action) query = query.where('audit_log.action', '=', q.action);
+    if (q.actor) query = query.where('audit_log.actor_id', '=', q.actor);
+    if (q.from) query = query.where('audit_log.at', '>=', new Date(q.from));
+    if (q.to) query = query.where('audit_log.at', '<', new Date(q.to));
+    if (q.before) query = query.where('audit_log.id', '<', String(q.before));
+    const rows = await query.execute();
+    const actions = await db
+      .selectFrom('audit_log')
+      .select('action')
+      .distinct()
+      .orderBy('action')
+      .execute();
+    return {
+      entries: rows.slice(0, PAGE).map((r) => ({ ...r, id: Number(r.id) })),
+      more: rows.length > PAGE,
+      actions: actions.map((a) => a.action),
+    };
+  });
+
   // Speicherplatz: Datenbank (je Bereich) und Export-PDFs; den Kachel-Cache meldet /api/admin/storage/tiles
   app.get('/api/admin/storage', async (req) => {
     requireAdmin(req);

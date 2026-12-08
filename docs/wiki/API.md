@@ -89,6 +89,7 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 | POST | `/api/admin/cleanup` | Admin | `{ projectIds, action: archive\|delete }` |
 | POST | `/api/admin/trash/empty` | Admin | Papierkorb endgültig leeren |
 | GET | `/api/admin/dop-status` | Admin | alle Luftbild-Dienste prüfen |
+| GET | `/api/admin/audit` | Admin | Protokoll, neueste zuerst, 100 je Seite: `action`, `actor` (Nutzer-ID), `from`/`to` (ISO-Zeitpunkte, `to` ausschließlich), `before` (ID zum Weiterblättern); Antwort `{ entries, more, actions }` |
 | GET | `/api/admin/storage` | Admin | Speicherplatz: Datenbank je Bereich, Anzahlen, Export-PDFs |
 | GET | `/api/admin/storage/tiles` | Admin | Größe und Grenze des Kachel-Caches |
 | POST | `/api/admin/versions/prune` | Admin | Zwischenstände älter als `olderThanDays` löschen |
