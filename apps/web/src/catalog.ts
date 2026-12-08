@@ -1,3 +1,4 @@
+import i18n from './i18n';
 export interface SignEntry {
   id: string;
   name: string;
@@ -33,7 +34,10 @@ const panel = (
   border: string,
 ): SignEntry => ({
   id,
-  name,
+  // Name in der Oberflächensprache (Katalog-Schilder behalten ihre amtlichen deutschen Namen)
+  get name() {
+    return i18n.t(name);
+  },
   category: 'eigene',
   file: '',
   width: 600,
@@ -45,9 +49,9 @@ const panel = (
 });
 /** Tafeln mit frei wählbarem Text (Umleitungs-, Hinweis-, Zusatztafeln). */
 export const PANELS: SignEntry[] = [
-  panel('tafel-gelb', 'Tafel gelb, eigener Text', 400, '#ffd200', '#000000', '#000000'),
-  panel('tafel-weiss', 'Tafel weiß, eigener Text', 300, '#ffffff', '#000000', '#000000'),
-  panel('tafel-blau', 'Tafel blau, eigener Text', 400, '#1e5aa8', '#ffffff', '#ffffff'),
+  panel('tafel-gelb', 'catalog.panels.yellow', 400, '#ffd200', '#000000', '#000000'),
+  panel('tafel-weiss', 'catalog.panels.white', 300, '#ffffff', '#000000', '#000000'),
+  panel('tafel-blau', 'catalog.panels.blue', 400, '#1e5aa8', '#ffffff', '#ffffff'),
 ];
 
 const esc = (t: string) =>

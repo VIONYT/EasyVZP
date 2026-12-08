@@ -297,8 +297,10 @@ export function ProjectsDialog({
                       </Menu.Item>
                       <Menu.Item
                         onClick={() =>
-                          nameDialog(t('projects.copy'), `${pl.name} (Kopie)`, (name) =>
-                            api(`/api/plans/${pl.id}/copy`, 'POST', { name }),
+                          nameDialog(
+                            t('projects.copy'),
+                            `${pl.name} (${t('projects.copySuffix')})`,
+                            (name) => api(`/api/plans/${pl.id}/copy`, 'POST', { name }),
                           )
                         }
                       >

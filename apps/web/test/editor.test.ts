@@ -160,3 +160,30 @@ describe('Gruppe drehen', () => {
     expect(b.get('rotation')).toBeUndefined();
   });
 });
+
+describe('Sprache: Standard-Ebene und Stückzahlen', () => {
+  it('unveränderter Standardname erscheint in der aktuellen Sprache, umbenannte Ebenen bleiben', async () => {
+    const { default: i18n } = await import('../src/i18n');
+    const { layersOf } = await import('../src/editor/planLayers');
+    const stored = {
+      layers: [
+        { id: 'default', name: 'Standard', visible: true, locked: false }, // deutsch gespeichert
+        { id: 'p1', name: 'Bauphase 1', visible: true, locked: false },
+      ],
+    };
+    await i18n.changeLanguage('en');
+    try {
+      expect(layersOf(stored).map((l) => l.name)).toEqual(['Default', 'Bauphase 1']);
+      expect(layersOf({}).map((l) => l.name)).toEqual(['Default']);
+      const renamed = {
+        layers: [{ id: 'default', name: 'Bestand', visible: true, locked: false }],
+      };
+      expect(layersOf(renamed)[0]!.name).toBe('Bestand');
+      expect(i18n.t('pdf.piecesCount', { count: 1 })).toBe('1 pc.');
+      expect(i18n.t('pdf.piecesCount', { count: 3 })).toBe('3 pcs.');
+    } finally {
+      await i18n.changeLanguage('de');
+    }
+    expect(layersOf(stored)[0]!.name).toBe('Standard');
+  });
+});

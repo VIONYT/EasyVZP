@@ -176,7 +176,8 @@
     "createPlan": "Create plan",
     "lockedBy": "being edited: {{name}}",
     "start": "Start location",
-    "startHint": "Search an address and confirm with Enter (optional)."
+    "startHint": "Search an address and confirm with Enter (optional).",
+    "copySuffix": "copy"
   },
   "admin": {
     "title": "Clean up old projects",
@@ -234,7 +235,12 @@
     "expand": "Expand catalogue",
     "collapse": "Collapse catalogue",
     "moveTemplate": "Move template {{name}} to folder",
-    "folderPrompt": "Folder of the template (empty = no folder)"
+    "folderPrompt": "Folder of the template (empty = no folder)",
+    "panels": {
+      "yellow": "Yellow board, own text",
+      "white": "White board, own text",
+      "blue": "Blue board, own text"
+    }
   },
   "tools": {
     "title": "Draw",
@@ -396,7 +402,14 @@
     "restore": "Open as new plan",
     "layers": "Layers on this sheet",
     "dxf": "DXF for CAD (UTM 32)",
-    "missingTiles": "Aerial tiles are missing in the PDF (state service disrupted, white areas there). Please create it again later or choose the “Map” background."
+    "missingTiles": "Aerial tiles are missing in the PDF (state service disrupted, white areas there). Please create it again later or choose the “Map” background.",
+    "errStyle": "Map style could not be loaded.",
+    "errTimeout": "Timeout: {{what}}",
+    "partStyle": "map style",
+    "partMap": "map section",
+    "errImage": "Image not readable.",
+    "csvFile": "sign-schedule",
+    "restoredLabel": "as of {{date}}"
   },
   "overlay": {
     "open": "Site plan",
@@ -451,7 +464,8 @@
     "renamePrompt": "New name of the layer",
     "newPrompt": "Name of the new layer",
     "newDefault": "Phase {{n}}",
-    "add": "+ Layer"
+    "add": "+ Layer",
+    "default": "Default"
   },
   "pdf": {
     "plan": "Plan",
@@ -502,7 +516,9 @@
     "board": "Board",
     "subject": "Traffic management plan",
     "vatId": "VAT ID",
-    "approval": "Approval no."
+    "approval": "Approval no.",
+    "piecesCount_one": "{{count}} pc.",
+    "piecesCount_other": "{{count}} pcs."
   },
   "lang": {
     "de": "Deutsch",

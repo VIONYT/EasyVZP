@@ -176,7 +176,8 @@
     "createPlan": "Plan erstellen",
     "lockedBy": "in Bearbeitung: {{name}}",
     "start": "Startort",
-    "startHint": "Adresse suchen und mit Enter bestätigen (optional)."
+    "startHint": "Adresse suchen und mit Enter bestätigen (optional).",
+    "copySuffix": "Kopie"
   },
   "admin": {
     "title": "Bereinigung alter Projekte",
@@ -234,7 +235,12 @@
     "expand": "Katalog ausklappen",
     "collapse": "Katalog einklappen",
     "moveTemplate": "Vorlage {{name}} in Ordner verschieben",
-    "folderPrompt": "Ordner der Vorlage (leer = ohne Ordner)"
+    "folderPrompt": "Ordner der Vorlage (leer = ohne Ordner)",
+    "panels": {
+      "yellow": "Tafel gelb, eigener Text",
+      "white": "Tafel weiß, eigener Text",
+      "blue": "Tafel blau, eigener Text"
+    }
   },
   "tools": {
     "title": "Zeichnen",
@@ -396,7 +402,14 @@
     "restore": "Als neuen Plan öffnen",
     "layers": "Ebenen auf diesem Blatt",
     "dxf": "DXF für CAD (UTM 32)",
-    "missingTiles": "Im PDF fehlen Luftbildkacheln (Landesdienst gestört, dort weiße Flächen). Bitte später erneut erzeugen oder den Hintergrund „Karte“ wählen."
+    "missingTiles": "Im PDF fehlen Luftbildkacheln (Landesdienst gestört, dort weiße Flächen). Bitte später erneut erzeugen oder den Hintergrund „Karte“ wählen.",
+    "errStyle": "Kartenstil nicht ladbar.",
+    "errTimeout": "Zeitüberschreitung: {{what}}",
+    "partStyle": "Kartenstil",
+    "partMap": "Kartenausschnitt",
+    "errImage": "Bild nicht lesbar.",
+    "csvFile": "Schilderuebersicht",
+    "restoredLabel": "Stand {{date}}"
   },
   "overlay": {
     "open": "Lageplan",
@@ -451,7 +464,8 @@
     "renamePrompt": "Neuer Name der Ebene",
     "newPrompt": "Name der neuen Ebene",
     "newDefault": "Bauphase {{n}}",
-    "add": "+ Ebene"
+    "add": "+ Ebene",
+    "default": "Standard"
   },
   "pdf": {
     "plan": "Plan",
@@ -502,7 +516,9 @@
     "board": "Tafel",
     "subject": "Verkehrszeichenplan",
     "vatId": "USt-IdNr.",
-    "approval": "Zulassungsnr."
+    "approval": "Zulassungsnr.",
+    "piecesCount_one": "{{count}} Stk.",
+    "piecesCount_other": "{{count}} Stk."
   },
   "lang": {
     "de": "Deutsch",

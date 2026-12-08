@@ -536,7 +536,11 @@ function ExportHistory({
                 size="compact-xs"
                 variant="default"
                 onClick={() =>
-                  void api<{ plan: { id: string } }>(`/api/exports/${x.id}/restore`, 'POST').then(
+                  void api<{ plan: { id: string } }>(`/api/exports/${x.id}/restore`, 'POST', {
+                    label: t('export.restoredLabel', {
+                      date: new Date(x.created_at).toLocaleDateString(locale()),
+                    }),
+                  }).then(
                     (r) => (location.hash = `plan=${r.plan.id}`),
                     () => setError(true),
                   )

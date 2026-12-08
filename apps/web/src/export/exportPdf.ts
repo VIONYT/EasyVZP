@@ -70,7 +70,7 @@ const fmtDate = (d?: string) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString(locale(), DATE) : '';
 
 export async function exportPdf(job: ExportJob): Promise<Blob> {
-  if (job.areas.length === 0) throw new Error('Kein Exportbereich');
+  if (job.areas.length === 0) throw new Error(i18n.t('prototype.noArea'));
   let pdf: jsPDF | undefined;
   const pages = job.areas.length + (job.settings.overview && job.overview.length ? 1 : 0);
   const images = {
@@ -219,7 +219,7 @@ function imageSize(url: string): Promise<Img> {
   return new Promise((resolve, reject) => {
     const i = new Image();
     i.onload = () => resolve({ url, w: i.naturalWidth, h: i.naturalHeight });
-    i.onerror = () => reject(new Error('Bild nicht lesbar'));
+    i.onerror = () => reject(new Error(i18n.t('export.errImage')));
     i.src = url;
   });
 }

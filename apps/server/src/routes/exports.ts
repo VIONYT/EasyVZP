@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { audit, type Db } from '../db/index.js';
 import { HttpError, parse, requireUser } from '../http.js';
 import { idParam } from './projects.js';
@@ -131,6 +132,11 @@ export async function exportRoutes(
   app.post('/api/exports/:id/restore', async (req, reply) => {
     const user = requireUser(req);
     const { id } = parse(idParam, req.params);
+    // Zusatz zum Namen des neuen Plans in der Sprache der Oberfläche, z. B. „Stand 08.12.2026“
+    const { label } = parse(
+      z.object({ label: z.string().trim().min(1).max(60).optional() }),
+      req.body ?? {},
+    );
     const src = await db
       .selectFrom('exports')
       .innerJoin('plans', 'plans.id', 'exports.plan_id')
@@ -154,7 +160,7 @@ export async function exportRoutes(
       .insertInto('plans')
       .values({
         project_id: src.project_id,
-        name: `${src.name} (Stand ${day})`.slice(0, 100),
+        name: `${src.name} (${label ?? `Stand ${day}`})`.slice(0, 100),
         background: src.background,
         content: src.snapshot,
         responsible_user_id: src.responsible_user_id,

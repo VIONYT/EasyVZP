@@ -3,6 +3,7 @@ import View from 'ol/View';
 import type Layer from 'ol/layer/Layer';
 import type BaseLayer from 'ol/layer/Base';
 import { createBackground, type Basemap } from '../map/layers';
+import i18n from '../i18n';
 
 const TIMEOUT_MS = 120_000;
 
@@ -14,7 +15,7 @@ async function sourceReady(layer: Layer) {
     const check = () => {
       if (ready()) return resolve();
       if (layer.getSource()?.getState() === 'error')
-        return reject(new Error('Kartenstil nicht ladbar'));
+        return reject(new Error(i18n.t('export.errStyle')));
     };
     layer.on('change:source', () => layer.getSource()?.on('change', check));
     layer.getSource()?.on('change', check);
@@ -26,7 +27,7 @@ function withTimeout<T>(p: Promise<T>, what: string): Promise<T> {
   return Promise.race([
     p,
     new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error(`Zeitüberschreitung: ${what}`)), TIMEOUT_MS),
+      setTimeout(() => reject(new Error(i18n.t('export.errTimeout', { what }))), TIMEOUT_MS),
     ),
   ]);
 }
@@ -65,7 +66,7 @@ export async function createBackgroundRenderer(
     layers: [...(layer ? [layer] : []), ...(extra ? [extra] : [])],
     view,
   });
-  if (layer) await withTimeout(sourceReady(layer), 'Kartenstil');
+  if (layer) await withTimeout(sourceReady(layer), i18n.t('export.partStyle'));
 
   return {
     async render(center: [number, number], w: number, h: number): Promise<HTMLCanvasElement> {
@@ -76,7 +77,7 @@ export async function createBackgroundRenderer(
       view.setCenter(center);
       view.setResolution(resolution * pr);
       map.render();
-      await withTimeout(done, 'Kartenausschnitt');
+      await withTimeout(done, i18n.t('export.partMap'));
 
       const out = document.createElement('canvas');
       out.width = w;

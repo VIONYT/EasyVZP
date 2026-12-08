@@ -1218,7 +1218,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                         `${plan.project_name} – ${plan.name}`,
                       ),
                       'text/csv;charset=utf-8',
-                      `${plan.name}-Schilderuebersicht.csv`,
+                      `${plan.name}-${t('export.csvFile')}.csv`,
                     )
                   }
                   onDxf={() =>

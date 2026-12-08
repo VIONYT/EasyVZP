@@ -204,7 +204,7 @@ export function signOverview(features: Feature[]): OverviewRow[] {
           signId: id,
           text,
           label: s?.panel ? `${s.name}: ${oneLine(text)}` : s ? `${id} – ${s.name}` : id,
-          quantity: `${n} ${pcs}`,
+          quantity: i18n.t('pdf.piecesCount', { count: n }),
           count: n,
           amount: n,
           unit: pcs,
