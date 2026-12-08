@@ -2,9 +2,10 @@ import type Feature from 'ol/Feature';
 import type Point from 'ol/geom/Point';
 import type LineString from 'ol/geom/LineString';
 import type Polygon from 'ol/geom/Polygon';
-import { placeAlongLine } from '@easyvzp/shared';
-import { parseSub } from '../catalog';
+import { groundArea, placeAlongLine } from '@easyvzp/shared';
+import { parseSub, signById } from '../catalog';
 import { utm32 } from '../map/proj';
+import { dashMeters } from '../map/style';
 import { layerOf, type PlanLayer } from '../editor/planLayers';
 
 /** AutoCAD-Grundfarben (ACI) für die Zuordnung der Planfarben. */
@@ -23,14 +24,8 @@ export function aci(hex = '#1c1c1c'): number {
   const n = parseInt(hex.slice(1, 7), 16);
   if (Number.isNaN(n)) return 7;
   const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255];
-  let best = ACI[0]!;
-  for (const c of ACI)
-    if (
-      (c[1] - r) ** 2 + (c[2] - g) ** 2 + (c[3] - b) ** 2 <
-      (best[1] - r) ** 2 + (best[2] - g) ** 2 + (best[3] - b) ** 2
-    )
-      best = c;
-  return best[0];
+  const dist = (c: (typeof ACI)[number]) => (c[1] - r) ** 2 + (c[2] - g) ** 2 + (c[3] - b) ** 2;
+  return ACI.reduce((best, c) => (dist(c) < dist(best) ? c : best))[0];
 }
 
 /** Text für DXF R12: nur ASCII; andere Zeichen als \U+XXXX (verstehen AutoCAD, BricsCAD, LibreCAD). */
@@ -40,26 +35,118 @@ const esc = (s: string) =>
     (c) => `\\U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`,
   );
 
-/** Layername für R12: A–Z, 0–9, $ - _ und höchstens 31 Zeichen. */
-export function dxfLayerName(name: string, index: number): string {
-  const plain = name
+/** Name für R12 (Layer, Block, Linientyp): A–Z, 0–9, $ - _ und höchstens 31 Zeichen. */
+const dxfName = (name: string) =>
+  name
     .toUpperCase()
     .replace(/Ä/g, 'AE')
     .replace(/Ö/g, 'OE')
     .replace(/Ü/g, 'UE')
     .replace(/ß/g, 'SS')
-    .replace(/[^A-Z0-9$_-]+/g, '_');
-  return `${index + 1}_${plain}`.slice(0, 31);
+    .replace(/[^A-Z0-9$_-]+/g, '_')
+    .slice(0, 31);
+export const dxfLayerName = (name: string, index: number) => dxfName(`${index + 1}_${name}`);
+
+type Shape = 'circle' | 'triangle' | 'triangleDown' | 'octagon' | 'diamond' | 'rect';
+/**
+ * Umriss eines Schilds aus Kategorie, Nummer und Seitenverhältnis (der Katalog kennt keine Form).
+ * w/h: Breite/Höhe mit längerer Seite = 1.
+ */
+export function signShape(id: string): { shape: Shape; w: number; h: number } {
+  const s = signById(id);
+  const ratio = s ? s.width / s.height : 1;
+  const [w, h] = ratio >= 1 ? [1, 1 / ratio] : [ratio, 1];
+  const square = Math.abs(ratio - 1) < 0.05;
+  const shape: Shape =
+    id === '206'
+      ? 'octagon'
+      : id === '205'
+        ? 'triangleDown'
+        : id === '306' || id === '307'
+          ? 'diamond'
+          : id === '301' || s?.category === 'gefahr'
+            ? 'triangle'
+            : !s || id === '208' || (s.category === 'vorschrift' && square)
+              ? 'circle'
+              : 'rect';
+  return { shape, w, h };
+}
+
+function outline({ shape, w, h }: ReturnType<typeof signShape>): number[][] {
+  switch (shape) {
+    case 'triangle':
+      return [
+        [-w / 2, -h / 2],
+        [w / 2, -h / 2],
+        [0, h / 2],
+      ];
+    case 'triangleDown':
+      return [
+        [-w / 2, h / 2],
+        [w / 2, h / 2],
+        [0, -h / 2],
+      ];
+    case 'diamond':
+      return [
+        [0, 0.5],
+        [0.5, 0],
+        [0, -0.5],
+        [-0.5, 0],
+      ];
+    case 'octagon': {
+      const r = 0.5 / Math.cos(Math.PI / 8); // Seite zu Seite = 1
+      return Array.from({ length: 8 }, (_, k) => {
+        const a = Math.PI / 8 + (k * Math.PI) / 4;
+        return [r * Math.cos(a), r * Math.sin(a)];
+      });
+    }
+    default:
+      return [
+        [-w / 2, -h / 2],
+        [w / 2, -h / 2],
+        [w / 2, h / 2],
+        [-w / 2, h / 2],
+      ];
+  }
+}
+
+/**
+ * Schraffur unter 45° als einzelne Linien (R12 kennt kein HATCH): Abtastlinien quer zur
+ * Schraffurrichtung mit dem Ring schneiden und die Schnittpunkte paarweise verbinden.
+ */
+export function hatchLines(ring: number[][], spacing: number): number[][][] {
+  const k = Math.SQRT1_2;
+  const uv = ring.map(([x, y]) => [(x! + y!) * k, (y! - x!) * k] as const);
+  const vs = uv.map((p) => p[1]);
+  const out: number[][][] = [];
+  for (let v = Math.ceil(Math.min(...vs) / spacing) * spacing; v < Math.max(...vs); v += spacing) {
+    const us: number[] = [];
+    uv.forEach(([u1, v1], i) => {
+      const [u2, v2] = uv[(i + 1) % uv.length]!;
+      if (v1 <= v !== v2 <= v) us.push(u1 + ((v - v1) / (v2 - v1)) * (u2 - u1));
+    });
+    us.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < us.length; i += 2)
+      out.push([us[i]!, us[i + 1]!].map((u) => [(u - v) * k, (u + v) * k]));
+  }
+  return out;
+}
+
+/** Winkel (Grad, im Uhrzeigersinn) von Gitternord (UTM) zu geographisch Nord an einem Punkt. */
+function convergence(p: number[]): number {
+  const [e0, n0] = utm32(p);
+  const [e1, n1] = utm32([p[0]!, p[1]! + 100]);
+  return (Math.atan2(e1! - e0!, n1! - n0!) * 180) / Math.PI;
 }
 
 /**
  * Plan als DXF (R12, ASCII) in UTM 32 / ETRS89 (Meter): je Planebene ein DXF-Layer, ausgeblendete
- * Ebenen ausgeschaltet. Linien/Flächen als Polylinien (Linienbreite = Strichbreite), Schilder als Kreis
- * in Schildgröße mit Zeichennummer, Texte als TEXT.
- * shortcut: Drehwinkel ohne Meridiankonvergenz (bis ca. 3° im Osten Deutschlands) – bei Bedarf korrigieren.
+ * Ebenen ausgeschaltet. Linien/Flächen als Polylinien (Linienbreite = Strichbreite, gestrichelt als
+ * Linientyp), Schraffuren als Einzellinien, Schilder als Block je Zeichen (Umriss + Nummer, Größe und
+ * Drehung am INSERT, Meridiankonvergenz berücksichtigt), Texte als TEXT.
  */
 export function planDxf(features: Feature[], layers: PlanLayer[]): string {
-  const out: (string | number)[] = [];
+  let out: (string | number)[] = [];
   /** Gruppencode/Wert-Paare anhängen: g(0, 'LINE', 8, 'LAYER', …) */
   const g = (...pairs: (string | number)[]) => {
     for (let i = 0; i < pairs.length; i += 2) {
@@ -68,56 +155,54 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
     }
   };
   const names = new Map(layers.map((l, i) => [l.id, dxfLayerName(l.name, i)]));
+  const blocks = new Map<string, string>(); // Zeichen → Blockname
+  const ltypes = new Map<string, [number, number]>(); // Linientyp → Strich/Lücke (m)
 
-  g(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009');
-  g(9, '$DWGCODEPAGE', 3, 'ANSI_1252', 0, 'ENDSEC');
-  g(0, 'SECTION', 2, 'TABLES');
-  g(0, 'TABLE', 2, 'LTYPE', 70, 1);
-  g(0, 'LTYPE', 2, 'CONTINUOUS', 70, 0, 3, 'Solid line', 72, 65, 73, 0, 40, 0);
-  g(0, 'ENDTAB');
-  g(0, 'TABLE', 2, 'LAYER', 70, layers.length);
-  layers.forEach((l) => {
-    g(0, 'LAYER', 2, names.get(l.id)!, 70, 0, 62, l.visible ? 7 : -7, 6, 'CONTINUOUS');
-  });
-  g(0, 'ENDTAB', 0, 'ENDSEC');
-
+  // 1) Elemente (Blöcke und Linientypen werden dabei gesammelt)
   g(0, 'SECTION', 2, 'ENTITIES');
   let layer = '0';
   let color = 7;
   const head = (type: string) => g(0, type, 8, layer, 62, color);
-  const xy = (p: number[], code = 10) => {
+  const xy = (p: number[]) => {
     const [e, n] = utm32(p);
-    g(code, e!, code + 10, n!);
+    g(10, e!, 20, n!);
   };
-  const circle = (p: number[], r: number) => {
-    head('CIRCLE');
-    xy(p);
-    g(40, r);
+  const vertices = (pts: number[][], lay: string) => {
+    for (const [e, n] of pts) g(0, 'VERTEX', 8, lay, 10, e!, 20, n!);
+    g(0, 'SEQEND', 8, lay);
   };
-  const poly = (coords: number[][], closed: boolean, widthM = 0) => {
+  const poly = (coords: number[][], closed: boolean, widthM = 0, ltype?: string) => {
     head('POLYLINE');
+    if (ltype) g(6, ltype);
     g(66, 1, 10, 0, 20, 0, 70, closed ? 1 : 0);
     if (widthM) g(40, widthM, 41, widthM);
-    for (const c of coords) {
-      g(0, 'VERTEX', 8, layer);
-      xy(c);
-    }
-    g(0, 'SEQEND', 8, layer);
+    vertices(coords.map(utm32), layer);
   };
   const text = (p: number[], s: string, h: number, rotation = 0, dy = 0) => {
     const [e, n] = utm32(p);
     head('TEXT');
     // 72 = 4: mittig am Ausrichtungspunkt (11/21)
-    g(10, e!, 20, n! - dy, 40, h, 1, esc(s), 50, -rotation, 72, 4, 11, e!, 21, n! - dy);
+    g(10, e!, 20, n! - dy, 40, h, 1, esc(s), 50, rotation, 72, 4, 11, e!, 21, n! - dy);
   };
-  const sign = (p: number[], sizeM: number, labels: string[], rotation = 0) => {
-    circle(p, sizeM / 2);
-    labels.forEach((l, i) =>
-      text(p, l, sizeM / 5, rotation, i === 0 ? 0 : sizeM / 2 + (i * sizeM) / 4),
-    );
+  /** `inner`: Text einer eigenen Tafel (im Schild), `subs`: Zusatzzeichen darunter */
+  const sign = (
+    p: number[],
+    sizeM: number,
+    id: string,
+    rotation = 0,
+    subs: string[] = [],
+    inner?: string,
+  ) => {
+    const rot = -(rotation + convergence(p)); // DXF: gegen den Uhrzeigersinn, Gitternord
+    if (!blocks.has(id)) blocks.set(id, dxfName(`VZ_${id}`));
+    head('INSERT');
+    g(2, blocks.get(id)!);
+    xy(p);
+    g(41, sizeM, 42, sizeM, 50, rot);
+    if (inner) text(p, inner, sizeM / 6, rot);
+    subs.forEach((l, i) => text(p, l, sizeM / 5, rot, sizeM / 2 + ((i + 1) * sizeM) / 4));
   };
-  const signLabel = (id: string, panelText?: string) =>
-    panelText ? panelText.split('\n').join(' ') : id;
+  const panelText = (t?: string) => t?.split('\n').join(' ');
 
   for (const f of features) {
     const p = f.getProperties();
@@ -128,14 +213,10 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
       case 'sign': {
         const subs = ((p.subSigns as string[] | undefined) ?? []).map((s) => {
           const { id, text } = parseSub(s);
-          return signLabel(id, text);
+          return panelText(text) ?? id;
         });
-        sign(
-          (geom as Point).getCoordinates(),
-          p.sizeM,
-          [signLabel(p.signId, p.text), ...subs],
-          p.rotation,
-        );
+        const pt = (geom as Point).getCoordinates();
+        sign(pt, p.sizeM, p.signId, p.rotation, subs, panelText(p.text));
         break;
       }
       case 'signLine': {
@@ -143,22 +224,40 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
         if (p.showLine) poly(coords, false);
         // gleiche Position/Drehung wie auf der Karte (signLineSigns in map/style.ts)
         for (const { point, bearing } of placeAlongLine(coords, p.gapM))
-          sign(point, p.sizeM, [p.signId], bearing - 90 + (p.signRotation ?? 0));
+          sign(point, p.sizeM, p.signId, bearing - 90 + (p.signRotation ?? 0));
         break;
       }
-      case 'line':
-        poly(
-          (geom as LineString).getCoordinates(),
-          false,
-          p.style === 'ruler' ? 0 : (p.widthM ?? 0),
-        );
+      case 'line': {
+        let ltype: string | undefined;
+        if (p.dashed) {
+          const [dash, gap] = dashMeters(p.style);
+          ltype = dxfName(`EVZP_${dash}_${gap}`.replace(/\./g, '_'));
+          ltypes.set(ltype, [dash, gap]);
+        }
+        const width = p.style === 'ruler' ? 0 : (p.widthM ?? 0);
+        poly((geom as LineString).getCoordinates(), false, width, ltype);
         break;
-      case 'area':
-        poly((geom as Polygon).getCoordinates()[0]!.slice(0, -1), true);
+      }
+      case 'area': {
+        const ring = (geom as Polygon).getCoordinates()[0]!.slice(0, -1);
+        poly(ring, true);
+        const fill = p.fill ?? (p.style === 'workArea' ? 'hatch' : 'none');
+        if (fill === 'hatch') {
+          // Abstand 1 m, bei großen Flächen weiter (höchstens ~200 Linien quer)
+          const spacing = Math.max(1, Math.sqrt(groundArea(ring)) / 200);
+          for (const [a, b] of hatchLines(ring.map(utm32), spacing)) {
+            head('LINE');
+            g(10, a![0]!, 20, a![1]!, 11, b![0]!, 21, b![1]!);
+          }
+        }
         break;
-      case 'point':
-        circle((geom as Point).getCoordinates(), (p.sizeM ?? 0.8) / 2);
+      }
+      case 'point': {
+        head('CIRCLE');
+        xy((geom as Point).getCoordinates());
+        g(40, (p.sizeM ?? 0.8) / 2);
         break;
+      }
       case 'text': {
         const h = p.sizeM ?? 1.5;
         String(p.text ?? '')
@@ -170,6 +269,56 @@ export function planDxf(features: Feature[], layers: PlanLayer[]): string {
       }
     }
   }
-  g(0, 'ENDSEC', 0, 'EOF');
-  return out.join('\r\n') + '\r\n';
+  const entities = out;
+
+  // 2) Kopf, Tabellen und Blöcke
+  out = [];
+  g(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009');
+  g(9, '$DWGCODEPAGE', 3, 'ANSI_1252', 9, '$LTSCALE', 40, 1, 0, 'ENDSEC');
+  g(0, 'SECTION', 2, 'TABLES');
+  g(0, 'TABLE', 2, 'LTYPE', 70, ltypes.size + 1);
+  g(0, 'LTYPE', 2, 'CONTINUOUS', 70, 0, 3, 'Solid line', 72, 65, 73, 0, 40, 0);
+  for (const [name, [dash, gap]] of ltypes)
+    g(
+      0,
+      'LTYPE',
+      2,
+      name,
+      70,
+      0,
+      3,
+      `${dash} m / ${gap} m`,
+      72,
+      65,
+      73,
+      2,
+      40,
+      dash + gap,
+      49,
+      dash,
+      49,
+      -gap,
+    );
+  g(0, 'ENDTAB');
+  g(0, 'TABLE', 2, 'LAYER', 70, layers.length);
+  layers.forEach((l) => {
+    g(0, 'LAYER', 2, names.get(l.id)!, 70, 0, 62, l.visible ? 7 : -7, 6, 'CONTINUOUS');
+  });
+  g(0, 'ENDTAB', 0, 'ENDSEC');
+  g(0, 'SECTION', 2, 'BLOCKS');
+  for (const [id, name] of blocks) {
+    // Blockinhalt auf Layer 0, Farbe „VonBlock“: übernimmt Layer und Farbe des INSERT
+    g(0, 'BLOCK', 8, '0', 2, name, 70, 0, 10, 0, 20, 0, 30, 0, 3, name);
+    const shape = signShape(id);
+    if (shape.shape === 'circle') g(0, 'CIRCLE', 8, '0', 62, 0, 10, 0, 20, 0, 40, 0.5);
+    else {
+      g(0, 'POLYLINE', 8, '0', 62, 0, 66, 1, 10, 0, 20, 0, 70, 1);
+      vertices(outline(shape), '0');
+    }
+    if (!signById(id)?.panel)
+      g(0, 'TEXT', 8, '0', 62, 0, 10, 0, 20, 0, 40, 0.18, 1, esc(id), 72, 4, 11, 0, 21, 0);
+    g(0, 'ENDBLK', 8, '0');
+  }
+  g(0, 'ENDSEC');
+  return [...out, ...entities, 0, 'ENDSEC', 0, 'EOF'].join('\r\n') + '\r\n';
 }

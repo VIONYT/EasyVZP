@@ -4,11 +4,11 @@ import Point from 'ol/geom/Point';
 import LineString from 'ol/geom/LineString';
 import Polygon from 'ol/geom/Polygon';
 import { fromLonLat } from 'ol/proj';
-import { aci, dxfLayerName, planDxf } from '../src/export/dxf';
+import { aci, dxfLayerName, hatchLines, planDxf, signShape } from '../src/export/dxf';
 import { toUtm32 } from '../src/map/proj';
 
-const at = (dx: number, dy: number) => {
-  const [x, y] = fromLonLat([9.8, 52.3]);
+const at = (dx: number, dy: number, lonLat = [9.8, 52.3]) => {
+  const [x, y] = fromLonLat(lonLat);
   return [x! + dx, y! + dy];
 };
 const layers = [
@@ -20,6 +20,14 @@ const layers = [
 const pairs = (dxf: string) => {
   const l = dxf.trimEnd().split('\r\n');
   return Array.from({ length: l.length / 2 }, (_, i) => [l[2 * i]!, l[2 * i + 1]!] as const);
+};
+/** Gruppen eines Elements ab dem n-ten Vorkommen von „0 / type“ */
+const entity = (dxf: string, type: string, n = 0) => {
+  const p = pairs(dxf);
+  const starts = p.flatMap(([c, v], i) => (c === '0' && v === type ? [i] : []));
+  const s = starts[n]!;
+  const end = p.findIndex(([c], i) => i > s && c === '0');
+  return Object.fromEntries(p.slice(s + 1, end));
 };
 
 describe('DXF-Export', () => {
@@ -34,46 +42,119 @@ describe('DXF-Export', () => {
         layer: 'p1',
       }),
       new Feature({
-        geometry: new Polygon([[at(0, 0), at(10, 0), at(10, 10), at(0, 0)]]),
+        geometry: new LineString([at(0, 5), at(30, 5)]),
+        kind: 'line',
+        style: 'roadMarking',
+        dashed: true,
+        color: '#f2c200',
+      }),
+      new Feature({
+        geometry: new Polygon([[at(0, 0), at(10, 0), at(10, 10), at(0, 10), at(0, 0)]]),
         kind: 'area',
-        style: 'area',
-        color: '#0000ff',
+        style: 'workArea',
+        color: '#d32f2f',
       }),
       new Feature({ geometry: new Point(at(5, 5)), kind: 'text', text: 'Straße\nfrei' }),
     ],
     layers,
   );
   const p = pairs(dxf);
-  const entities = p.filter(([c]) => c === '0').map(([, v]) => v);
+  const types = p.filter(([c]) => c === '0').map(([, v]) => v);
 
-  it('R12-Aufbau mit Layern und Elementen', () => {
-    expect(dxf.split('\r\n').length % 2).toBe(1); // Paare + abschließender Zeilenumbruch
+  it('R12-Aufbau: Tabellen, Blöcke, Elemente', () => {
     expect(p[3]).toEqual(['1', 'AC1009']);
-    expect(entities.at(-1)).toBe('EOF');
-    expect(entities.filter((e) => e === 'POLYLINE')).toHaveLength(2);
-    expect(entities.filter((e) => e === 'VERTEX')).toHaveLength(2 + 3); // Polygon ohne Schlusspunkt
-    expect(entities.filter((e) => e === 'TEXT')).toHaveLength(3); // 250 + zwei Zeilen
-    expect(entities).toContain('CIRCLE');
+    expect(types.at(-1)).toBe('EOF');
+    expect(types.filter((t) => t === 'SECTION')).toHaveLength(4); // HEADER, TABLES, BLOCKS, ENTITIES
+    expect(types.filter((t) => t === 'POLYLINE')).toHaveLength(3); // 2 Linien + Fläche
+    expect(types.filter((t) => t === 'TEXT')).toHaveLength(3); // 250 im Block + zwei Zeilen
+    expect(types.indexOf('BLOCK')).toBeLessThan(types.indexOf('INSERT'));
   });
 
-  it('Koordinaten in UTM 32, Umlaute escaped, ausgeblendete Ebene ausgeschaltet', () => {
+  it('Schild als Block-Einfügung in UTM 32 mit Größe', () => {
     const [e, n] = toUtm32(at(0, 0) as [number, number]);
-    const circle = p.findIndex(([c, v]) => c === '0' && v === 'CIRCLE');
-    expect(Math.round(+p.find(([c], i) => i > circle && c === '10')![1])).toBe(e);
-    expect(Math.round(+p.find(([c], i) => i > circle && c === '20')![1])).toBe(n);
+    const ins = entity(dxf, 'INSERT');
+    expect(ins['2']).toBe('VZ_250');
+    expect(Math.round(+ins['10']!)).toBe(e);
+    expect(Math.round(+ins['20']!)).toBe(n);
+    expect(ins['41']).toBe('2');
+    expect(entity(dxf, 'BLOCK')).toMatchObject({ '2': 'VZ_250' });
+    expect(entity(dxf, 'CIRCLE')).toMatchObject({ '40': '0.5', '62': '0' }); // Z 250 rund, VonBlock
+  });
+
+  it('Strichlinie als Linientyp, Schraffur als Linien, Umlaute, Layer', () => {
+    expect(dxf).toContain('LTYPE\r\n2\r\nEVZP_3_6\r\n70\r\n0');
+    expect(entity(dxf, 'POLYLINE', 1)['6']).toBe('EVZP_3_6');
+    const hatch = types.filter((t) => t === 'LINE').length;
+    // 10 × 10 Mercator-Einheiten = ca. 6,1 × 6,1 m: Diagonale 8,6 m, Abstand 1 m → 8–9 Linien
+    expect(hatch).toBeGreaterThanOrEqual(8);
+    expect(hatch).toBeLessThanOrEqual(9);
     expect(dxf).toContain('Stra\\U+00DFe');
     expect([...dxf].every((c) => c.charCodeAt(0) < 128)).toBe(true);
     expect(dxf).toContain('2_BAUPHASE_1_SUED_\r\n70\r\n0\r\n62\r\n-7');
-    // Absperrung rot (ACI 1) mit 0,8 m Breite auf Layer der Bauphase
     expect(dxf).toContain('POLYLINE\r\n8\r\n2_BAUPHASE_1_SUED_\r\n62\r\n1\r\n66\r\n1');
-    expect(dxf).toContain('40\r\n0.8\r\n41\r\n0.8');
   });
 
-  it('Farben und Layernamen', () => {
+  it('Drehung mit Meridiankonvergenz: in Berlin weicht Gitternord ca. 3,5° ab', () => {
+    const berlin = planDxf(
+      [
+        new Feature({
+          geometry: new Point(at(0, 0, [13.4, 52.52])),
+          kind: 'sign',
+          signId: '205',
+          sizeM: 2,
+          rotation: 0,
+        }),
+      ],
+      layers,
+    );
+    expect(+entity(berlin, 'INSERT')['50']!).toBeCloseTo(3.5, 0);
+    expect(+entity(dxf, 'INSERT')['50']!).toBeCloseTo(0.6, 0); // Hannover, nahe am Mittelmeridian 9°
+  });
+
+  it('Schraffur, Formen, Farben, Namen', () => {
+    // Quadrat 0..10: Linien liegen in der Fläche und laufen unter 45°
+    const lines = hatchLines(
+      [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+      ],
+      2,
+    );
+    expect(lines.length).toBeGreaterThan(5);
+    for (const [[x1, y1], [x2, y2]] of lines as number[][][]) {
+      for (const v of [x1, y1, x2, y2]) expect(v!).toBeGreaterThanOrEqual(-1e-9);
+      for (const v of [x1, y1, x2, y2]) expect(v!).toBeLessThanOrEqual(10 + 1e-9);
+      expect(Math.abs(x2! - x1! - (y2! - y1!))).toBeLessThan(1e-9);
+    }
+    expect(signShape('unbekannt').shape).toBe('circle');
     expect(aci('#d32f2f')).toBe(1);
     expect(aci('#1c1c1c')).toBe(7);
     expect(aci('#f2c200')).toBe(2);
     expect(aci('kaputt')).toBe(7);
     expect(dxfLayerName('Ä'.repeat(40), 0)).toHaveLength(31);
+  });
+});
+
+describe('Schildformen aus dem Katalog', () => {
+  it('Gefahr Dreieck, Z 205 umgekehrt, Z 206 Achteck, Z 306 Raute, Vorschrift rund, sonst Rechteck', async () => {
+    const { readFileSync } = await import('node:fs');
+    const json = readFileSync(new URL('../../../catalog/catalog.json', import.meta.url), 'utf8');
+    globalThis.fetch = (async () => ({
+      ok: true,
+      json: async () => JSON.parse(json),
+    })) as unknown as typeof fetch;
+    const { loadCatalog } = await import('../src/catalog');
+    await loadCatalog();
+    expect(signShape('101').shape).toBe('triangle');
+    expect(signShape('205').shape).toBe('triangleDown');
+    expect(signShape('206').shape).toBe('octagon');
+    expect(signShape('306').shape).toBe('diamond');
+    expect(signShape('250').shape).toBe('circle');
+    const oneWay = signShape('220-20');
+    expect(oneWay.shape).toBe('rect');
+    expect(oneWay.w).toBe(1);
+    expect(oneWay.h).toBeCloseTo(1 / 2.7, 1);
   });
 });
