@@ -1,0 +1,48 @@
+name: Handbuch
+
+# Veröffentlicht docs/wiki als Handbuch auf GitHub Pages (https://<owner>.github.io/<repo>/), sobald es auf main ändert.
+# Einmalig vorher: Settings → Pages → Build and deployment → Source „GitHub Actions“.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Seiten aufbereiten und prüfen
+        run: node docs/build-docs.mjs _handbuch "${{ steps.pages.outputs.base_path }}"
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./_handbuch
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

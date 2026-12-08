@@ -3,6 +3,6 @@ contact_links:
   - name: Sicherheitslücke melden
     url: https://github.com/vionyt/easyvzp/security/advisories/new
     about: Vertraulich über GitHub melden, nicht als öffentliches Issue.
-  - name: Dokumentation (Wiki)
-    url: https://github.com/vionyt/easyvzp/wiki
+  - name: Handbuch
+    url: https://vionyt.github.io/easyvzp/
     about: Installation, Bedienung, Konfiguration und häufige Fragen.

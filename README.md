@@ -137,8 +137,8 @@ Ausführlich – Reverse-Proxy, Sicherung, Update, Notfälle: [Installation](doc
 
 ## Dokumentation
 
-Das vollständige Handbuch liegt im **[Wiki](docs/wiki/Home.md)** (wird automatisch ins GitHub-Wiki
-veröffentlicht):
+Das vollständige Handbuch steht unter **[vionyt.github.io/easyvzp](https://vionyt.github.io/easyvzp/)** (Quelle:
+[`docs/wiki`](docs/wiki/Home.md), wird automatisch veröffentlicht):
 
 | Betrieb | Benutzung | Hintergrund |
 |---|---|---|

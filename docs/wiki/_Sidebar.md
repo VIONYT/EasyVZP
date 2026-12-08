@@ -1,4 +1,4 @@
-**[EasyVZP-Wiki](Home.md)**
+**[EasyVZP-Handbuch](Home.md)**
 
 **Betrieb**
 - [Installation](Installation.md)

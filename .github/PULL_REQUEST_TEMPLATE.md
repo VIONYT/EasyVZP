@@ -17,8 +17,8 @@ Bezug: <!-- Issue (z. B. #12) oder Meilenstein aus Umsetzungsplan.md -->
 - [ ] `npm run lint`, `npm run typecheck` und `npm test` laufen lokal durch
 - [ ] Browsertests (`npm run e2e`) laufen, neue Abläufe haben einen eigenen Test
 - [ ] Texte der Oberfläche in `apps/web/src/i18n/de.json` **und** `en.json`
-- [ ] Doku angepasst: Wiki (`docs/wiki`), bei Bedarf `Umsetzungsplan.md` / `Research.md`
-- [ ] Neue Einstellungen in `compose.yaml`, `.env.example` und Wiki „Konfiguration“
+- [ ] Doku angepasst: Handbuch (`docs/wiki`), bei Bedarf `Umsetzungsplan.md` / `Research.md`
+- [ ] Neue Einstellungen in `compose.yaml`, `.env.example` und Handbuch „Konfiguration“
 - [ ] Datenbankänderung als neue Migration (bestehende Migrationen nicht ändern)
 - [ ] Keine Geheimnisse, Zugangsdaten oder personenbezogenen Daten im Commit
 - [ ] Keine Texte, Grafiken oder Markenzeichen fremder Anbieter übernommen; neue Schilder-SVGs mit Lizenz in `catalog/LICENSES.md`
