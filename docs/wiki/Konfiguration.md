@@ -22,6 +22,7 @@ Ungültige Werte verhindern den Start; die Fehlermeldung nennt die Variable (`do
 | `TILE_UPSTREAM_CONCURRENCY` | gleichzeitige Anfragen je Kartendienst (1–16) | `4` |
 | `TILE_CACHE_MAX_GB` | Obergrenze des Kachel-Caches; älteste Kacheln werden gelöscht. `0` = unbegrenzt | `20` |
 | `TILE_PREFETCH_MAX_TILES` | Obergrenze Vorab-Laden je Plan (0–500 000) | `20000` |
+| `AUDIT_RETENTION_DAYS` | Protokoll: Einträge nach so vielen Tagen löschen (0–3650; 0 = nie). Geprüft beim Start und täglich; Anmeldungen enthalten IP-Adressen | `365` |
 | `PLAN_VERSION_MINUTES` | Versionsverlauf: Mindestabstand der Zwischenstände je Plan in Minuten (0–1440; 0 = bei jedem Speichern) | `15` |
 | `EXPORT_MAX_MB` | größte speicherbare Export-PDF für „Frühere Exporte“ (1–2000) | `200` |
 | `NOMINATIM_URL` | Adresssuche; eigene Nominatim-Instanz möglich | öffentliche OSM-Instanz |

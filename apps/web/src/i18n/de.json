@@ -633,10 +633,14 @@
       "user_created": "Nutzer angelegt",
       "user_updated": "Nutzer geändert",
       "version_restored": "Zwischenstand wiederhergestellt",
-      "versions_pruned": "Zwischenstände gelöscht"
+      "versions_pruned": "Zwischenstände gelöscht",
+      "audit_pruned": "Protokoll bereinigt"
     },
     "csv": "Als CSV herunterladen",
     "key": "Schlüssel",
-    "file": "Protokoll"
+    "file": "Protokoll",
+    "retention_one": "Einträge werden nach {{count}} Tag gelöscht (AUDIT_RETENTION_DAYS).",
+    "retention_other": "Einträge werden nach {{count}} Tagen gelöscht (AUDIT_RETENTION_DAYS).",
+    "keepForever": "Einträge werden nicht automatisch gelöscht (AUDIT_RETENTION_DAYS=0)."
   }
 }

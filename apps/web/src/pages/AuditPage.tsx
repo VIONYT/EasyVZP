@@ -18,6 +18,7 @@ interface Page {
   entries: Entry[];
   more: boolean;
   actions: string[];
+  retentionDays: number;
 }
 
 /** Tagesgrenze im Browser (Ortszeit) als ISO-Zeitpunkt; `nextDay`: Beginn des Folgetags. */
@@ -49,6 +50,7 @@ export function AuditPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [retention, setRetention] = useState<number | null>(null);
 
   const url = (before?: number) => {
     const qs = new URLSearchParams();
@@ -65,6 +67,7 @@ export function AuditPage() {
         setEntries((prev) => (before ? [...prev, ...r.entries] : r.entries));
         setMore(r.more);
         setActions(r.actions);
+        setRetention(r.retentionDays);
         setError(null);
       },
       (e: Error) => setError(e.message),
@@ -120,7 +123,9 @@ export function AuditPage() {
     <Stack p="lg" data-testid="audit">
       <Title order={2}>{t('audit.title')}</Title>
       <Text size="sm" c="dimmed">
-        {t('audit.hint')}
+        {t('audit.hint')}{' '}
+        {retention !== null &&
+          (retention > 0 ? t('audit.retention', { count: retention }) : t('audit.keepForever'))}
       </Text>
       <Group align="end">
         <Select

@@ -6,10 +6,36 @@ import { audit, type Db } from '../db/index.js';
 import { parse, requireAdmin } from '../http.js';
 import { statusFields } from './projects.js';
 
+/** Protokolleinträge älter als `days` Tage löschen; die Löschung selbst wird protokolliert. */
+export async function pruneAudit(db: Db, days: number): Promise<number> {
+  const r = await db
+    .deleteFrom('audit_log')
+    .where('at', '<', new Date(Date.now() - days * 86_400_000))
+    .executeTakeFirst();
+  const deleted = Number(r.numDeletedRows);
+  if (deleted) await audit(db, null, 'audit_pruned', { deleted, olderThanDays: days });
+  return deleted;
+}
+
 export async function adminRoutes(
   app: FastifyInstance,
-  { db, exportDir }: { db: Db; exportDir?: string },
+  {
+    db,
+    exportDir,
+    auditRetentionDays = 0,
+  }: { db: Db; exportDir?: string; auditRetentionDays?: number },
 ) {
+  if (auditRetentionDays > 0) {
+    const run = () =>
+      pruneAudit(db, auditRetentionDays).then(
+        (n) => n && app.log.info({ removed: n }, 'Protokoll bereinigt'),
+        (err: unknown) => app.log.warn({ err }, 'Protokoll-Bereinigung fehlgeschlagen'),
+      );
+    app.addHook('onReady', async () => void run());
+    const timer = setInterval(() => void run(), 86_400_000).unref();
+    app.addHook('onClose', async () => clearInterval(timer));
+  }
+
   // Alle Projekte mit letzter Aktivität (Projekt oder einer seiner Pläne) für die Bereinigung.
   app.get('/api/admin/projects', async (req) => {
     requireAdmin(req);
@@ -104,6 +130,7 @@ export async function adminRoutes(
       entries: rows.slice(0, PAGE).map((r) => ({ ...r, id: Number(r.id) })),
       more: rows.length > PAGE,
       actions: actions.map((a) => a.action),
+      retentionDays: auditRetentionDays,
     };
   });
 

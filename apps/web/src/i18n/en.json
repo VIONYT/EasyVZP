@@ -633,10 +633,14 @@
       "user_created": "User created",
       "user_updated": "User changed",
       "version_restored": "Version restored",
-      "versions_pruned": "Versions deleted"
+      "versions_pruned": "Versions deleted",
+      "audit_pruned": "Audit log cleaned up"
     },
     "csv": "Download as CSV",
     "key": "Key",
-    "file": "audit-log"
+    "file": "audit-log",
+    "retention_one": "Entries are deleted after {{count}} day (AUDIT_RETENTION_DAYS).",
+    "retention_other": "Entries are deleted after {{count}} days (AUDIT_RETENTION_DAYS).",
+    "keepForever": "Entries are never deleted automatically (AUDIT_RETENTION_DAYS=0)."
   }
 }

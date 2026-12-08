@@ -76,7 +76,11 @@ verwendete Unterschriften (`signature_used`).
 Admins sehen es in der Oberfläche unter **Protokoll**: neueste Einträge zuerst (je 100, „Ältere laden“), filterbar nach
 Aktion, Person und Zeitraum (Tage in Ortszeit des Browsers). **Als CSV herunterladen** speichert alle Einträge zum
 aktuellen Filter (nicht nur die angezeigten) als CSV für Excel – mit Zeit, Person, Aktion, Schlüssel der Aktion
-(z. B. `login`) und Details. Nutzer-IDs in den Details erscheinen als Name, solange
+(z. B. `login`) und Details.
+
+**Aufbewahrung:** Einträge älter als `AUDIT_RETENTION_DAYS` Tage (Standard 365, 0 = nie) löscht der Server beim
+Start und danach täglich; die Löschung steht selbst im Protokoll („Protokoll bereinigt“). Die Frist steht auf der
+Protokoll-Seite. Wer das Protokoll länger braucht, lädt es vorher als CSV herunter. Nutzer-IDs in den Details erscheinen als Name, solange
 das Konto existiert; Einträge gelöschter Konten stehen unter „System / gelöschtes Konto“. Direkt in der Datenbank
 z. B. mit:
 

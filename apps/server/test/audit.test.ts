@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
 import { audit } from '../src/db/index.js';
-import { createUser, login, setup } from './helpers.js';
+import { createUser, login, setup, testDb } from './helpers.js';
 
 describe('Protokoll (Admin)', () => {
   it('nur für Admins; filtert nach Aktion, Person und Zeit; blättert seitenweise', async () => {
@@ -40,5 +41,28 @@ describe('Protokoll (Admin)', () => {
     expect(jan.map((e: { details: unknown }) => e.details)).toEqual([{ n: 0 }]);
     expect((await get('?action=DROP%20TABLE')).statusCode).toBe(400);
     expect((await get('?from=gestern')).statusCode).toBe(400);
+  });
+
+  it('löscht Einträge nach der Aufbewahrungsfrist beim Start und protokolliert das', async () => {
+    const db = await testDb();
+    await audit(db, null, 'login', { ip: '203.0.113.7' });
+    await audit(db, null, 'login', { ip: '203.0.113.8' });
+    await db
+      .updateTable('audit_log')
+      .set({ at: new Date(Date.now() - 40 * 86_400_000) })
+      .where(({ ref }) => ref('details', '->>').key('ip'), '=', '203.0.113.7')
+      .execute();
+    const app = buildApp({ db, logLevel: 'silent', auditRetentionDays: 30 });
+    await app.ready();
+    await expect
+      .poll(async () => await db.selectFrom('audit_log').select(['action', 'details']).execute())
+      .toEqual(
+        expect.arrayContaining([
+          { action: 'login', details: { ip: '203.0.113.8' } },
+          { action: 'audit_pruned', details: { deleted: 1, olderThanDays: 30 } },
+        ]),
+      );
+    expect(await db.selectFrom('audit_log').select('id').execute()).toHaveLength(2);
+    await app.close();
   });
 });
