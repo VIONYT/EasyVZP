@@ -44,6 +44,7 @@ export interface Cached {
  */
 export class TileCache {
   private inflight = new Map<string, Promise<Cached>>();
+  private metaInflight = new Map<string, Promise<Map<string, Buffer>>>();
   private limiters = new Map<string, Limiter>();
   /** Gesamtgröße in Byte; bekannt nach dem ersten Durchlauf, danach beim Schreiben fortgeschrieben */
   private total: number | null = null;
@@ -73,6 +74,12 @@ export class TileCache {
 
   /** Kachel laden; Grenzkacheln werden aus den Bildern mehrerer Länder zusammengesetzt. */
   job(t: TileJob): Promise<Cached> {
+    const meta = t.meta;
+    if (meta)
+      return this.load(t.key, t.type, async () => ({
+        body: (await this.metaTiles(meta)).get(t.key)!,
+        store: false, // schon von metaTiles gespeichert
+      }));
     const layers = t.layers;
     if (!layers) return this.get(t.key, t.url, t.type);
     return this.load(t.key, t.type, async () => {
@@ -105,18 +112,51 @@ export class TileCache {
       })
       .catch(async () => {
         const { body, store } = await produce();
-        if (!store) return { body, contentType };
-        await mkdir(dirname(file), { recursive: true });
-        const tmp = `${file}.${randomUUID()}.tmp`;
-        await writeFile(tmp, body);
-        await rename(tmp, file);
-        // Ordner nur durchlaufen, wenn die Grenze wirklich überschritten ist (großer Cache = Millionen Dateien)
-        if (this.total !== null && (this.total += body.length) > this.maxBytes && this.maxBytes)
-          void this.prune();
+        if (store) await this.write(key, body);
         return { body, contentType };
       })
       .finally(() => this.inflight.delete(key));
     this.inflight.set(key, p);
+    return p;
+  }
+
+  /** Atomar schreiben (temporäre Datei + Umbenennen) und die Cache-Größe fortschreiben. */
+  private async write(key: string, body: Buffer) {
+    const file = join(this.dir, key);
+    await mkdir(dirname(file), { recursive: true });
+    const tmp = `${file}.${randomUUID()}.tmp`;
+    await writeFile(tmp, body);
+    await rename(tmp, file);
+    // Ordner nur durchlaufen, wenn die Grenze wirklich überschritten ist (großer Cache = Millionen Dateien)
+    if (this.total !== null && (this.total += body.length) > this.maxBytes && this.maxBytes)
+      void this.prune();
+  }
+
+  /**
+   * Metakachel: ein großes WMS-Bild holen, in Kacheln zerschneiden und alle speichern. Gleichzeitige
+   * Anfragen auf Kacheln derselben Metakachel teilen sich den Abruf.
+   */
+  private metaTiles(m: NonNullable<TileJob['meta']>): Promise<Map<string, Buffer>> {
+    const running = this.metaInflight.get(m.key);
+    if (running) return running;
+    const p = (async () => {
+      const img = await this.fetchUpstream(m.url, 'image/jpeg');
+      const { data, info } = await sharp(img).raw().toBuffer({ resolveWithObject: true });
+      const px = m.size / Math.sqrt(m.tiles.length);
+      if (info.width !== m.size || info.height !== m.size)
+        throw new UpstreamError(502, new URL(m.url).host);
+      const out = new Map<string, Buffer>();
+      for (const t of m.tiles) {
+        const body = await sharp(data, { raw: info })
+          .extract({ left: t.col * px, top: t.row * px, width: px, height: px })
+          .jpeg({ quality: 88 })
+          .toBuffer();
+        out.set(t.key, body);
+        if (!(await this.has(t.key))) await this.write(t.key, body);
+      }
+      return out;
+    })().finally(() => this.metaInflight.delete(m.key));
+    this.metaInflight.set(m.key, p);
     return p;
   }
 

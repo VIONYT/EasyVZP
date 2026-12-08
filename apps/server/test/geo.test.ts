@@ -85,6 +85,10 @@ describe('Luftbild an Landesgrenzen', () => {
     expect(t.key).toMatch(/^dop\/03\/17\//);
     expect(t.layers).toBeUndefined();
     expect(t.url).toContain('FORMAT=image%2Fjpeg');
+    // ganze 4×4-Gruppe in Niedersachsen → Metakachel (1024 px) mit dieser Kachel darin
+    expect(t.meta!.url).toContain('WIDTH=1024');
+    expect(t.meta!.tiles).toHaveLength(16);
+    expect(t.meta!.tiles.map((x) => x.key)).toContain(t.key);
   });
   it('an der Grenze: beide Länder als transparentes PNG, Hauptland oben', () => {
     // Ulm (BW) direkt an der Donau, gegenüber Neu-Ulm (BY)
@@ -92,6 +96,7 @@ describe('Luftbild an Landesgrenzen', () => {
     expect(near).toEqual(expect.arrayContaining(['08', '09']));
     const t = dopTile(...tile(9.99, 48.395))!;
     expect(t.layers).toHaveLength(near.length);
+    expect(t.meta).toBeUndefined(); // Grenzkacheln weiter einzeln zusammensetzen
     expect(
       t.layers!.every((u) => u.includes('FORMAT=image%2Fpng') && u.includes('TRANSPARENT=TRUE')),
     ).toBe(true);

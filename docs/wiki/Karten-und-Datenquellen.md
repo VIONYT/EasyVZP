@@ -43,9 +43,10 @@ die im Blatt vorkommen (mit Jahr).
   zusammengesetzt (transparente PNGs übereinander, Hauptland oben), damit an Grenzen keine weißen Streifen
   bleiben.
 - **Zoom:** Luftbilder ab Stufe 13 bis 20; darunter zeigt die Karte die Grundkarte.
-- **Geschwindigkeit:** Landesdienste antworten teils langsam (ca. 1–2 s je Kachel). Deshalb lädt der Server beim
-  Öffnen eines Plans die Umgebung (Ausdehnung + 1 km) im Hintergrund vor, begrenzt durch
-  `TILE_PREFETCH_MAX_TILES`.
+- **Geschwindigkeit:** Landesdienste antworten teils langsam. Deshalb holt der Server Luftbilder als
+  **Metakacheln**: ein Bild mit 1024 × 1024 px für 4 × 4 Kacheln, das er zerschneidet und einzeln speichert – je
+  nach Land 1,3- bis 16-mal schneller als 16 Einzelabrufe. Außerdem lädt er beim Öffnen eines Plans die Umgebung
+  (Ausdehnung + 1 km) im Hintergrund vor, begrenzt durch `TILE_PREFETCH_MAX_TILES`.
 - **Störungen:** Antwortet ein Landesdienst nicht oder mit Fehler, bleiben die Kacheln leer; Editor und Export
   weisen darauf hin. Admins prüfen alle Dienste unter **Firmendaten → Luftbild-Dienste prüfen**. Bekannte
   Störungen und Änderungen der Dienste stehen in `Research.md` (z. B. U58: Baden-Württemberg im Dezember 2026).

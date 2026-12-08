@@ -1,4 +1,4 @@
-import { BASEMAP, DOP, DOP_MAX_ZOOM, dopGetMapUrl } from './sources.js';
+import { BASEMAP, DOP, DOP_MAX_ZOOM, DOP_TILE_PX, dopGetMapUrl } from './sources.js';
 import { landsNear, tileBounds3857 } from './geo.js';
 import type { TileCache } from './cache.js';
 
@@ -8,6 +8,34 @@ export interface TileJob {
   type: string;
   /** Grenzkachel: transparente Bilder mehrerer Länder, unten zuerst, werden zusammengesetzt */
   layers?: string[];
+  /** Metakachel, aus der diese Kachel geschnitten wird (Bild `size`×`size` px, Kacheln zeilenweise) */
+  meta?: {
+    key: string;
+    url: string;
+    size: number;
+    tiles: { key: string; col: number; row: number }[];
+  };
+}
+
+/**
+ * Luftbild als Metakachel: META×META Kacheln in einem WMS-Bild. Die Landesdienste liefern ein großes Bild
+ * meist so schnell wie ein kleines (gemessen 2026-12: 16 Einzelbilder 3–38 s, ein 1024er-Bild 0,4–10 s).
+ */
+export const META = 4;
+const metaLands = new Map<string, string[]>();
+
+/** Länder rund um eine Metakachel (gemerkt, weil alle 16 Kacheln dieselbe Frage stellen). */
+function landsOfMeta(z: number, mx: number, my: number): string[] {
+  const key = `${z}/${mx}/${my}`;
+  let codes = metaLands.get(key);
+  if (!codes) {
+    const tl = tileBounds3857(z, mx, my);
+    const br = tileBounds3857(z, mx + META - 1, my + META - 1);
+    codes = landsNear([tl[0], br[1], br[2], tl[3]], BORDER_M).filter((c) => DOP[c]);
+    if (metaLands.size > 200_000) metaLands.clear(); // shortcut: grobe Obergrenze statt LRU, reicht für den Speicher
+    metaLands.set(key, codes);
+  }
+  return codes;
 }
 
 /** Bis zu dieser Entfernung von einer Landesgrenze (VG2500, grob) werden beide Länder abgefragt. */
@@ -27,12 +55,33 @@ export function dopTile(z: number, x: number, y: number): TileJob | null {
   const bbox = tileBounds3857(z, x, y);
   const codes = landsNear(bbox, BORDER_M).filter((c) => DOP[c]);
   if (!codes.length) return null;
-  if (codes.length === 1)
-    return {
-      key: `dop/${codes[0]}/${z}/${x}/${y}.jpg`,
-      url: dopGetMapUrl(DOP[codes[0]!]!, bbox),
+  if (codes.length === 1) {
+    const code = codes[0]!;
+    const job: TileJob = {
+      key: `dop/${code}/${z}/${x}/${y}.jpg`,
+      url: dopGetMapUrl(DOP[code]!, bbox),
       type: 'image/jpeg',
     };
+    // ganze Metakachel im selben Land → ein großes Bild statt 16 kleiner
+    const [mx, my] = [x - (x % META), y - (y % META)];
+    const lands = 2 ** z >= META ? landsOfMeta(z, mx, my) : [];
+    if (lands.length === 1 && lands[0] === code) {
+      const tl = tileBounds3857(z, mx, my);
+      const br = tileBounds3857(z, mx + META - 1, my + META - 1);
+      const size = DOP_TILE_PX * META;
+      job.meta = {
+        key: `dop/${code}/${z}/meta-${mx}-${my}`,
+        url: dopGetMapUrl(DOP[code]!, [tl[0], br[1], br[2], tl[3]], false, size),
+        size,
+        tiles: Array.from({ length: META * META }, (_, i) => ({
+          key: `dop/${code}/${z}/${mx + (i % META)}/${my + Math.floor(i / META)}.jpg`,
+          col: i % META,
+          row: Math.floor(i / META),
+        })),
+      };
+    }
+    return job;
+  }
   const layers = [...codes].reverse().map((c) => dopGetMapUrl(DOP[c]!, bbox, true));
   return {
     key: `dop/${codes.join('-')}/${z}/${x}/${y}.jpg`,

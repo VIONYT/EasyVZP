@@ -128,6 +128,8 @@ export function dopGetMapUrl(
   bbox: [number, number, number, number],
   /** PNG mit Transparenz außerhalb des Landes (für Grenzkacheln), sonst JPEG */
   png = false,
+  /** Bildgröße in Pixeln (Metakacheln: mehrere Kacheln in einem Bild) */
+  px = DOP_TILE_PX,
 ): string {
   const q = new URLSearchParams({
     SERVICE: 'WMS',
@@ -137,8 +139,8 @@ export function dopGetMapUrl(
     STYLES: '',
     CRS: 'EPSG:3857',
     BBOX: bbox.join(','),
-    WIDTH: String(DOP_TILE_PX),
-    HEIGHT: String(DOP_TILE_PX),
+    WIDTH: String(px),
+    HEIGHT: String(px),
     FORMAT: png ? 'image/png' : 'image/jpeg',
     ...(png && { TRANSPARENT: 'TRUE' }),
   });

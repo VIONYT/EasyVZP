@@ -141,3 +141,78 @@ describe('Grenzkacheln zusammensetzen', () => {
     }
   });
 });
+
+describe('Luftbild-Metakacheln', () => {
+  /** 1024er-Bild: jede 256er-Kachel eigene Farbe (Rot = Spalte, Grün = Zeile) */
+  const metaImage = (size = 1024) => {
+    const px = Buffer.alloc(size * size * 3);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++)
+        px.set([Math.floor(x / 256) * 80, Math.floor(y / 256) * 80, 0], (y * size + x) * 3);
+    return sharp(px, { raw: { width: size, height: size, channels: 3 } })
+      .jpeg()
+      .toBuffer();
+  };
+  const meta = {
+    key: 'dop/03/19/meta-0-0',
+    url: 'https://meta.invalid/wms',
+    size: 1024,
+    tiles: Array.from({ length: 16 }, (_, i) => ({
+      key: `dop/03/19/${i % 4}/${Math.floor(i / 4)}.jpg`,
+      col: i % 4,
+      row: Math.floor(i / 4),
+    })),
+  };
+  const job = (col: number, row: number) => ({
+    key: `dop/03/19/${col}/${row}.jpg`,
+    url: 'https://single.invalid/',
+    type: 'image/jpeg',
+    meta,
+  });
+
+  it('ein Abruf für gleichzeitige Kacheln, alle 16 Kacheln gespeichert, richtiger Ausschnitt', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'tiles-'));
+    const img = await metaImage();
+    const realFetch = globalThis.fetch;
+    const urls: string[] = [];
+    globalThis.fetch = (async (url: string) => {
+      urls.push(url);
+      return new Response(img, { headers: { 'content-type': 'image/jpeg' } });
+    }) as typeof fetch;
+    try {
+      const cache = new TileCache(dir, 4, 'test');
+      const [a, b] = await Promise.all([cache.job(job(2, 1)), cache.job(job(0, 3))]);
+      expect(urls).toEqual(['https://meta.invalid/wms']);
+      const color = async (jpg: Buffer) => {
+        const { data } = await sharp(jpg).raw().toBuffer({ resolveWithObject: true });
+        return [data[(128 * 256 + 128) * 3]!, data[(128 * 256 + 128) * 3 + 1]!]; // Mitte
+      };
+      const [r1, g1] = await color(a.body);
+      expect(Math.abs(r1 - 160)).toBeLessThan(12); // Spalte 2
+      expect(Math.abs(g1 - 80)).toBeLessThan(12); // Zeile 1
+      const [r2, g2] = await color(b.body);
+      expect(r2).toBeLessThan(12); // Spalte 0
+      expect(Math.abs(g2 - 240)).toBeLessThan(12); // Zeile 3
+      for (const t of meta.tiles) expect(await cache.has(t.key)).toBe(true);
+      await cache.job(job(3, 3)); // aus dem Cache, kein neuer Abruf
+      expect(urls).toHaveLength(1);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it('falsche Bildgröße vom Dienst: Fehler, nichts gespeichert', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'tiles-'));
+    const img = await metaImage(512);
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(img, { headers: { 'content-type': 'image/jpeg' } })) as typeof fetch;
+    try {
+      const cache = new TileCache(dir, 4, 'test');
+      await expect(cache.job(job(0, 0))).rejects.toThrow();
+      expect(await cache.has(job(0, 0).key)).toBe(false);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});
