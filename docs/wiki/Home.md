@@ -45,5 +45,6 @@ Browser spricht nur mit diesem Server. Lizenz: AGPL-3.0.
 Version **0.1.0** (Meilensteine M0–M23, siehe `Umsetzungsplan.md` im Repository). Offene Punkte und
 Entscheidungen stehen in `Research.md`.
 
-> Dieses Wiki liegt im Repository unter `docs/wiki/`. Die Seiten lassen sich unverändert in das GitHub-Wiki
-> übernehmen (`Home.md` ist die Startseite, `_Sidebar.md` die Navigation).
+> Die Quelle dieses Wikis liegt im Repository unter `docs/wiki/`. Der Workflow „Wiki“ veröffentlicht sie bei
+> jeder Änderung auf `main` automatisch im GitHub-Wiki – Änderungen bitte im Repository vornehmen (siehe
+> [Entwicklung → Wiki](Entwicklung.md#wiki)).

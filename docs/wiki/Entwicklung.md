@@ -115,11 +115,27 @@ Adressen, Ebenen und Quellenvermerke stehen in `apps/server/src/tiles/sources.ts
 01–16). Nach einer Änderung mit **Firmendaten → Luftbild-Dienste prüfen** oder `checkDop` testen; Prüfpunkte je
 Land in `apps/server/src/tiles/status.ts`.
 
+## Wiki
+
+Die Dokumentation liegt als Markdown in `docs/wiki/` (Startseite `Home.md`, Navigation `_Sidebar.md`). Links
+zwischen Seiten schreibt man als `[Text](Seite.md)` bzw. `[Text](Seite.md#überschrift)` – so funktionieren sie
+auch beim Durchsehen des Repositorys.
+
+- **Prüfen:** `node docs/build-wiki.mjs --check` findet Links auf fehlende Seiten oder Überschriften; die CI
+  führt das bei jedem Push aus.
+- **Veröffentlichen:** Workflow **Wiki** (`.github/workflows/wiki.yml`) läuft bei Änderungen an `docs/wiki/` auf
+  `main` oder von Hand. Er entfernt die Endung `.md` aus den Links (das GitHub-Wiki erwartet `Seite`), ergänzt eine
+  Fußzeile mit Hinweis auf die Quelle und ersetzt den Inhalt des GitHub-Wikis vollständig. Bearbeitungen direkt
+  im GitHub-Wiki gehen dabei verloren.
+- **Einmalig einrichten:** Settings → Features → **Wikis** aktivieren und im Reiter **Wiki** die erste Seite von
+  Hand anlegen (Inhalt egal) – erst dann gibt es das Wiki-Repository. Danach den Workflow einmal von Hand starten
+  (Actions → Wiki → Run workflow).
+
 ## CI
 
 Workflow **CI** (`.github/workflows/ci.yml`) bei jedem Push und Pull Request:
 
-- **check:** `npm audit`, Lint, Typecheck, Tests (mit PostgreSQL-Dienst), Build
+- **check:** `npm audit`, Lint, Wiki-Links, Typecheck, Tests (mit PostgreSQL-Dienst), Build
 - **docker:** Image bauen und mit Compose starten (Rauchtest)
 - **e2e:** Browsertests in Chromium, Firefox und WebKit
 

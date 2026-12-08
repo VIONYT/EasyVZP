@@ -7,6 +7,7 @@ export default defineConfig({
       'apps/*/test/**/*.test.ts',
       'packages/*/test/**/*.test.ts',
       'catalog/scripts/*.test.mjs',
+      'docs/*.test.mjs',
     ],
   },
 });

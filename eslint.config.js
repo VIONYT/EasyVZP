@@ -11,6 +11,7 @@ export default tseslint.config(
     files: [
       'apps/server/**/*.ts',
       'catalog/scripts/**/*.mjs',
+      'docs/**/*.mjs',
       'e2e/**/*.{ts,mjs}',
       'playwright.config.ts',
     ],
