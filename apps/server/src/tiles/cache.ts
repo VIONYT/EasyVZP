@@ -10,6 +10,8 @@ import {
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
+import type { TileJob } from './prefetch.js';
 
 const MAX_UPSTREAM_BYTES = 10 * 1024 * 1024;
 const TIMEOUT_MS = 30_000;
@@ -63,6 +65,35 @@ export class TileCache {
   }
 
   get(key: string, url: string, contentType: string): Promise<Cached> {
+    return this.load(key, contentType, async () => ({
+      body: await this.fetchUpstream(url, contentType),
+      store: true,
+    }));
+  }
+
+  /** Kachel laden; Grenzkacheln werden aus den Bildern mehrerer Länder zusammengesetzt. */
+  job(t: TileJob): Promise<Cached> {
+    const layers = t.layers;
+    if (!layers) return this.get(t.key, t.url, t.type);
+    return this.load(t.key, t.type, async () => {
+      const parts = await Promise.allSettled(layers.map((u) => this.fetchUpstream(u, 'image/png')));
+      const ok = parts.flatMap((p) => (p.status === 'fulfilled' ? [p.value] : []));
+      if (!ok.length) throw (parts[0] as PromiseRejectedResult).reason;
+      const { width = 256, height = 256 } = await sharp(ok[0]).metadata();
+      const body = await sharp({ create: { width, height, channels: 3, background: '#ffffff' } })
+        .composite(ok.map((input) => ({ input })))
+        .jpeg({ quality: 85 })
+        .toBuffer();
+      // fehlte ein Land (Dienst gestört), nicht dauerhaft speichern: später neu versuchen
+      return { body, store: ok.length === layers.length };
+    });
+  }
+
+  private load(
+    key: string,
+    contentType: string,
+    produce: () => Promise<{ body: Buffer; store: boolean }>,
+  ): Promise<Cached> {
     const file = join(this.dir, key);
     const running = this.inflight.get(key);
     if (running) return running;
@@ -73,7 +104,8 @@ export class TileCache {
         return { body, contentType };
       })
       .catch(async () => {
-        const body = await this.fetchUpstream(url, contentType);
+        const { body, store } = await produce();
+        if (!store) return { body, contentType };
         await mkdir(dirname(file), { recursive: true });
         const tmp = `${file}.${randomUUID()}.tmp`;
         await writeFile(tmp, body);

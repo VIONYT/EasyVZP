@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtemp, mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { TileCache } from '../src/tiles/cache.js';
 import { planBounds, prefetchTiles, tileRange } from '../src/tiles/prefetch.js';
 
@@ -78,5 +79,65 @@ describe('Vorab-Laden', () => {
     expect(Math.max(...zooms)).toBeLessThan(19);
     const r = tileRange(0, b);
     expect(r).toEqual({ x0: 0, x1: 0, y0: 0, y1: 0 });
+  });
+});
+
+describe('Grenzkacheln zusammensetzen', () => {
+  /** 4×4-PNG: ganz blau bzw. links rot, rechts durchsichtig */
+  const png = (half: boolean) => {
+    const px = Buffer.alloc(4 * 4 * 4);
+    for (let i = 0; i < 16; i++) {
+      const left = i % 4 < 2;
+      px.set(half ? (left ? [255, 0, 0, 255] : [0, 0, 0, 0]) : [0, 0, 255, 255], i * 4);
+    }
+    return sharp(px, { raw: { width: 4, height: 4, channels: 4 } })
+      .png()
+      .toBuffer();
+  };
+  const pixel = async (jpg: Buffer, x: number) => {
+    const { data } = await sharp(jpg).raw().toBuffer({ resolveWithObject: true });
+    return [...data.subarray((4 + x) * 3, (4 + x) * 3 + 3)]; // Zeile 1
+  };
+
+  it('legt die Länder übereinander (unten zuerst) und speichert nur vollständige Kacheln', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'tiles-'));
+    const [blue, red] = [await png(false), await png(true)];
+    const realFetch = globalThis.fetch;
+    let broken = false;
+    globalThis.fetch = (async (url: string) => {
+      if (url.includes('b.invalid') && broken) return new Response('x', { status: 500 });
+      return new Response(url.includes('a.invalid') ? blue : red, {
+        headers: { 'content-type': 'image/png' },
+      });
+    }) as typeof fetch;
+    try {
+      const cache = new TileCache(dir, 2, 'test');
+      const job = {
+        key: 'dop/09-08/1/0/0.jpg',
+        url: '',
+        type: 'image/jpeg',
+        layers: ['https://a.invalid/', 'https://b.invalid/'],
+      };
+      const r = await cache.job(job);
+      expect(r.contentType).toBe('image/jpeg');
+      const [lr, , lb] = await pixel(r.body, 0);
+      const [rr, , rb] = await pixel(r.body, 3);
+      expect(lr).toBeGreaterThan(200); // links oben: rot
+      expect(lb).toBeLessThan(60);
+      expect(rb).toBeGreaterThan(200); // rechts: blau scheint durch
+      expect(rr).toBeLessThan(60);
+      expect(await cache.has(job.key)).toBe(true);
+
+      // ein Land gestört: Bild trotzdem liefern, aber nicht dauerhaft speichern
+      broken = true;
+      const other = { ...job, key: 'dop/09-08/1/0/1.jpg' };
+      const p = await cache.job(other);
+      const [r2, , b2] = await pixel(p.body, 0);
+      expect(b2).toBeGreaterThan(200); // nur das untere Land da: links jetzt blau
+      expect(r2).toBeLessThan(60);
+      expect(await cache.has(other.key)).toBe(false);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });

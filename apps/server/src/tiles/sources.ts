@@ -123,7 +123,12 @@ export const DOP: Record<string, DopSource> = {
 export const DOP_MAX_ZOOM = 20;
 export const DOP_TILE_PX = 256;
 
-export function dopGetMapUrl(src: DopSource, bbox: [number, number, number, number]): string {
+export function dopGetMapUrl(
+  src: DopSource,
+  bbox: [number, number, number, number],
+  /** PNG mit Transparenz außerhalb des Landes (für Grenzkacheln), sonst JPEG */
+  png = false,
+): string {
   const q = new URLSearchParams({
     SERVICE: 'WMS',
     VERSION: '1.3.0',
@@ -134,7 +139,8 @@ export function dopGetMapUrl(src: DopSource, bbox: [number, number, number, numb
     BBOX: bbox.join(','),
     WIDTH: String(DOP_TILE_PX),
     HEIGHT: String(DOP_TILE_PX),
-    FORMAT: 'image/jpeg',
+    FORMAT: png ? 'image/png' : 'image/jpeg',
+    ...(png && { TRANSPARENT: 'TRUE' }),
   });
   return `${src.url}?${q}`;
 }

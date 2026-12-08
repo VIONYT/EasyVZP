@@ -164,7 +164,7 @@ export async function tileRoutes(app: FastifyInstance, opts: TileRouteOptions) {
       if (!isValidTile(z, x, y, DOP_MAX_ZOOM)) return reply.code(400).send({ error: 'tile' });
       const t = dopTile(z, x, y);
       if (!t) return reply.header('Cache-Control', ONE_WEEK).type('image/png').send(EMPTY_PNG);
-      return send(reply, () => cache.get(t.key, t.url, t.type));
+      return send(reply, () => cache.job(t));
     },
   );
 

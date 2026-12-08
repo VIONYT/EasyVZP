@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { inMultiPolygon, isValidTile, landAt, tileBounds3857, toLonLat } from '../src/tiles/geo.js';
+import {
+  inMultiPolygon,
+  isValidTile,
+  landAt,
+  landsNear,
+  tileBounds3857,
+  toLonLat,
+} from '../src/tiles/geo.js';
+import { dopTile, tileRange } from '../src/tiles/prefetch.js';
 
 describe('tileBounds3857', () => {
   it('z0 deckt die ganze Welt ab', () => {
@@ -62,5 +70,37 @@ describe('landAt', () => {
     expect(landAt(6.958, 50.938)).toBe('05'); // Köln, NRW
     expect(landAt(13.405, 52.52)).toBe('11'); // Berlin
     expect(landAt(4.9, 52.37)).toBeUndefined(); // Amsterdam
+  });
+});
+
+describe('Luftbild an Landesgrenzen', () => {
+  /** z17-Kachel an einem Ort */
+  const tile = (lon: number, lat: number) => {
+    const r = tileRange(17, [lon, lat, lon, lat]);
+    return [17, r.x0, r.y0] as const;
+  };
+  it('mitten im Land: ein Dienst, JPEG wie bisher', () => {
+    const t = dopTile(...tile(9.847, 52.274))!; // Laatzen
+    expect(landsNear(tileBounds3857(...tile(9.847, 52.274)), 1500)).toEqual(['03']);
+    expect(t.key).toMatch(/^dop\/03\/17\//);
+    expect(t.layers).toBeUndefined();
+    expect(t.url).toContain('FORMAT=image%2Fjpeg');
+  });
+  it('an der Grenze: beide Länder als transparentes PNG, Hauptland oben', () => {
+    // Ulm (BW) direkt an der Donau, gegenüber Neu-Ulm (BY)
+    const near = landsNear(tileBounds3857(...tile(9.99, 48.395)), 1500);
+    expect(near).toEqual(expect.arrayContaining(['08', '09']));
+    const t = dopTile(...tile(9.99, 48.395))!;
+    expect(t.layers).toHaveLength(near.length);
+    expect(
+      t.layers!.every((u) => u.includes('FORMAT=image%2Fpng') && u.includes('TRANSPARENT=TRUE')),
+    ).toBe(true);
+    expect(t.layers!.at(-1)).toContain(near[0] === '08' ? 'lgl-bw' : 'bayern'); // oben = Hauptland
+    expect(t.key).toBe(
+      `dop/${near.join('-')}/17/${tile(9.99, 48.395)[1]}/${tile(9.99, 48.395)[2]}.jpg`,
+    );
+  });
+  it('außerhalb Deutschlands: keine Kachel', () => {
+    expect(dopTile(...tile(4.9, 52.37))).toBeNull(); // Amsterdam
   });
 });

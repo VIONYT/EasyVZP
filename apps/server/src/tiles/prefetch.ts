@@ -1,12 +1,17 @@
 import { BASEMAP, DOP, DOP_MAX_ZOOM, dopGetMapUrl } from './sources.js';
-import { landAt, tileBounds3857, toLonLat } from './geo.js';
+import { landsNear, tileBounds3857 } from './geo.js';
 import type { TileCache } from './cache.js';
 
 export interface TileJob {
   key: string;
   url: string;
   type: string;
+  /** Grenzkachel: transparente Bilder mehrerer Länder, unten zuerst, werden zusammengesetzt */
+  layers?: string[];
 }
+
+/** Bis zu dieser Entfernung von einer Landesgrenze (VG2500, grob) werden beide Länder abgefragt. */
+const BORDER_M = 1500;
 
 export const basemapTile = (z: number, x: number, y: number): TileJob => ({
   key: `basemap/${z}/${x}/${y}.pbf`,
@@ -14,16 +19,26 @@ export const basemapTile = (z: number, x: number, y: number): TileJob => ({
   type: 'application/x-protobuf',
 });
 
-/** Luftbild-Kachel des zuständigen Landes; null außerhalb Deutschlands bzw. ohne Dienst. */
+/**
+ * Luftbild-Kachel; null außerhalb Deutschlands. Nahe einer Landesgrenze werden die Dienste aller
+ * beteiligten Länder als transparentes PNG abgefragt und übereinandergelegt (Hauptland oben).
+ */
 export function dopTile(z: number, x: number, y: number): TileJob | null {
   const bbox = tileBounds3857(z, x, y);
-  const code = landAt(...toLonLat((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2));
-  const src = code ? DOP[code] : undefined;
-  if (!code || !src) return null;
+  const codes = landsNear(bbox, BORDER_M).filter((c) => DOP[c]);
+  if (!codes.length) return null;
+  if (codes.length === 1)
+    return {
+      key: `dop/${codes[0]}/${z}/${x}/${y}.jpg`,
+      url: dopGetMapUrl(DOP[codes[0]!]!, bbox),
+      type: 'image/jpeg',
+    };
+  const layers = [...codes].reverse().map((c) => dopGetMapUrl(DOP[c]!, bbox, true));
   return {
-    key: `dop/${code}/${z}/${x}/${y}.jpg`,
-    url: dopGetMapUrl(src, bbox),
+    key: `dop/${codes.join('-')}/${z}/${x}/${y}.jpg`,
+    url: layers.at(-1)!,
     type: 'image/jpeg',
+    layers,
   };
 }
 
@@ -131,7 +146,7 @@ export class Prefetcher {
         let failed = 0;
         for (const t of job.tiles) {
           if (await this.cache.has(t.key)) continue;
-          await this.cache.get(t.key, t.url, t.type).then(
+          await this.cache.job(t).then(
             () => loaded++,
             () => failed++,
           );
