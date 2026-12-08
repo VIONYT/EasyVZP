@@ -108,7 +108,7 @@ Wenn ein Bild nicht kommt, gestalte ich den Punkt selbst (Spalte „Ersatz“).
 | U31 | Frühere Exporte | ✅ (M10) | gelöst: PDF im Volume `exports`, Liste/Download/Karte/Übernehmen/Löschen im Export-Panel |
 | U32 | Legende: zu viele Einträge werden gekürzt („x von y“), Position fest über dem Schriftfeld; Schriftfeld nur als Box unten rechts (M7) | 💤 | weitere Layouts (klassische Fußzeile) |
 | U33 | Schriftfeld-Angaben (Bauherr, Zeitraum, …) liegen im Plan-Inhalt und werden nur grob geprüft (Größe, Struktur); Texte nur im PDF/React ausgegeben | 💤 | genaueres zod-Schema für `meta` |
-| U34 | **Release noch nicht veröffentlicht:** `release.yml` pusht erst bei Tag `v0.1.0`; das GHCR-Paket ist danach ggf. privat (Sichtbarkeit in den Paket-Einstellungen auf GitHub ändern) (M8) | ⚠️ | Tag setzen, sobald der Branch nach `main` übernommen ist; dann `docker compose pull` auf einem echten Server prüfen |
+| U34 | Release v0.1.0 | ✅ | Pull Request VIONYT/easyvzp#1 gemergt, Tag `v0.1.0` gesetzt; Workflow „Release“ baut das Image `ghcr.io/vionyt/easyvzp:0.1.0`. Ggf. Sichtbarkeit des GHCR-Pakets auf „öffentlich“ stellen |
 | U35 | Image nur für amd64 (kein arm64, z. B. Raspberry Pi) (M8) | 💤 | `platforms: linux/amd64,linux/arm64` im Release, argon2-Build für arm64 prüfen |
 | U36 | Vorab-Laden: Luftbild bis z19, Grundkarte bis z15; läuft nur im Prozess (Neustart bricht ab), Fortschritt nicht in der Oberfläche (M8) | 💤 | Fortschrittsanzeige/Abbruch, falls gewünscht |
 | U37 | Leere Variablen aus compose (`ADMIN_EMAIL=` nach dem ersten Start) ließen den Start scheitern (M8) | ✅ (M8) | gelöst: leere Werte gelten als nicht gesetzt |

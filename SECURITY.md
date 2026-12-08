@@ -16,4 +16,4 @@ noch auftritt.
 ## Mehr dazu
 
 Wie EasyVZP Passwörter, Sitzungen, Uploads und Daten schützt und welche Risiken bewusst getragen werden, steht im
-Wiki unter [Sicherheit und Datenschutz](docs/wiki/Sicherheit-und-Datenschutz.md).
+Handbuch unter [Sicherheit und Datenschutz](docs/wiki/Sicherheit-und-Datenschutz.md).

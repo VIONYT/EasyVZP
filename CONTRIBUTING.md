@@ -6,7 +6,7 @@ Danke für das Interesse an EasyVZP! Fehler und Ideen bitte als
 
 ## Entwicklung
 
-Aufbau, lokaler Start, Tests und Konventionen stehen im Wiki unter [Entwicklung](docs/wiki/Entwicklung.md), die
+Aufbau, lokaler Start, Tests und Konventionen stehen im Handbuch unter [Entwicklung](docs/wiki/Entwicklung.md), die
 Architektur unter [Architektur](docs/wiki/Architektur.md).
 
 Kurz:

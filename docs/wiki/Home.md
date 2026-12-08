@@ -1,4 +1,4 @@
-# EasyVZP-Wiki
+# EasyVZP-Handbuch
 
 **EasyVZP** ist eine selbst gehostete Web-App, mit der Firmen der Verkehrssicherung **Verkehrszeichenpläne**
 direkt auf der Karte erstellen: Schilder setzen, Absperrungen und Arbeitsbereiche zeichnen, maßstäblich als
@@ -42,9 +42,9 @@ Browser spricht nur mit diesem Server. Lizenz: AGPL-3.0.
 
 ## Stand
 
-Version **0.1.0** (Meilensteine M0–M23, siehe `Umsetzungsplan.md` im Repository). Offene Punkte und
+Version **0.1.0** (Meilensteine M0–M45, siehe `Umsetzungsplan.md` im Repository). Offene Punkte und
 Entscheidungen stehen in `Research.md`.
 
-> Die Quelle dieses Wikis liegt im Repository unter `docs/wiki/`. Der Workflow „Wiki“ veröffentlicht sie bei
-> jeder Änderung auf `main` automatisch im GitHub-Wiki – Änderungen bitte im Repository vornehmen (siehe
-> [Entwicklung → Wiki](Entwicklung.md#wiki)).
+> Die Quelle dieses Handbuchs liegt im Repository unter `docs/wiki/`. Der Workflow „Handbuch“ veröffentlicht sie
+> bei jeder Änderung auf `main` automatisch unter [https://vionyt.github.io/easyvzp/](https://vionyt.github.io/easyvzp/) – Änderungen bitte im
+> Repository vornehmen (siehe [Entwicklung → Handbuch](Entwicklung.md#handbuch-github-pages)).

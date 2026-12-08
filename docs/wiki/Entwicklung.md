@@ -119,27 +119,28 @@ Adressen, Ebenen und Quellenvermerke stehen in `apps/server/src/tiles/sources.ts
 01–16). Nach einer Änderung mit **Firmendaten → Luftbild-Dienste prüfen** oder `checkDop` testen; Prüfpunkte je
 Land in `apps/server/src/tiles/status.ts`.
 
-## Wiki
+## Handbuch (GitHub Pages)
 
-Die Dokumentation liegt als Markdown in `docs/wiki/` (Startseite `Home.md`, Navigation `_Sidebar.md`). Links
-zwischen Seiten schreibt man als `[Text](Seite.md)` bzw. `[Text](Seite.md#überschrift)` – so funktionieren sie
-auch beim Durchsehen des Repositorys.
+Das Handbuch liegt als Markdown in `docs/wiki/` (Startseite `Home.md`, Reihenfolge der Navigation `_Sidebar.md`)
+und erscheint unter [https://vionyt.github.io/easyvzp/](https://vionyt.github.io/easyvzp/). Links zwischen Seiten schreibt man als `[Text](Seite.md)` bzw.
+`[Text](Seite.md#überschrift)` – so funktionieren sie auch beim Durchsehen des Repositorys.
 
-- **Prüfen:** `node docs/build-wiki.mjs --check` findet Links auf fehlende Seiten oder Überschriften; die CI
+- **Prüfen:** `node docs/build-docs.mjs --check` findet Links auf fehlende Seiten oder Überschriften; die CI
   führt das bei jedem Push aus.
-- **Veröffentlichen:** Workflow **Wiki** (`.github/workflows/wiki.yml`) läuft bei Änderungen an `docs/wiki/` auf
-  `main` oder von Hand. Er entfernt die Endung `.md` aus den Links (das GitHub-Wiki erwartet `Seite`), ergänzt eine
-  Fußzeile mit Hinweis auf die Quelle und ersetzt den Inhalt des GitHub-Wikis vollständig. Bearbeitungen direkt
-  im GitHub-Wiki gehen dabei verloren.
-- **Einmalig einrichten:** Settings → Features → **Wikis** aktivieren und im Reiter **Wiki** die erste Seite von
-  Hand anlegen (Inhalt egal) – erst dann gibt es das Wiki-Repository. Danach den Workflow einmal von Hand starten
-  (Actions → Wiki → Run workflow).
+- **Veröffentlichen:** Workflow **Handbuch** (`.github/workflows/pages.yml`) läuft bei Änderungen an `docs/` auf
+  `main` oder von Hand. `node docs/build-docs.mjs <ordner> <baseurl>` ergänzt je Seite Titel und Platz in der
+  Navigation und schreibt die Jekyll-Einstellungen (Theme „Just the Docs“ mit Suche); GitHub baut daraus die
+  Seiten und veröffentlicht sie.
+- **Einmalig einrichten:** Settings → Pages → *Build and deployment* → Source **GitHub Actions**.
+- **Lokal ansehen** (Ruby nötig): `gem install jekyll jekyll-relative-links just-the-docs`, dann
+  `node docs/build-docs.mjs /tmp/handbuch ""`, in `/tmp/handbuch` die Zeile `remote_theme` durch
+  `theme: just-the-docs` ersetzen und `jekyll serve` starten.
 
 ## CI
 
 Workflow **CI** (`.github/workflows/ci.yml`) bei jedem Push und Pull Request:
 
-- **check:** `npm audit`, Lint, Wiki-Links, Typecheck, Tests (mit PostgreSQL-Dienst), Build
+- **check:** `npm audit`, Lint, Handbuch-Links, Typecheck, Tests (mit PostgreSQL-Dienst), Build
 - **docker:** Image bauen und mit Compose starten (Rauchtest)
 - **e2e:** Browsertests in Chromium, Firefox und WebKit; die Browser kommen aus dem Actions-Cache (je
   Playwright-Version), der Download wird bei Hängern nach 5 min abgebrochen und bis zu dreimal versucht
