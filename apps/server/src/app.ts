@@ -36,6 +36,8 @@ export interface AppOptions {
   versionIntervalMs?: number;
   /** Protokoll nach so vielen Tagen löschen (täglich geprüft); weggelassen/0 = nie */
   auditRetentionDays?: number;
+  /** IP-Adressen im Protokoll nach so vielen Tagen entfernen; weggelassen/0 = so lange wie der Eintrag */
+  auditIpDays?: number;
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -57,6 +59,7 @@ export function buildApp({
   exports,
   versionIntervalMs = 15 * 60_000,
   auditRetentionDays = 0,
+  auditIpDays = 0,
 }: AppOptions) {
   const app = Fastify({ trustProxy, logger: { level: logLevel } });
 
@@ -121,7 +124,7 @@ export function buildApp({
   app.register(templateRoutes, { db });
   app.register(backgroundRoutes, { db });
   app.register(shareRoutes, { db, exportDir: exports?.dir });
-  app.register(adminRoutes, { db, exportDir: exports?.dir, auditRetentionDays });
+  app.register(adminRoutes, { db, exportDir: exports?.dir, auditRetentionDays, auditIpDays });
   if (exports) app.register(exportRoutes, { ...exports, db });
   if (tiles) app.register(tileRoutes, { ...tiles, db });
   if (geocode) app.register(geocodeRoutes, geocode);

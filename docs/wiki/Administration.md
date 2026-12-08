@@ -79,7 +79,9 @@ aktuellen Filter (nicht nur die angezeigten) als CSV für Excel – mit Zeit, Pe
 (z. B. `login`) und Details.
 
 **Aufbewahrung:** Einträge älter als `AUDIT_RETENTION_DAYS` Tage (Standard 365, 0 = nie) löscht der Server beim
-Start und danach täglich; die Löschung steht selbst im Protokoll („Protokoll bereinigt“). Die Frist steht auf der
+Start und danach täglich; die Löschung steht selbst im Protokoll („Protokoll bereinigt“). Die IP-Adressen der
+Anmeldungen entfernt er schon nach `AUDIT_IP_DAYS` Tagen (Standard 30, 0 = nie); die Anmeldung bleibt ohne IP im
+Protokoll. Die Frist steht auf der
 Protokoll-Seite. Wer das Protokoll länger braucht, lädt es vorher als CSV herunter. Nutzer-IDs in den Details erscheinen als Name, solange
 das Konto existiert; Einträge gelöschter Konten stehen unter „System / gelöschtes Konto“. Direkt in der Datenbank
 z. B. mit:

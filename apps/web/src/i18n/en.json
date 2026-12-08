@@ -642,6 +642,8 @@
     "file": "audit-log",
     "retention_one": "Entries are deleted after {{count}} day (AUDIT_RETENTION_DAYS).",
     "retention_other": "Entries are deleted after {{count}} days (AUDIT_RETENTION_DAYS).",
-    "keepForever": "Entries are never deleted automatically (AUDIT_RETENTION_DAYS=0)."
+    "keepForever": "Entries are never deleted automatically (AUDIT_RETENTION_DAYS=0).",
+    "ipRetention_one": "IP addresses are removed after {{count}} day (AUDIT_IP_DAYS).",
+    "ipRetention_other": "IP addresses are removed after {{count}} days (AUDIT_IP_DAYS)."
   }
 }

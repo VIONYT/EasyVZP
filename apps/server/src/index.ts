@@ -29,6 +29,7 @@ const app = buildApp({
   exports: { dir: config.EXPORT_DIR, maxBytes: config.EXPORT_MAX_MB * 1024 ** 2 },
   versionIntervalMs: config.PLAN_VERSION_MINUTES * 60_000,
   auditRetentionDays: config.AUDIT_RETENTION_DAYS,
+  auditIpDays: config.AUDIT_IP_DAYS,
   geocode: { url: config.NOMINATIM_URL, userAgent: USER_AGENT, email: config.NOMINATIM_EMAIL },
 });
 

@@ -7,6 +7,7 @@ test('Protokoll: Admin sieht Anmeldungen und filtert nach Aktion', async ({ page
   const audit = page.getByTestId('audit');
   await expect(audit.getByRole('cell', { name: 'Anmeldung' }).first()).toBeVisible();
   await expect(audit.getByText('Einträge werden nach 365 Tagen gelöscht')).toBeVisible();
+  await expect(audit.getByText('IP-Adressen werden nach 30 Tagen entfernt')).toBeVisible();
   await audit.getByRole('combobox', { name: 'Aktion' }).click();
   await page.getByRole('option', { name: 'Anmeldung' }).click();
   const actions = audit.locator('tbody tr td:nth-child(3)');

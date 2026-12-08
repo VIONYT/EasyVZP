@@ -19,6 +19,7 @@ interface Page {
   more: boolean;
   actions: string[];
   retentionDays: number;
+  ipDays: number;
 }
 
 /** Tagesgrenze im Browser (Ortszeit) als ISO-Zeitpunkt; `nextDay`: Beginn des Folgetags. */
@@ -51,6 +52,7 @@ export function AuditPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [retention, setRetention] = useState<number | null>(null);
+  const [ipDays, setIpDays] = useState(0);
 
   const url = (before?: number) => {
     const qs = new URLSearchParams();
@@ -68,6 +70,7 @@ export function AuditPage() {
         setMore(r.more);
         setActions(r.actions);
         setRetention(r.retentionDays);
+        setIpDays(r.ipDays);
         setError(null);
       },
       (e: Error) => setError(e.message),
@@ -125,7 +128,10 @@ export function AuditPage() {
       <Text size="sm" c="dimmed">
         {t('audit.hint')}{' '}
         {retention !== null &&
-          (retention > 0 ? t('audit.retention', { count: retention }) : t('audit.keepForever'))}
+          (retention > 0
+            ? t('audit.retention', { count: retention })
+            : t('audit.keepForever'))}{' '}
+        {!!ipDays && t('audit.ipRetention', { count: ipDays })}
       </Text>
       <Group align="end">
         <Select

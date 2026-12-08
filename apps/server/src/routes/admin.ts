@@ -17,20 +17,36 @@ export async function pruneAudit(db: Db, days: number): Promise<number> {
   return deleted;
 }
 
+/** IP-Adressen aus Protokolleinträgen älter als `days` Tage entfernen; die Einträge selbst bleiben. */
+export async function stripAuditIps(db: Db, days: number): Promise<number> {
+  const r = await db
+    .updateTable('audit_log')
+    .set({ details: sql`details - 'ip'` })
+    .where(sql<boolean>`details ? 'ip'`)
+    .where('at', '<', new Date(Date.now() - days * 86_400_000))
+    .executeTakeFirst();
+  return Number(r.numUpdatedRows);
+}
+
 export async function adminRoutes(
   app: FastifyInstance,
   {
     db,
     exportDir,
     auditRetentionDays = 0,
-  }: { db: Db; exportDir?: string; auditRetentionDays?: number },
+    auditIpDays = 0,
+  }: { db: Db; exportDir?: string; auditRetentionDays?: number; auditIpDays?: number },
 ) {
-  if (auditRetentionDays > 0) {
-    const run = () =>
-      pruneAudit(db, auditRetentionDays).then(
-        (n) => n && app.log.info({ removed: n }, 'Protokoll bereinigt'),
-        (err: unknown) => app.log.warn({ err }, 'Protokoll-Bereinigung fehlgeschlagen'),
-      );
+  if (auditRetentionDays > 0 || auditIpDays > 0) {
+    const run = async () => {
+      try {
+        const removed = auditRetentionDays > 0 ? await pruneAudit(db, auditRetentionDays) : 0;
+        const ips = auditIpDays > 0 ? await stripAuditIps(db, auditIpDays) : 0;
+        if (removed || ips) app.log.info({ removed, ips }, 'Protokoll bereinigt');
+      } catch (err) {
+        app.log.warn({ err }, 'Protokoll-Bereinigung fehlgeschlagen');
+      }
+    };
     app.addHook('onReady', async () => void run());
     const timer = setInterval(() => void run(), 86_400_000).unref();
     app.addHook('onClose', async () => clearInterval(timer));
@@ -131,6 +147,7 @@ export async function adminRoutes(
       more: rows.length > PAGE,
       actions: actions.map((a) => a.action),
       retentionDays: auditRetentionDays,
+      ipDays: auditIpDays,
     };
   });
 

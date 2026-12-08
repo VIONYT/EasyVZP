@@ -67,8 +67,8 @@ archiviertem oder gelöschtem Plan/Projekt, je IP gedrosselt. Details: [Teilen](
 - **Keine Drittanbieter im Browser:** Karten, Luftbilder, Schriften und Adresssuche laufen über den eigenen
   Server. Keine Analyse-, Tracking- oder Werbedienste, keine externen CDNs.
 - **Gespeicherte personenbezogene Daten:** Name, E-Mail, Rolle und Unterschrift der Nutzer; Protokolleinträge mit
-  IP-Adresse beim Login (automatisch gelöscht nach `AUDIT_RETENTION_DAYS`, Standard 365 Tage – für IP-Adressen
-  ggf. kürzer wählen, z. B. 90); Ersteller von Projekten, Plänen, Exporten, Vorlagen und Lese-Links. Plan-Inhalte können
+  IP-Adresse beim Login (IP-Adressen entfernt nach `AUDIT_IP_DAYS`, Standard 30 Tage; Einträge gelöscht nach
+  `AUDIT_RETENTION_DAYS`, Standard 365 Tage); Ersteller von Projekten, Plänen, Exporten, Vorlagen und Lese-Links. Plan-Inhalte können
   Angaben zu Bauherren enthalten.
 - **An Dritte:** Kartendienste und Nominatim erhalten vom Server nur Kartenausschnitte bzw. Suchbegriffe, keine
   Nutzerdaten.

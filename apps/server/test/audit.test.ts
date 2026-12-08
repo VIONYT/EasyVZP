@@ -65,4 +65,26 @@ describe('Protokoll (Admin)', () => {
     expect(await db.selectFrom('audit_log').select('id').execute()).toHaveLength(2);
     await app.close();
   });
+
+  it('entfernt IP-Adressen nach eigener, kürzerer Frist; die Einträge bleiben', async () => {
+    const db = await testDb();
+    await audit(db, null, 'login', { ip: '203.0.113.7' });
+    await audit(db, null, 'login', { ip: '203.0.113.8' });
+    await audit(db, null, 'share_created', { planId: 'x' });
+    await db
+      .updateTable('audit_log')
+      .set({ at: new Date(Date.now() - 40 * 86_400_000) })
+      .where(({ ref }) => ref('details', '->>').key('ip'), '<>', '203.0.113.8')
+      .execute();
+    const app = buildApp({ db, logLevel: 'silent', auditRetentionDays: 365, auditIpDays: 30 });
+    await app.ready();
+    await expect
+      .poll(async () =>
+        (await db.selectFrom('audit_log').select('details').orderBy('id').execute()).map(
+          (r) => r.details,
+        ),
+      )
+      .toEqual([{}, { ip: '203.0.113.8' }, { planId: 'x' }]);
+    await app.close();
+  });
 });

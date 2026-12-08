@@ -642,6 +642,8 @@
     "file": "Protokoll",
     "retention_one": "Einträge werden nach {{count}} Tag gelöscht (AUDIT_RETENTION_DAYS).",
     "retention_other": "Einträge werden nach {{count}} Tagen gelöscht (AUDIT_RETENTION_DAYS).",
-    "keepForever": "Einträge werden nicht automatisch gelöscht (AUDIT_RETENTION_DAYS=0)."
+    "keepForever": "Einträge werden nicht automatisch gelöscht (AUDIT_RETENTION_DAYS=0).",
+    "ipRetention_one": "IP-Adressen werden nach {{count}} Tag entfernt (AUDIT_IP_DAYS).",
+    "ipRetention_other": "IP-Adressen werden nach {{count}} Tagen entfernt (AUDIT_IP_DAYS)."
   }
 }

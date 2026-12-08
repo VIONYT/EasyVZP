@@ -21,6 +21,8 @@ const schema = z.object({
   PLAN_VERSION_MINUTES: z.coerce.number().min(0).max(1440).default(15),
   /** Protokolleinträge nach so vielen Tagen löschen (0 = nie); Anmeldungen enthalten IP-Adressen */
   AUDIT_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).default(365),
+  /** IP-Adressen im Protokoll nach so vielen Tagen entfernen, Einträge bleiben (0 = nie) */
+  AUDIT_IP_DAYS: z.coerce.number().int().min(0).max(3650).default(30),
   TILE_PREFETCH_MAX_TILES: z.coerce.number().int().min(0).max(500_000).default(20_000),
   ADMIN_EMAIL: opt(z.email()),
   ADMIN_INITIAL_PASSWORD: opt(z.string().min(12).max(200)),
