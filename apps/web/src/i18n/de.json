@@ -140,7 +140,8 @@
     "expandPanel": "Seitenleiste ausklappen",
     "stale": "Der Plan ist jetzt frei, wurde aber inzwischen geändert. Bitte neu laden, um mit dem aktuellen Stand weiterzuarbeiten.",
     "tileError": "Luftbild teilweise nicht verfügbar: Der Dienst des Bundeslandes antwortet gerade nicht oder meldet einen Fehler.",
-    "toBasemap": "Zur Karte wechseln"
+    "toBasemap": "Zur Karte wechseln",
+    "findInPlan": "Im Plan suchen …"
   },
   "projects": {
     "title": "Pläne",
@@ -350,7 +351,18 @@
     "rotateGroupLeft": "Auswahl 15° nach links drehen",
     "rotateGroupRight": "Auswahl 15° nach rechts drehen",
     "templatePreview": "Vorschau der Vorlage",
-    "templateFolder": "Ordner (optional)"
+    "templateFolder": "Ordner (optional)",
+    "arrange": "Ausrichten",
+    "arrangeMode": {
+      "left": "Links ausrichten",
+      "centerX": "Waagrecht mittig ausrichten",
+      "right": "Rechts ausrichten",
+      "top": "Oben ausrichten",
+      "centerY": "Senkrecht mittig ausrichten",
+      "bottom": "Unten ausrichten",
+      "distributeX": "Waagrecht gleichmäßig verteilen",
+      "distributeY": "Senkrecht gleichmäßig verteilen"
+    }
   },
   "export": {
     "open": "Export …",
@@ -523,5 +535,24 @@
   "lang": {
     "de": "Deutsch",
     "en": "English"
+  },
+  "keys": {
+    "title": "Tastenkürzel",
+    "general": "Allgemein",
+    "tools": "Werkzeuge",
+    "drawing": "Zeichnen und Auswählen",
+    "ctrl": "Strg",
+    "copy": "Auswahl kopieren (auch in einen anderen Plan)",
+    "paste": "Einfügen in der Kartenmitte",
+    "delete": "Entf",
+    "deleteSelection": "Auswahl löschen",
+    "escape": "Abbrechen bzw. Auswahl aufheben",
+    "help": "Diese Übersicht",
+    "shift": "Shift (gedrückt)",
+    "snap": "Richtung auf 15° einrasten",
+    "click": "Klick",
+    "drag": "Ziehen",
+    "toggleSelect": "Element zur Auswahl hinzufügen/entfernen",
+    "boxSelect": "Rahmen ziehen: alles darin auswählen"
   }
 }

@@ -54,3 +54,45 @@ export function rotateGroup(features: Feature[], deg: number) {
       );
   }
 }
+
+export type Arrange =
+  'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom' | 'distributeX' | 'distributeY';
+
+/**
+ * Elemente ausrichten oder gleichmäßig verteilen – bezogen auf den Bildschirm, also bei gedrehter Karte
+ * entlang der gedrehten Achsen. Maßgeblich ist der Mittelpunkt jedes Elements; es wird nur verschoben.
+ * `rotation`: Kartendrehung in Radiant (OpenLayers).
+ */
+export function arrange(features: Feature[], mode: Arrange, rotation: number) {
+  const ex = [Math.cos(rotation), Math.sin(rotation)]; // Bildschirm-x in Weltkoordinaten
+  const ey = [-Math.sin(rotation), Math.cos(rotation)]; // Bildschirm-y nach oben
+  const horizontal = ['left', 'centerX', 'right', 'distributeX'].includes(mode);
+  const axis = horizontal ? ex : ey;
+  const pos = features.map((f) => {
+    const c = getCenter(f.getGeometry()!.getExtent());
+    return c[0]! * axis[0]! + c[1]! * axis[1]!;
+  });
+  const [min, max] = [Math.min(...pos), Math.max(...pos)];
+  const target = (i: number): number => {
+    switch (mode) {
+      case 'left':
+      case 'bottom':
+        return min;
+      case 'right':
+      case 'top':
+        return max;
+      case 'centerX':
+      case 'centerY':
+        return (min + max) / 2;
+      default: {
+        // verteilen: Reihenfolge bleibt, Abstände werden gleich
+        const order = [...pos.keys()].sort((a, b) => pos[a]! - pos[b]!);
+        return min + ((max - min) * order.indexOf(i)) / Math.max(1, features.length - 1);
+      }
+    }
+  };
+  features.forEach((f, i) => {
+    const d = target(i) - pos[i]!;
+    f.getGeometry()!.translate(d * axis[0]!, d * axis[1]!);
+  });
+}

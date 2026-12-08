@@ -63,6 +63,10 @@ Punkte rasten an vorhandenen Elementen ein.
 - **Verschieben:** ausgewähltes Element ziehen (mehrere gemeinsam). **Eckpunkte** einer Linie/Fläche ziehen;
   Klick auf eine Kante fügt einen Punkt ein.
 - **Entf** oder **Backspace** löscht die Auswahl.
+- **Kopieren / Einfügen:** Strg+C kopiert die Auswahl, Strg+V fügt sie in der Kartenmitte ein – auch in einem
+  anderen Plan oder Browser-Tab (die Zwischenablage liegt im Browser, Abstände bleiben in Metern erhalten).
+- **Suche im Plan:** Feld „Im Plan suchen …“ findet Elemente nach Zeichennummer, Name, Zusatzzeichen oder Text;
+  ein Treffer wird ausgewählt und angezeigt.
 - **Rückgängig / Wiederholen:** Knöpfe oben oder Strg+Z / Strg+Shift+Z / Strg+Y; bis zu 100 Schritte, auch für
   Ebenen-Änderungen.
 
@@ -82,7 +86,8 @@ Für alle: **Ebene**, **Gesperrt** (nicht verschieben/ändern/löschen), **Dupli
 Löschen.
 
 **Mehrfachauswahl:** gemeinsame **Größe** aller Schilder und **Farbe** aller Elemente, **Gemeinsam drehen**
-(15°-Schritte um die Mitte der Auswahl), **Alle sperren / entsperren**, **Als Vorlage**.
+(15°-Schritte um die Mitte der Auswahl), **Ausrichten** (links, mittig, rechts, oben, mittig, unten – bezogen
+auf den Bildschirm, also auch bei gedrehter Karte) und ab drei Elementen **gleichmäßig verteilen**, **Alle sperren / entsperren**, **Als Vorlage**.
 
 ## Ebenen
 

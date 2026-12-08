@@ -140,7 +140,8 @@
     "expandPanel": "Expand side panel",
     "stale": "The plan is free now but was changed in the meantime. Please reload to continue with the current version.",
     "tileError": "Aerial imagery partly unavailable: the state service is not responding or reports an error.",
-    "toBasemap": "Switch to map"
+    "toBasemap": "Switch to map",
+    "findInPlan": "Find in plan …"
   },
   "projects": {
     "title": "Plans",
@@ -350,7 +351,18 @@
     "rotateGroupLeft": "Rotate selection 15° left",
     "rotateGroupRight": "Rotate selection 15° right",
     "templatePreview": "Template preview",
-    "templateFolder": "Folder (optional)"
+    "templateFolder": "Folder (optional)",
+    "arrange": "Align",
+    "arrangeMode": {
+      "left": "Align left",
+      "centerX": "Align centre horizontally",
+      "right": "Align right",
+      "top": "Align top",
+      "centerY": "Align centre vertically",
+      "bottom": "Align bottom",
+      "distributeX": "Distribute horizontally",
+      "distributeY": "Distribute vertically"
+    }
   },
   "export": {
     "open": "Export …",
@@ -523,5 +535,24 @@
   "lang": {
     "de": "Deutsch",
     "en": "English"
+  },
+  "keys": {
+    "title": "Keyboard shortcuts",
+    "general": "General",
+    "tools": "Tools",
+    "drawing": "Drawing and selecting",
+    "ctrl": "Ctrl",
+    "copy": "Copy selection (also into another plan)",
+    "paste": "Paste at map centre",
+    "delete": "Del",
+    "deleteSelection": "Delete selection",
+    "escape": "Cancel or clear selection",
+    "help": "This overview",
+    "shift": "Shift (held)",
+    "snap": "Snap direction to 15°",
+    "click": "click",
+    "drag": "drag",
+    "toggleSelect": "Add/remove element from selection",
+    "boxSelect": "Drag a box: select everything inside"
   }
 }

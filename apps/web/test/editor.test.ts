@@ -187,3 +187,72 @@ describe('Sprache: Standard-Ebene und Stückzahlen', () => {
     expect(layersOf(stored)[0]!.name).toBe('Standard');
   });
 });
+
+describe('Ausrichten, Verteilen, Suche im Plan', () => {
+  const pts = async (coords: number[][]) => {
+    const { default: Feature } = await import('ol/Feature');
+    const { default: Point } = await import('ol/geom/Point');
+    return coords.map((c) => new Feature({ geometry: new Point(c), kind: 'sign', signId: '250' }));
+  };
+  const xy = (f: { getGeometry: () => unknown }) =>
+    (f.getGeometry() as { getCoordinates: () => number[] })
+      .getCoordinates()
+      .map((v) => Math.round(v * 1000) / 1000);
+
+  it('links ausrichten und waagrecht verteilen, ohne Kartendrehung', async () => {
+    const { arrange } = await import('../src/editor/shapes');
+    const f = await pts([
+      [10, 0],
+      [0, 5],
+      [40, 9],
+    ]);
+    arrange(f, 'left', 0);
+    expect(f.map(xy)).toEqual([
+      [0, 0],
+      [0, 5],
+      [0, 9],
+    ]);
+    const g = await pts([
+      [0, 0],
+      [7, 1],
+      [30, 2],
+    ]);
+    arrange(g, 'distributeX', 0);
+    expect(g.map(xy)).toEqual([
+      [0, 0],
+      [15, 1],
+      [30, 2],
+    ]); // y bleibt
+  });
+
+  it('bei 90° gedrehter Karte wirkt „oben“ entlang der gedrehten Achse', async () => {
+    const { arrange } = await import('../src/editor/shapes');
+    // Drehung +90°: Bildschirm-oben zeigt in der Welt nach −x
+    const f = await pts([
+      [0, 0],
+      [5, 3],
+    ]);
+    arrange(f, 'top', Math.PI / 2);
+    expect(f.map(xy)).toEqual([
+      [0, 0],
+      [0, 3],
+    ]);
+  });
+
+  it('findet Schilder über Nummer, Namen und Zusatzzeichen', async () => {
+    const { searchPlan } = await import('../src/editor/planSearch');
+    const { default: Feature } = await import('ol/Feature');
+    const { default: Point } = await import('ol/geom/Point');
+    const a = new Feature({
+      geometry: new Point([0, 0]),
+      kind: 'sign',
+      signId: '123',
+      subSigns: ['1004-30'],
+    });
+    const b = new Feature({ geometry: new Point([1, 1]), kind: 'text', text: 'Zufahrt frei' });
+    expect(searchPlan([a, b], '123').map((r) => r.feature)).toEqual([a]);
+    expect(searchPlan([a, b], '1004')).toHaveLength(1);
+    expect(searchPlan([a, b], 'zufahrt FREI').map((r) => r.feature)).toEqual([b]);
+    expect(searchPlan([a, b], '  ')).toEqual([]);
+  });
+});

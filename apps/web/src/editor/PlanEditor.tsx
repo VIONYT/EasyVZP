@@ -76,8 +76,11 @@ import {
   templateById,
   templateFolders,
   toTemplateData,
+  type Template,
 } from './templates';
-import { rotateGroup } from './shapes';
+import { arrange, rotateGroup, type Arrange } from './shapes';
+import { PlanSearch } from './PlanSearch';
+import { ShortcutsDialog } from './ShortcutsDialog';
 import { AddressSearch } from './AddressSearch';
 import { PropertiesPanel } from './PropertiesPanel';
 import { DRAW_TOOLS, TOOL_KEYS } from './tools';
@@ -135,6 +138,9 @@ const STATE_COLOR: Record<SaveState, string> = {
   stale: 'orange',
   readonly: 'gray',
 };
+
+/** Schlüssel der Zwischenablage für Elemente (je Browser, planübergreifend). */
+const CLIPBOARD = 'easyvzp.clipboard';
 
 /** Text als Datei herunterladen. */
 function download(text: string, type: string, name: string) {
@@ -206,6 +212,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     onChange: () => saveOverlay.current(),
   });
   const [shareOpen, setShareOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Ebenen (Bestand, Bauphasen …)
   const {
     layers: planLayers,
@@ -410,6 +417,39 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     source.current.addFeatures(copies);
     choose(copies);
     commit();
+  };
+  /** Zwischenablage im Browser (localStorage): Abstände in Metern wie bei Vorlagen – auch zwischen Plänen. */
+  const copy = (fs: Feature[]) =>
+    localStorage.setItem(CLIPBOARD, JSON.stringify(toTemplateData(fs)));
+  const paste = () => {
+    let data: Template['data'] | undefined;
+    try {
+      data = JSON.parse(localStorage.getItem(CLIPBOARD) ?? 'null') as Template['data'];
+    } catch {
+      return;
+    }
+    if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features)) return;
+    const placed = toActiveLayer(placeTemplate(data, mapRef.current!.getView().getCenter()!));
+    source.current.addFeatures(placed);
+    choose(placed);
+    commit();
+  };
+  const arrangeSelection = (mode: Arrange) => {
+    arrange(
+      selection.filter((f) => !f.get('locked')),
+      mode,
+      mapRef.current!.getView().getRotation(),
+    );
+    commit();
+  };
+  /** Treffer der Suche im Plan auswählen und anzeigen. */
+  const showFeature = (f: Feature) => {
+    choose(f);
+    mapRef.current!.getView().fit(f.getGeometry()!.getExtent(), {
+      maxZoom: 20,
+      padding: [80, 80, 80, 80],
+      duration: 300,
+    });
   };
   const setLockedAll = (fs: Feature[], locked: boolean) => {
     fs.forEach((f) => (locked ? f.set('locked', true) : f.unset('locked')));
@@ -617,7 +657,15 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       control.current.shift = e.shiftKey;
       if (isInput(e)) return;
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === 'z') {
+      if (e.key === '?') {
+        setShortcutsOpen(true);
+      } else if (mod && e.key.toLowerCase() === 'c' && selection.length) {
+        e.preventDefault();
+        copy(selection);
+      } else if (mod && e.key.toLowerCase() === 'v' && editable) {
+        e.preventDefault();
+        paste();
+      } else if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
@@ -770,6 +818,15 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
             {t('editor.redo')}
           </Button>
         </Button.Group>
+        <PlanSearch features={() => source.current.getFeatures()} onPick={showFeature} />
+        <ActionIcon
+          variant="default"
+          aria-label={t('keys.title')}
+          title={t('keys.title')}
+          onClick={() => setShortcutsOpen(true)}
+        >
+          ?
+        </ActionIcon>
         {plan.background === 'map' && (
           <>
             <AddressSearch
@@ -1291,6 +1348,38 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                     </Group>
                   )}
                   {editable && (
+                    <Group gap={4}>
+                      <Text size="xs">{t('props.arrange')}</Text>
+                      {(
+                        [
+                          ['left', '⇤'],
+                          ['centerX', '↔'],
+                          ['right', '⇥'],
+                          ['top', '⤒'],
+                          ['centerY', '↕'],
+                          ['bottom', '⤓'],
+                          ...(selection.length > 2
+                            ? ([
+                                ['distributeX', '⋯'],
+                                ['distributeY', '⋮'],
+                              ] as const)
+                            : []),
+                        ] as const
+                      ).map(([mode, icon]) => (
+                        <ActionIcon
+                          key={mode}
+                          variant="default"
+                          size="sm"
+                          aria-label={t(`props.arrangeMode.${mode}`)}
+                          title={t(`props.arrangeMode.${mode}`)}
+                          onClick={() => arrangeSelection(mode)}
+                        >
+                          {icon}
+                        </ActionIcon>
+                      ))}
+                    </Group>
+                  )}
+                  {editable && (
                     <Group gap="xs">
                       <Button
                         size="compact-xs"
@@ -1334,6 +1423,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
         )}
       </div>
       {shareOpen && <ShareDialog planId={plan.id} onClose={() => setShareOpen(false)} />}
+      {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {saveTemplate && (
         <SaveTemplateDialog
           features={saveTemplate.features}

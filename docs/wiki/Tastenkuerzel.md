@@ -9,6 +9,9 @@ Auf dem Mac gilt **Cmd** statt **Strg**.
 |---|---|
 | Strg+Z | Rückgängig |
 | Strg+Shift+Z oder Strg+Y | Wiederholen |
+| Strg+C | Auswahl kopieren (auch in einen anderen Plan desselben Browsers) |
+| Strg+V | Kopierte Elemente in der Kartenmitte einfügen |
+| ? | Übersicht der Tastenkürzel im Editor |
 | Entf / Backspace | Auswahl löschen (gesperrte Elemente bleiben) |
 | Esc | der Reihe nach: Einpassen des Lageplans abbrechen → laufende Zeichnung abbrechen → Werkzeug beenden → Schild-Setzen beenden → Auswahl aufheben |
 
