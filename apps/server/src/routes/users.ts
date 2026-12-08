@@ -14,7 +14,6 @@ import {
 } from '../http.js';
 import { hashPassword, temporaryPassword } from '../auth/password.js';
 import { deleteUserSessions } from '../auth/session.js';
-import { imageType } from '../images.js';
 
 const role = z.enum(['user', 'admin']);
 const createBody = z.object({ email, name, role, password: password.optional() });
@@ -122,31 +121,22 @@ export async function userRoutes(app: FastifyInstance, { db }: { db: Db }) {
       });
   });
 
-  // Auswahl „Verantwortliche Person“: aktive Nutzer mit Name, ohne E-Mail (für alle Nutzer sichtbar)
+  // Auswahl „Verantwortliche Person“: aktive Nutzer mit Name, ohne E-Mail (für alle Nutzer sichtbar);
+  // hasSignature: Unterschrift für den Export dieses Nutzers verfügbar (eigene oder freigegebene)
   app.get('/api/users/names', async (req) => {
-    requireUser(req);
+    const me = requireUser(req);
     const users = await db
       .selectFrom('users')
-      .select(['id', 'name', sql<boolean>`signature is not null`.as('hasSignature')])
+      .select([
+        'id',
+        'name',
+        sql<boolean>`signature is not null and (signature_shared or id = ${me.id})`.as(
+          'hasSignature',
+        ),
+      ])
       .where('active', '=', true)
       .orderBy('name')
       .execute();
     return { users };
-  });
-
-  // Unterschrift eines Nutzers (für das Schriftfeld; jeder angemeldete Nutzer darf sie sehen).
-  app.get('/api/users/:id/signature', async (req, reply) => {
-    requireUser(req);
-    const { id } = parse(idParam, req.params);
-    const row = await db
-      .selectFrom('users')
-      .select('signature')
-      .where('id', '=', id)
-      .executeTakeFirst();
-    if (!row?.signature) throw new HttpError(404, 'not_found');
-    return reply
-      .header('Cache-Control', 'private, no-cache')
-      .type(imageType(row.signature)!)
-      .send(row.signature);
   });
 }

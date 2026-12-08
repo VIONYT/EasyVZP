@@ -70,7 +70,7 @@ weiterarbeitet (sie sieht dann „Konflikt“).
 
 Sicherheitsrelevante Vorgänge stehen in der Datenbanktabelle `audit_log`: Logins, Passwortänderungen, angelegte
 und geänderte Nutzer, Firmendaten und Logo, Status von Projekten und Plänen, Bereinigung, geleerter Papierkorb,
-Sperr-Übernahmen, Lese-Links, gelöschte Vorlagen und Exporte, wiederhergestellte Exporte. Eine Ansicht in der
+Sperr-Übernahmen, Lese-Links, gelöschte Vorlagen und Exporte, wiederhergestellte Exporte, fremd verwendete Unterschriften (`signature_used`). Eine Ansicht in der
 Oberfläche gibt es nicht; abfragen z. B. mit:
 
 ```bash

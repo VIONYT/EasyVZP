@@ -197,4 +197,13 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  // Unterschrift nur mit Freigabe für Exporte anderer (Standard: nur selbst)
+  '012_signature_shared': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .alterTable('users')
+        .addColumn('signature_shared', 'boolean', (c) => c.notNull().defaultTo(false))
+        .execute();
+    },
+  },
 };

@@ -33,6 +33,8 @@ export interface User {
   active: boolean;
   mustChangePassword: boolean;
   hasSignature?: boolean;
+  /** nur von GET /api/me: andere dürfen die Unterschrift im Export verwenden */
+  signatureShared?: boolean;
 }
 
 /** Liest eine Bilddatei als Data-URL (für Logo/Unterschrift). */

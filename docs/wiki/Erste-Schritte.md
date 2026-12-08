@@ -32,7 +32,10 @@ eigenes Passwort setzen.
 ## 4. Unterschrift hinterlegen
 
 Jede Person, die Pläne verantwortet, öffnet **Profil** und zeichnet ihre Unterschrift (oder lädt ein Bild hoch).
-Sie erscheint im Schriftfeld, wenn die Person im Export als **verantwortliche Person** gewählt ist.
+Sie erscheint im Schriftfeld, wenn die Person im Export als **verantwortliche Person** gewählt ist und den Plan
+selbst exportiert. Sollen auch Kolleginnen und Kollegen ihre Pläne mit dieser Unterschrift exportieren können,
+schaltet die Person im Profil **„Andere dürfen meine Unterschrift verwenden“** ein; jede solche Verwendung wird
+protokolliert.
 
 ## 5. Ersten Plan erstellen
 

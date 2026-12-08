@@ -56,3 +56,18 @@ test('Firmen-Vorgaben: Startort, Schildergröße, Vorlagen-Ordner', async ({ pag
     await expect(page.getByText('Gespeichert')).toBeVisible();
   }
 });
+
+test('Unterschrift: Freigabe für andere im Profil umschalten', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click();
+  const share = page.getByRole('switch', { name: 'Andere dürfen meine Unterschrift verwenden' });
+  await expect(share).not.toBeChecked();
+  const toggled = page.waitForResponse('**/api/me/signature/shared');
+  await share.click({ force: true }); // Mantine legt das Eingabefeld unter die Beschriftung
+  await toggled;
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click();
+  await expect(share).toBeChecked();
+  await share.click({ force: true });
+  await expect(share).not.toBeChecked();
+});

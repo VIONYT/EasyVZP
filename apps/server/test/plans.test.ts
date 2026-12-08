@@ -304,6 +304,45 @@ describe('Schriftfeld und Export (M7)', () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  it('Unterschrift: eigene immer, fremde nur mit Freigabe (protokolliert), kein Direktabruf', async () => {
+    const { db, app, anna, ben, plan } = await scenario();
+    const annaId = (await req(app, anna, 'GET', '/api/me')).json().user.id;
+    await req(app, anna, 'PUT', '/api/me/signature', { data: PNG_BASE64 });
+    await req(app, anna, 'PATCH', `/api/plans/${plan.id}`, { responsibleUserId: annaId });
+    const sig = (s: Session) => req(app, s, 'GET', `/api/plans/${plan.id}/signature`);
+    const names = async (s: Session) =>
+      (await req(app, s, 'GET', '/api/users/names'))
+        .json()
+        .users.find((u: { id: string }) => u.id === annaId).hasSignature;
+
+    expect((await sig(anna)).headers['content-type']).toBe('image/png');
+    expect((await sig(ben)).statusCode).toBe(403);
+    expect(await names(anna)).toBe(true);
+    expect(await names(ben)).toBe(false);
+    // der frühere Direktabruf fremder Unterschriften ist weg
+    expect((await req(app, ben, 'GET', `/api/users/${annaId}/signature`)).statusCode).toBe(404);
+
+    const shared = await req(app, anna, 'PUT', '/api/me/signature/shared', { shared: true });
+    expect(shared.json()).toEqual({ shared: true });
+    expect((await req(app, anna, 'GET', '/api/me')).json().user.signatureShared).toBe(true);
+    expect((await sig(ben)).statusCode).toBe(200);
+    expect(await names(ben)).toBe(true);
+    const log = await db
+      .selectFrom('audit_log')
+      .select(['action', 'details'])
+      .where('action', '=', 'signature_used')
+      .execute();
+    expect(log).toHaveLength(1); // nur die fremde Verwendung
+    expect(log[0]!.details).toMatchObject({ planId: plan.id, userId: annaId });
+
+    // deaktivierte Person: nicht mehr verwendbar
+    await db.updateTable('users').set({ active: false }).where('id', '=', annaId).execute();
+    expect((await sig(ben)).statusCode).toBe(403);
+    expect(
+      (await req(app, ben, 'PUT', '/api/me/signature/shared', { shared: 'ja' })).statusCode,
+    ).toBe(400);
+  });
+
   it('Export-Datensatz mit Schnappschuss wird gespeichert und gelistet', async () => {
     const { app, ben, plan } = await scenario();
     const r = await req(app, ben, 'POST', `/api/plans/${plan.id}/exports`, {

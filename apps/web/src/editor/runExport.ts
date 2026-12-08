@@ -49,9 +49,7 @@ export async function runExport(i: RunExportInput): Promise<boolean> {
   const settings = await api<{ settings: Company; hasLogo: boolean }>('/api/settings');
   const logo = s.logo && settings.hasLogo ? await dataUrl('/api/settings/logo') : undefined;
   const signature =
-    s.signature && i.responsibleId
-      ? await dataUrl(`/api/users/${i.responsibleId}/signature`)
-      : undefined;
+    s.signature && i.responsibleId ? await dataUrl(`/api/plans/${i.plan.id}/signature`) : undefined;
   const names = await api<{ users: { id: string; name: string }[] }>('/api/users/names');
   const blob = await exportPdf({
     areas: i.doc.exportAreas,

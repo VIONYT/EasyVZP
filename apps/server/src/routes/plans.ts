@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { audit, type Db } from '../db/index.js';
 import { HttpError, name, parse, requireAdmin, requireUser, type User } from '../http.js';
+import { imageType } from '../images.js';
 import { snapshotPlan } from './versions.js';
 import { idParam, statusFields } from './projects.js';
 
@@ -138,6 +139,28 @@ export async function planRoutes(
       .executeTakeFirst();
     if (!plan) throw new HttpError(404, 'not_found');
     return { plan };
+  });
+
+  // Unterschrift der verantwortlichen Person für das Schriftfeld: die eigene immer, fremde nur mit
+  // Freigabe der Person (Profil) und nur solange sie aktiv ist; fremde Nutzung wird protokolliert.
+  app.get('/api/plans/:id/signature', async (req, reply) => {
+    const user = requireUser(req);
+    const { id } = parse(idParam, req.params);
+    const row = await db
+      .selectFrom('plans')
+      .innerJoin('users', 'users.id', 'plans.responsible_user_id')
+      .select(['users.id', 'users.signature', 'users.signature_shared', 'users.active'])
+      .where('plans.id', '=', id)
+      .executeTakeFirst();
+    if (!row?.signature) throw new HttpError(404, 'not_found');
+    if (row.id !== user.id) {
+      if (!row.signature_shared || !row.active) throw new HttpError(403, 'signature_not_shared');
+      await audit(db, user.id, 'signature_used', { planId: id, userId: row.id });
+    }
+    return reply
+      .header('Cache-Control', 'private, no-store')
+      .type(imageType(row.signature)!)
+      .send(row.signature);
   });
 
   // Speichern des Inhalts: nur mit eigener, gültiger Sperre und passender Version (sonst 423/409).

@@ -49,12 +49,14 @@
     "title": "Profil",
     "name": "Name",
     "signature": "Unterschrift",
-    "signatureHint": "Erscheint im Schriftfeld, wenn Sie als verantwortliche Person eines Plans eingetragen sind.",
+    "signatureHint": "Erscheint im Schriftfeld, wenn Sie als verantwortliche Person eines Plans eingetragen sind und den Plan selbst exportieren.",
     "signaturePad": "Unterschrift hier zeichnen",
     "clear": "Leeren",
     "saveSignature": "Unterschrift speichern",
     "uploadSignature": "Unterschrift als Bild hochladen",
-    "language": "Sprache"
+    "language": "Sprache",
+    "signatureShared": "Andere dürfen meine Unterschrift verwenden",
+    "signatureSharedHint": "Dann erscheint sie auch in PDFs, die Kolleginnen und Kollegen von Plänen exportieren, für die Sie verantwortlich sind. Jede solche Verwendung wird protokolliert."
   },
   "settings": {
     "title": "Firmendaten",
@@ -389,7 +391,7 @@
     "version": "Version",
     "responsible": "Verantwortliche Person (unterschreibt)",
     "responsibleNone": "– keine –",
-    "noSignature": "Für diese Person ist keine Unterschrift hinterlegt (Profil).",
+    "noSignature": "Für diese Person ist keine Unterschrift verfügbar: nicht hinterlegt oder nicht für andere freigegeben (Profil).",
     "revisions": "Revisionen",
     "revIndex": "Index",
     "revDate": "Datum",

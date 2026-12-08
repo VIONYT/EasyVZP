@@ -39,8 +39,11 @@ Umbenennen, Verschieben, Archivieren und die verantwortliche Person ändern alle
 
 ## Bekannte, bewusst getragene Risiken
 
-- **Unterschriften:** Jede angemeldete Person kann die Unterschriften aller Nutzer abrufen, weil der Export im
-  Browser die Unterschrift der verantwortlichen Person ins PDF setzt. Nur vertrauenswürdige Personen anlegen.
+- **Unterschriften:** Eine Unterschrift gibt der Server nur über einen Plan heraus, für den die Person
+  verantwortlich ist: der Person selbst immer, anderen nur, wenn sie das im Profil freigegeben hat und aktiv ist.
+  Jede fremde Verwendung steht im Protokoll (`signature_used`). Wer eine Freigabe hat, kann die Person bei einem
+  beliebigen Plan als verantwortlich eintragen und exportieren; die Freigabe deshalb nur unter Vertrauten
+  erteilen. Das erzeugte PDF enthält die Unterschrift als Bild.
 - **Gleiche Rechte für alle Nutzer:** Alle können alle Pläne lesen, Lese-Links erzeugen und widerrufen.
 - **Drosselung im Prozess:** Login-, Lese-Link- und Suchgrenzen gelten je App-Container (eine Instanz).
 - **Direkter Port hinter Proxy:** Mit `TRUST_PROXY=true` muss der App-Port vom Internet aus unerreichbar sein,

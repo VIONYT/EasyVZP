@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Button,
@@ -6,6 +6,7 @@ import {
   Group,
   Image,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -22,7 +23,15 @@ export function ProfilePage({ user, onChange }: { user: User; onChange: (u: User
   const [name, setName] = useState(user.name);
   const [version, setVersion] = useState(0); // erzwingt Neuladen des Unterschriftbildes
   const [hasSignature, setHasSignature] = useState(!!user.hasSignature);
+  const [shared, setShared] = useState(!!user.signatureShared);
   const { error, capture } = useError();
+  // /api/auth/me kennt die Unterschrift nicht: Stand aus /api/me holen
+  useEffect(() => {
+    void api<{ user: User }>('/api/me').then(({ user: me }) => {
+      setHasSignature(!!me.hasSignature);
+      setShared(!!me.signatureShared);
+    });
+  }, []);
 
   const saveSignature = (data: string) =>
     capture(async () => {
@@ -68,7 +77,7 @@ export function ProfilePage({ user, onChange }: { user: User; onChange: (u: User
       {hasSignature && (
         <Group>
           <Image
-            src={`/api/users/${user.id}/signature?v=${version}`}
+            src={`/api/me/signature?v=${version}`}
             alt={t('profile.signature')}
             h={80}
             w="auto"
@@ -89,6 +98,18 @@ export function ProfilePage({ user, onChange }: { user: User; onChange: (u: User
           </Button>
         </Group>
       )}
+      <Switch
+        label={t('profile.signatureShared')}
+        description={t('profile.signatureSharedHint')}
+        checked={shared}
+        onChange={(e) => {
+          const next = e.currentTarget.checked;
+          void capture(async () => {
+            await api('/api/me/signature/shared', 'PUT', { shared: next });
+            setShared(next);
+          });
+        }}
+      />
       <SignaturePad onSave={saveSignature} />
       <FileButton
         accept="image/png,image/jpeg"

@@ -13,6 +13,8 @@ export interface DB {
     must_change_password: Generated<boolean>;
     active: Generated<boolean>;
     signature: Buffer | null;
+    /** andere dürfen die Unterschrift in Plänen verwenden, für die diese Person verantwortlich ist */
+    signature_shared: Generated<boolean>;
     created_at: Generated<Date>;
     updated_at: Generated<Date>;
     favorites: Generated<string[]>;

@@ -49,12 +49,14 @@
     "title": "Profile",
     "name": "Name",
     "signature": "Signature",
-    "signatureHint": "Appears in the title block when you are the responsible person of a plan.",
+    "signatureHint": "Appears in the title block when you are the responsible person of a plan and export it yourself.",
     "signaturePad": "Draw your signature here",
     "clear": "Clear",
     "saveSignature": "Save signature",
     "uploadSignature": "Upload signature as image",
-    "language": "Language"
+    "language": "Language",
+    "signatureShared": "Others may use my signature",
+    "signatureSharedHint": "It then also appears in PDFs that colleagues export from plans you are responsible for. Every such use is logged."
   },
   "settings": {
     "title": "Company",
@@ -389,7 +391,7 @@
     "version": "Version",
     "responsible": "Responsible person (signs)",
     "responsibleNone": "– none –",
-    "noSignature": "No signature stored for this person (profile).",
+    "noSignature": "No signature available for this person: none stored or not shared with others (profile).",
     "revisions": "Revisions",
     "revIndex": "Index",
     "revDate": "Date",

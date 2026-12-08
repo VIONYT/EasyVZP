@@ -76,7 +76,8 @@ ausgeblendeten bzw. gesperrten Ebene.
 Reverse-Proxy begrenzt die Anfragegröße (Nginx `client_max_body_size`).
 
 **Keine Unterschrift im Schriftfeld.** Im Schriftfeld eine **verantwortliche Person** wählen; diese Person muss im
-Profil eine Unterschrift gespeichert haben. Unter **Inhalt** darf „Unterschrift“ nicht abgewählt sein.
+Profil eine Unterschrift gespeichert haben und – wenn jemand anderes exportiert – „Andere dürfen meine Unterschrift
+verwenden“ eingeschaltet haben. Unter **Inhalt** darf „Unterschrift“ nicht abgewählt sein.
 
 **Die CSV öffnet in Excel in einer Spalte.** Die CSV folgt der Oberflächensprache (Deutsch: Semikolon). Bei
 anderer Excel-Sprache die Oberfläche passend umstellen oder in Excel über „Daten → Aus Text/CSV“ importieren.

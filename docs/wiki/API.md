@@ -24,7 +24,8 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 | GET | `/api/auth/me` | Nutzer | eigenes Konto |
 | POST | `/api/auth/password` | Nutzer | Passwort ändern (`{ current, next }`) |
 | GET, PATCH | `/api/me` | Nutzer | eigenes Profil lesen / Name ändern |
-| PUT, DELETE | `/api/me/signature` | Nutzer | eigene Unterschrift (PNG als Data-URL) |
+| GET, PUT, DELETE | `/api/me/signature` | Nutzer | eigene Unterschrift (Bild lesen; speichern als PNG/JPEG-Data-URL) |
+| PUT | `/api/me/signature/shared` | Nutzer | `{ shared }`: andere dürfen die Unterschrift im Export verwenden |
 | GET, PUT | `/api/me/favorites` | Nutzer | Favoriten im Katalog |
 
 ## Nutzer und Firmendaten
@@ -34,8 +35,7 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 | GET | `/api/users` | Admin | alle Konten |
 | POST | `/api/users` | Admin | Konto anlegen; Antwort enthält einmalig das Startpasswort |
 | PATCH | `/api/users/:id` | Admin | Name, Rolle, aktiv, `resetPassword: true` |
-| GET | `/api/users/names` | Nutzer | Namen aller Nutzer (für Auswahllisten) |
-| GET | `/api/users/:id/signature` | Nutzer | Unterschrift einer Person (für den Export) |
+| GET | `/api/users/names` | Nutzer | Namen aller Nutzer (für Auswahllisten); `hasSignature` = für mich verwendbar |
 | GET | `/api/settings` | Nutzer | Firmendaten |
 | PUT | `/api/settings` | Admin | Firmendaten ändern |
 | GET | `/api/settings/logo` | Nutzer | Logo |
@@ -52,6 +52,7 @@ Die Weboberfläche nutzt eine JSON-API unter `/api`. Sie ist für die eigene Obe
 | GET | `/api/plans/:id` | Nutzer | Plan mit Inhalt, Version, Sperrzustand |
 | PUT | `/api/plans/:id` | Nutzer | Inhalt speichern (`version`, `lockToken`, `content`) – nur mit eigener Sperre |
 | PATCH | `/api/plans/:id` | Nutzer | `name`, `projectId`, `status`, `responsibleUserId` |
+| GET | `/api/plans/:id/signature` | Nutzer | Unterschrift der verantwortlichen Person: die eigene immer, fremde nur mit Freigabe und aktiv (sonst 403), protokolliert |
 | POST | `/api/plans/:id/copy` | Nutzer | Plan kopieren |
 | POST | `/api/plans/:id/lock` | Nutzer | Sperre holen / erneuern (`{ token }`) |
 | DELETE | `/api/plans/:id/lock` | Nutzer | Sperre freigeben |

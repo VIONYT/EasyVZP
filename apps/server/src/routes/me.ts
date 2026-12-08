@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db/index.js';
-import { name, parse, publicUser, requireUser } from '../http.js';
-import { decodeImage } from '../images.js';
+import { HttpError, name, parse, publicUser, requireUser } from '../http.js';
+import { decodeImage, imageType } from '../images.js';
 
 export async function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.patch('/api/me', async (req) => {
@@ -27,6 +27,32 @@ export async function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
       .where('id', '=', user.id)
       .execute();
     return { ok: true };
+  });
+
+  app.get('/api/me/signature', async (req, reply) => {
+    const user = requireUser(req);
+    const row = await db
+      .selectFrom('users')
+      .select('signature')
+      .where('id', '=', user.id)
+      .executeTakeFirstOrThrow();
+    if (!row.signature) throw new HttpError(404, 'not_found');
+    return reply
+      .header('Cache-Control', 'private, no-cache')
+      .type(imageType(row.signature)!)
+      .send(row.signature);
+  });
+
+  // Freigabe: andere dürfen die Unterschrift in Plänen verwenden, für die man verantwortlich ist
+  app.put('/api/me/signature/shared', async (req) => {
+    const user = requireUser(req);
+    const { shared } = parse(z.object({ shared: z.boolean() }), req.body);
+    await db
+      .updateTable('users')
+      .set({ signature_shared: shared })
+      .where('id', '=', user.id)
+      .execute();
+    return { shared };
   });
 
   app.delete('/api/me/signature', async (req) => {
@@ -66,9 +92,14 @@ export async function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const user = requireUser(req);
     const row = await db
       .selectFrom('users')
-      .select('signature')
+      .select(['signature', 'signature_shared'])
       .where('id', '=', user.id)
       .executeTakeFirstOrThrow();
-    return { user: publicUser({ ...user, signature: row.signature }) };
+    return {
+      user: {
+        ...publicUser({ ...user, signature: row.signature }),
+        signatureShared: row.signature_shared,
+      },
+    };
   });
 }

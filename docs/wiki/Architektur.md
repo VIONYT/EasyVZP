@@ -46,7 +46,7 @@ npm-Workspaces-Monorepo:
 
 | Tabelle | Inhalt |
 |---|---|
-| `users` | E-Mail, Name, Rolle, Argon2id-Hash, Startpasswort-Pflicht, aktiv, Unterschrift (PNG), Favoriten |
+| `users` | E-Mail, Name, Rolle, Argon2id-Hash, Startpasswort-Pflicht, aktiv, Unterschrift (PNG) und deren Freigabe, Favoriten |
 | `sessions` | SHA-256 des Sitzungs-Tokens, CSRF-Token, Erstellt/Zuletzt gesehen |
 | `settings` | eine Zeile: Firmendaten als JSON, Logo |
 | `audit_log` | Zeit, Person, Aktion, Details (JSON) |

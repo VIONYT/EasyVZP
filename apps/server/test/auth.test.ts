@@ -256,7 +256,7 @@ describe('Nutzerverwaltung', () => {
 describe('Unterschrift und Firmendaten', () => {
   it('nimmt nur echte PNG/JPEG-Bilder als Unterschrift an', async () => {
     const { db, app } = await setup();
-    const { id } = await createUser(db, 'anna@firma.de');
+    await createUser(db, 'anna@firma.de');
     const s = await login(app, 'anna@firma.de');
     const put = (data: string) =>
       app.inject({
@@ -271,7 +271,7 @@ describe('Unterschrift und Firmendaten', () => {
     expect((await put(Buffer.alloc(600 * 1024, 1).toString('base64'))).statusCode).toBe(400);
     expect((await put(`data:image/png;base64,${PNG_BASE64}`)).statusCode).toBe(200);
     const img = await app.inject({
-      url: `/api/users/${id}/signature`,
+      url: '/api/me/signature',
       headers: { cookie: s.cookie },
     });
     expect(img.headers['content-type']).toBe('image/png');
