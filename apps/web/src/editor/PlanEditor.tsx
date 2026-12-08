@@ -32,6 +32,7 @@ import SelectInteraction from 'ol/interaction/Select';
 import Modify from 'ol/interaction/Modify';
 import Collection from 'ol/Collection';
 import DragBox from 'ol/interaction/DragBox';
+import DragPan from 'ol/interaction/DragPan';
 import { platformModifierKeyOnly, shiftKeyOnly, singleClick } from 'ol/events/condition';
 import Polygon from 'ol/geom/Polygon';
 import { fromLonLat, toLonLat } from 'ol/proj';
@@ -141,6 +142,22 @@ const STATE_COLOR: Record<SaveState, string> = {
 
 /** Schlüssel der Zwischenablage für Elemente (je Browser, planübergreifend). */
 const CLIPBOARD = 'easyvzp.clipboard';
+/** „Katalog-Eintrag“ für das Einfügen per Antippen (wie ein Schild setzen) */
+const CLIP_ID = 'clip:';
+
+/** Inhalt der Zwischenablage, falls gültig. */
+function readClipboard(): Template['data'] | null {
+  try {
+    const data = JSON.parse(localStorage.getItem(CLIPBOARD) ?? 'null') as Template['data'] | null;
+    return data?.type === 'FeatureCollection' &&
+      Array.isArray(data.features) &&
+      data.features.length
+      ? data
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Text als Datei herunterladen. */
 function download(text: string, type: string, name: string) {
@@ -213,6 +230,20 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
   });
   const [shareOpen, setShareOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Zwischenablage vorhanden? (auch aus einem anderen Tab)
+  const [hasClip, setHasClip] = useState(() => !!readClipboard());
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => e.key === CLIPBOARD && setHasClip(!!readClipboard());
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+  // Touch: Rahmenauswahl per Ziehen statt Kartenverschieben (einmalig, danach wieder verschieben)
+  const [boxMode, setBoxMode] = useState(false);
+  const boxModeRef = useRef(false);
+  useEffect(() => {
+    boxModeRef.current = boxMode;
+    mapRef.current?.getInteractions().forEach((i) => i instanceof DragPan && i.setActive(!boxMode));
+  }, [boxMode]);
   // Ebenen (Bestand, Bauphasen …)
   const {
     layers: planLayers,
@@ -419,16 +450,14 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
     commit();
   };
   /** Zwischenablage im Browser (localStorage): Abstände in Metern wie bei Vorlagen – auch zwischen Plänen. */
-  const copy = (fs: Feature[]) =>
+  const copy = (fs: Feature[]) => {
     localStorage.setItem(CLIPBOARD, JSON.stringify(toTemplateData(fs)));
+    setHasClip(true);
+  };
+  /** Strg+V: in der Kartenmitte einfügen (per Knopf: an der angetippten Stelle, siehe place) */
   const paste = () => {
-    let data: Template['data'] | undefined;
-    try {
-      data = JSON.parse(localStorage.getItem(CLIPBOARD) ?? 'null') as Template['data'];
-    } catch {
-      return;
-    }
-    if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features)) return;
+    const data = readClipboard();
+    if (!data) return;
     const placed = toActiveLayer(placeTemplate(data, mapRef.current!.getView().getCenter()!));
     source.current.addFeatures(placed);
     choose(placed);
@@ -487,8 +516,11 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
       filter: (f) => !f.get('locked') && editableIn(layersRef.current, f),
     });
     // Rahmenauswahl mit Strg/Cmd + Ziehen; ergänzt die Auswahl (Shift+Klick schaltet einzelne um)
-    dragBox.current = new DragBox({ condition: platformModifierKeyOnly });
+    dragBox.current = new DragBox({
+      condition: (e) => boxModeRef.current || platformModifierKeyOnly(e),
+    });
     dragBox.current.on('boxend', () => {
+      setBoxMode(false);
       const box = dragBox.current.getGeometry();
       const sel = select.current.getFeatures();
       source.current.forEachFeatureIntersectingExtent(box.getExtent(), (f) => {
@@ -927,6 +959,28 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
           checked={tapMulti}
           onChange={(e) => setTapMulti(e.currentTarget.checked)}
         />
+        <Button
+          size="compact-xs"
+          ml="sm"
+          variant={boxMode ? 'filled' : 'default'}
+          aria-pressed={boxMode}
+          title={t('tools.boxSelectHint')}
+          onClick={() => setBoxMode((b) => !b)}
+        >
+          {t('tools.boxSelect')}
+        </Button>
+        <Button
+          size="compact-xs"
+          variant={selectedSign === CLIP_ID ? 'filled' : 'default'}
+          disabled={!editable || !hasClip}
+          title={t('tools.pasteHint')}
+          onClick={() => {
+            setTool(null);
+            setSelectedSign(selectedSign === CLIP_ID ? null : CLIP_ID);
+          }}
+        >
+          {t('tools.paste')}
+        </Button>
         <Group gap={4} ml="auto" wrap="nowrap">
           <Text size="xs">{t('editor.rotation')}</Text>
           <ActionIcon
@@ -1184,9 +1238,12 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
               <Group gap="sm" wrap="nowrap">
                 <Text size="xs">
                   {t('tools.placeHint', {
-                    name: selectedSign.startsWith('tpl:')
-                      ? templateById(selectedSign.slice(4))?.name
-                      : (signById(selectedSign)?.name ?? selectedSign),
+                    name:
+                      selectedSign === CLIP_ID
+                        ? t('tools.clipboard')
+                        : selectedSign.startsWith('tpl:')
+                          ? templateById(selectedSign.slice(4))?.name
+                          : (signById(selectedSign)?.name ?? selectedSign),
                   })}
                 </Text>
                 <Button size="xs" onClick={() => setSelectedSign(null)}>
@@ -1301,6 +1358,7 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                   editable={editable}
                   onChange={() => commit()}
                   onDuplicate={() => duplicate([selected])}
+                  onCopy={() => copy([selected])}
                   onSaveTemplate={() => void openSaveTemplate([selected])}
                   layers={planLayers}
                   onDelete={() => remove([selected])}
@@ -1395,6 +1453,9 @@ function EditorView({ plan, user }: { plan: LoadedPlan; user: User }) {
                       >
                         {t('props.duplicate')}
                       </Button>
+                      <Button size="compact-xs" variant="default" onClick={() => copy(selection)}>
+                        {t('props.copy')}
+                      </Button>
                       <Button
                         size="compact-xs"
                         variant="default"
@@ -1447,6 +1508,13 @@ function place(
   userId: string,
   sizeM: number,
 ): Feature[] {
+  if (id === CLIP_ID) {
+    const data = readClipboard();
+    if (!data) return [];
+    const pasted = placeTemplate(data, coordinate);
+    source.addFeatures(pasted);
+    return pasted;
+  }
   if (!id.startsWith('tpl:')) return [addSign(source, id, coordinate, userId, sizeM)];
   const tpl = templateById(id.slice(4));
   if (!tpl) return [];

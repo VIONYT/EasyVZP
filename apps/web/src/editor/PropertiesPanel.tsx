@@ -38,6 +38,7 @@ export function PropertiesPanel({
   editable,
   onChange,
   onDuplicate,
+  onCopy,
   onDelete,
   onContinue,
   onSaveTemplate,
@@ -50,6 +51,8 @@ export function PropertiesPanel({
   onSaveTemplate: () => void;
   layers: PlanLayer[];
   onDuplicate: () => void;
+  /** in die Zwischenablage (Einfügen auch in einem anderen Plan) */
+  onCopy: () => void;
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
@@ -387,6 +390,9 @@ export function PropertiesPanel({
           <Group gap="xs">
             <Button size="compact-xs" variant="default" onClick={onDuplicate}>
               {t('props.duplicate')}
+            </Button>
+            <Button size="compact-xs" variant="default" onClick={onCopy}>
+              {t('props.copy')}
             </Button>
             <Button size="compact-xs" variant="default" onClick={onSaveTemplate}>
               {t('props.saveTemplate')}

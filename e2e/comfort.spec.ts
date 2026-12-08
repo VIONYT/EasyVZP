@@ -53,3 +53,40 @@ test('Kopieren/Einfügen zwischen Plänen, Ausrichten, Suche im Plan, Tastenkür
   const pasted = await savedFeatures(page);
   expect(pasted.map((f) => f.properties.signId).sort()).toEqual(['123', '205', '250']);
 });
+
+test('Tablet-Bedienung: Kopieren-Knopf, Einfügen per Antippen, Rahmen ohne Taste', async ({
+  page,
+  browserName,
+}) => {
+  const { map, at } = await newBlankPlan(page, `Tippen ${browserName}`, `Plan ${browserName}`);
+  await placeSign(page, '250', map, at(-120, 0));
+  await page.getByTestId('properties').getByRole('button', { name: 'Kopieren' }).click();
+  await blurEscape(page);
+
+  // Einfügen: Knopf, dann an zwei Stellen tippen, „Fertig“
+  await page.getByRole('button', { name: 'Einfügen', exact: true }).click();
+  await expect(page.getByTestId('place-hint')).toContainText('Kopierte Elemente');
+  await map.click(at(0, 0));
+  await page.waitForTimeout(400); // zwei schnelle Klicks wären ein Doppelklick (Zoom)
+  await map.click(at(120, 0));
+  await page.waitForTimeout(400);
+  await page.getByTestId('place-hint').getByRole('button', { name: 'Fertig' }).click();
+  await saved(page);
+  const xs = (await savedFeatures(page)).map((f) => (f as unknown as Pt).geometry.coordinates[0]!);
+  expect(xs).toHaveLength(3);
+  expect(xs[1]! - xs[0]!).toBeCloseTo(xs[2]! - xs[1]!, 0); // eingefügt genau an den getippten Stellen
+
+  // Rahmen: einmal ziehen ohne Strg wählt alles darin, die Karte verschiebt sich nicht
+  await blurEscape(page);
+  await page.getByRole('button', { name: 'Rahmen' }).click();
+  const b = (await map.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2 - 200, b.y + b.height / 2 - 60);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 200, b.y + b.height / 2 + 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByTestId('properties').getByText('3 Elemente ausgewählt')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rahmen' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+});

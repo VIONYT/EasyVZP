@@ -83,3 +83,53 @@ test('Tablet: Schild setzen, Absperrung und Linie mit 15°-Raster, Mehrfachauswa
   await saved(page);
   expect((await savedFeatures(page)).map((f) => f.properties.kind)).toEqual(['line']);
 });
+
+test('Tablet: Rahmen mit dem Finger ziehen, Einfügen per Antippen', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Touch-Ziehen nur über das Chromium-Protokoll auslösbar');
+  await newBlankPlan(page, `Finger ${browserName}`, `Finger-Plan ${browserName}`);
+  await page.getByRole('button', { name: 'Katalog ausklappen' }).click();
+  const map = page.getByTestId('map');
+  const b = (await map.boundingBox())!;
+  const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
+  // zwei Schilder per Antippen setzen
+  // beide links der Mitte: rechts liegt nach dem ersten Schild das Eigenschaften-Panel über der Karte
+  // Ein Antippen zählt erst nach ~250 ms als Einzelklick (Doppelklick = Zoom): auf das Element warten
+  const count = (n: number) => expect.poll(async () => (await savedFeatures(page)).length).toBe(n);
+  for (const [i, dx] of [-200, -80].entries()) {
+    await page.getByLabel('Zeichen suchen (Nummer oder Name)').fill('250');
+    await page.getByRole('button', { name: /^Zeichen 250:/ }).tap();
+    await expect(page.getByTestId('place-hint')).toBeVisible();
+    await page.touchscreen.tap(cx + dx, cy);
+    await count(i + 1);
+    await page.getByTestId('place-hint').getByRole('button', { name: 'Fertig' }).tap();
+  }
+  await saved(page);
+  await page.getByRole('button', { name: 'Katalog einklappen' }).tap();
+  await page.waitForTimeout(400);
+  const b2 = (await map.boundingBox())!;
+  const [mx, my] = [b2.x + b2.width / 2, b2.y + b2.height / 2];
+
+  // Rahmen einschalten und mit einem Finger über beide Schilder ziehen
+  await page.getByRole('button', { name: 'Rahmen' }).tap();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    });
+  await touch('touchStart', mx - 250, my - 80);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', mx - 250 + i * 62, my - 80 + i * 20);
+  await touch('touchEnd', mx + 250, my + 80);
+  await expect(page.getByTestId('properties').getByText('2 Elemente ausgewählt')).toBeVisible();
+
+  // kopieren, einfügen per Antippen
+  await page.getByTestId('properties').getByRole('button', { name: 'Kopieren' }).tap();
+  await page.getByRole('button', { name: 'Einfügen', exact: true }).tap();
+  await expect(page.getByTestId('place-hint')).toBeVisible();
+  await page.touchscreen.tap(mx, my + 150);
+  await count(4);
+  await page.getByTestId('place-hint').getByRole('button', { name: 'Fertig' }).tap();
+});

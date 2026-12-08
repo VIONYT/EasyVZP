@@ -274,7 +274,12 @@
     "removePoint": "Letzten Punkt entfernen",
     "grid": "15°-Raster",
     "placeHint": "„{{name}}“: auf die Karte tippen oder klicken, um es zu setzen.",
-    "done": "Fertig"
+    "done": "Fertig",
+    "paste": "Einfügen",
+    "pasteHint": "Kopierte Elemente an der angetippten Stelle einfügen",
+    "clipboard": "Kopierte Elemente",
+    "boxSelect": "Rahmen",
+    "boxSelectHint": "Einmal einen Rahmen ziehen, um alles darin auszuwählen (statt die Karte zu verschieben)"
   },
   "props": {
     "kind": {
@@ -362,7 +367,8 @@
       "bottom": "Unten ausrichten",
       "distributeX": "Waagrecht gleichmäßig verteilen",
       "distributeY": "Senkrecht gleichmäßig verteilen"
-    }
+    },
+    "copy": "Kopieren"
   },
   "export": {
     "open": "Export …",

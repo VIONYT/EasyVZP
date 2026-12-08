@@ -274,7 +274,12 @@
     "removePoint": "Remove last point",
     "grid": "15° steps",
     "placeHint": "“{{name}}”: tap or click on the map to place it.",
-    "done": "Done"
+    "done": "Done",
+    "paste": "Paste",
+    "pasteHint": "Paste copied elements where you tap",
+    "clipboard": "Copied elements",
+    "boxSelect": "Box",
+    "boxSelectHint": "Drag one box to select everything inside (instead of moving the map)"
   },
   "props": {
     "kind": {
@@ -362,7 +367,8 @@
       "bottom": "Align bottom",
       "distributeX": "Distribute horizontally",
       "distributeY": "Distribute vertically"
-    }
+    },
+    "copy": "Copy"
   },
   "export": {
     "open": "Export …",
